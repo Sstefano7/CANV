@@ -1,0 +1,663 @@
+import { useEffect, useState, useCallback } from 'react';
+import { supabase } from '../../lib/supabaseClient';
+import { logAdminError } from '../../lib/adminUtils';
+import { useDebounce } from '../../lib/useDebounce';
+import Pagination from '../../components/admin/Pagination';
+import AdminModal from '../../components/admin/AdminModal';
+import './Admin.css';
+
+interface Pago {
+  id: string;
+  periodo_mes: number;
+  periodo_anio: number;
+  monto: number;
+  estado: string;
+  metodo?: string;
+  fecha_pago?: string;
+  created_at: string;
+  tipo_pago?: 'societaria' | 'deportiva' | string;
+  cuota_tipo?: string;
+  socios: {
+    numero_socio: string;
+    profiles: { full_name: string; email: string };
+  };
+}
+
+const MESES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+export default function CuotasAdminPage() {
+  const [pagos, setPagos] = useState<Pago[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroAnio, setFiltroAnio] = useState(new Date().getFullYear());
+  const [filtroMes, setFiltroMes] = useState(0);
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
+  const [processing, setProcessing] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 25;
+
+  // Manual payment form
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [socios, setSocios] = useState<
+    {
+      id: string;
+      numero_socio: string;
+      profile_id: string;
+      profiles: { id: string; full_name: string; role: string; tipo_socio: string };
+    }[]
+  >([]);
+  const [baseConfigs, setBaseConfigs] = useState<Record<string, number>>({});
+  const [form, setForm] = useState({
+    socio_id: '',
+    periodo_mes: new Date().getMonth() + 1,
+    periodo_anio: new Date().getFullYear(),
+    monto: '',
+    estado: 'pendiente',
+    tipo_pago: 'societaria',
+  });
+
+  // Generación automática
+  const [generando, setGenerando] = useState(false);
+  const [sinCuota, setSinCuota] = useState<number | null>(null);
+  const [genResult, setGenResult] = useState<
+    { socio_nombre: string; numero_socio: string; monto: number; creada: boolean }[] | null
+  >(null);
+
+  const fetchPagos = useCallback(async () => {
+    setLoading(true);
+    let query = supabase
+      .from('pagos')
+      .select(
+        `
+        id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, created_at, tipo_pago, cuota_tipo,
+        socios (numero_socio, profiles (full_name, email))
+      `,
+      )
+      .eq('periodo_anio', filtroAnio)
+      .order('created_at', { ascending: false });
+
+    if (filtroEstado !== 'todos') query = query.eq('estado', filtroEstado);
+    if (filtroMes > 0) query = query.eq('periodo_mes', filtroMes);
+
+    const [
+      { data, error },
+      { data: sociosData, error: sociosError },
+      { data: configData, error: configError },
+    ] = await Promise.all([
+      query,
+      supabase
+        .from('socios')
+        .select('id, numero_socio, profile_id, profiles(id, full_name, role, tipo_socio)')
+        .eq('estado', 'activo')
+        .order('numero_socio'),
+      supabase.from('cuotas_config').select('tipo, monto'),
+    ]);
+
+    logAdminError('cargar pagos', error);
+    logAdminError('cargar socios', sociosError);
+    logAdminError('cargar config cuotas', configError);
+
+    if (data) setPagos(data as unknown as Pago[]);
+    if (sociosData) setSocios(sociosData as unknown as typeof socios);
+    if (configData) {
+      const b: Record<string, number> = {};
+      configData.forEach((c) => {
+        b[c.tipo] = c.monto;
+      });
+      setBaseConfigs(b);
+    }
+    setLoading(false);
+  }, [filtroEstado, filtroAnio, filtroMes]);
+
+  const fetchSinCuota = useCallback(async () => {
+    const now = new Date();
+    const mes = now.getMonth() + 1;
+    const anio = now.getFullYear();
+    const { data, error } = await supabase.rpc('contar_socios_sin_cuota', {
+      p_mes: mes,
+      p_anio: anio,
+    });
+    logAdminError('contar sin cuota', error);
+    if (data !== null && data !== undefined) setSinCuota(data as number);
+  }, []);
+
+  useEffect(() => {
+    fetchPagos();
+  }, [fetchPagos]);
+  useEffect(() => {
+    fetchSinCuota();
+  }, [fetchSinCuota]);
+
+  const handleSocioChange = async (socio_id: string) => {
+    setForm((f) => ({ ...f, socio_id }));
+    if (!socio_id) return;
+
+    const socio = socios.find((s) => s.id === socio_id);
+    if (!socio || !socio.profile_id) return;
+
+    const baseFee = baseConfigs[socio.profiles.tipo_socio] || 0;
+
+    let depoFee = 0;
+    if (socio.profiles.role === 'jugador') {
+      const { data, error } = await supabase
+        .from('jugadores')
+        .select('disciplinas(monto_mensual)')
+        .eq('profile_id', socio.profile_id)
+        .eq('is_archived', false);
+      logAdminError('cargar cuotas deportivas', error);
+      if (data) {
+        depoFee = (data as unknown as { disciplinas: { monto_mensual: number }[] }[]).reduce(
+          (acc, curr) => acc + (curr.disciplinas?.[0]?.monto_mensual ?? 0),
+          0,
+        );
+      }
+    }
+
+    setForm((f) => ({
+      ...f,
+      monto: String(form.tipo_pago === 'societaria' ? baseFee : depoFee),
+    }));
+  };
+
+  const cambiarEstado = async (id: string, nuevoEstado: string) => {
+    setProcessing(id);
+    const update: Record<string, unknown> = { estado: nuevoEstado };
+    if (nuevoEstado === 'aprobado') update.fecha_pago = new Date().toISOString();
+    const { error } = await supabase.from('pagos').update(update).eq('id', id);
+    logAdminError('cambiar estado pago', error);
+
+    // Si se aprobó una cuota SOCIETARIA, propagar el pago a los integrantes del grupo (si aplica)
+    if (nuevoEstado === 'aprobado' && !error) {
+      const pago = pagos.find((p) => p.id === id);
+      if (pago && pago.tipo_pago !== 'deportiva') {
+        // Obtener el socio_id del titular para la RPC
+        const { data: socioData } = await supabase
+          .from('socios')
+          .select('id')
+          .eq('numero_socio', pago.socios?.numero_socio)
+          .single();
+
+        if (socioData) {
+          const { error: propError } = await supabase.rpc('propagar_pago_familiar', {
+            p_titular_socio_id: socioData.id,
+            p_mes: pago.periodo_mes,
+            p_anio: pago.periodo_anio,
+            p_fecha_pago: new Date().toISOString(),
+          });
+          logAdminError('propagar pago familiar', propError);
+        }
+      }
+    }
+
+    await fetchPagos();
+    setProcessing(null);
+  };
+
+
+  const handleSavePago = async () => {
+    if (!form.socio_id || !form.monto) return alert('Completa todos los campos obligatorios');
+    setSaving(true);
+    const { error } = await supabase.from('pagos').insert({
+      socio_id: form.socio_id,
+      periodo_mes: form.periodo_mes,
+      periodo_anio: form.periodo_anio,
+      monto: parseFloat(form.monto),
+      estado: form.estado,
+      tipo_pago: form.tipo_pago,
+      fecha_pago: form.estado === 'aprobado' ? new Date().toISOString() : null,
+    });
+    logAdminError('crear pago', error);
+    setSaving(false);
+    setShowForm(false);
+    setForm({ ...form, monto: '', socio_id: '' });
+    await fetchPagos();
+    await fetchSinCuota();
+  };
+
+  const handleGenerarCuotas = async () => {
+    const now = new Date();
+    const mes = now.getMonth() + 1;
+    const anio = now.getFullYear();
+
+    if (!confirm(`¿Generar cuotas pendientes para ${MESES[mes - 1]} ${anio}?`)) return;
+    setGenerando(true);
+    setGenResult(null);
+
+    const { data, error } = await supabase.rpc('generar_cuotas_mes', { p_mes: mes, p_anio: anio });
+    logAdminError('generar cuotas', error);
+    if (data) setGenResult(data as typeof genResult);
+    await fetchPagos();
+    await fetchSinCuota();
+    setGenerando(false);
+  };
+
+  const estadoBadge = (estado: string) => {
+    const map: Record<string, string> = {
+      pendiente: 'status-badge--pendiente',
+      aprobado: 'status-badge--aprobado',
+      rechazado: 'status-badge--rechazado',
+      reembolsado: 'status-badge--pendiente',
+    };
+    return map[estado] ?? '';
+  };
+
+  const filteredPagos = pagos.filter((p) => {
+    const nombre = (p.socios?.profiles?.full_name ?? '').toLowerCase();
+    const email = (p.socios?.profiles?.email ?? '').toLowerCase();
+    const q = debouncedSearch.toLowerCase();
+    return !debouncedSearch || nombre.includes(q) || email.includes(q);
+  });
+
+  const totalPages = Math.ceil(filteredPagos.length / PAGE_SIZE);
+  const safePage = Math.min(page, Math.max(totalPages, 1));
+  const paginatedPagos = filteredPagos.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+   
+  useEffect(() => {
+    setPage(1);
+  }, [filtroEstado, filtroAnio, filtroMes, debouncedSearch]);
+
+  const totalAprobado = filteredPagos
+    .filter((p) => p.estado === 'aprobado')
+    .reduce((s, p) => s + p.monto, 0);
+  const totalPendiente = filteredPagos
+    .filter((p) => p.estado === 'pendiente')
+    .reduce((s, p) => s + p.monto, 0);
+
+  const creadas = genResult?.filter((r) => r.creada).length ?? 0;
+  const yaExistentes = genResult ? genResult.length - creadas : 0;
+
+  return (
+    <div>
+      <div className="admin-page-header">
+        <div>
+          <h1 className="admin-page-title">💰 Gestión de Cuotas</h1>
+          <p className="admin-page-subtitle">Control de pagos societarios y deportivos</p>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+          {sinCuota !== null && sinCuota > 0 && (
+            <button className="btn btn-primary" onClick={handleGenerarCuotas} disabled={generando}>
+              {generando ? (
+                <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
+              ) : (
+                '📅 Generar Cuotas del Mes'
+              )}
+              {sinCuota > 0 && (
+                <span
+                  className="admin-nav-badge"
+                  style={{ position: 'static', marginLeft: 'var(--space-2)' }}
+                >
+                  {sinCuota}
+                </span>
+              )}
+            </button>
+          )}
+          <button className="btn btn-outline" onClick={() => setShowForm(true)}>
+            ➕ Cargar Manual
+          </button>
+        </div>
+      </div>
+
+      {/* Resultado de generación */}
+      {genResult && (
+        <div
+          className="admin-card"
+          style={{
+            marginBottom: 'var(--space-4)',
+            borderLeft: `4px solid ${creadas > 0 ? '#16a34a' : '#f59e0b'}`,
+          }}
+        >
+          <div
+            className="admin-card-body"
+            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}
+          >
+            <span style={{ fontSize: '2rem' }}>{creadas > 0 ? '✅' : 'ℹ️'}</span>
+            <div>
+              <strong style={{ fontSize: 'var(--text-lg)' }}>
+                {creadas > 0 ? `Se generaron ${creadas} cuota(s)` : 'No había cuotas pendientes'}
+              </strong>
+              {yaExistentes > 0 && (
+                <p
+                  style={{
+                    margin: '4px 0 0',
+                    color: 'var(--color-text-muted)',
+                    fontSize: 'var(--text-sm)',
+                  }}
+                >
+                  {yaExistentes} socio(s) ya tenían cuota generada para este mes
+                </p>
+              )}
+            </div>
+            <button
+              className="btn btn-outline btn-sm"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => setGenResult(null)}
+            >
+              ✕ Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Stats rápidas */}
+      <div className="admin-stats" style={{ marginBottom: 'var(--space-6)' }}>
+        <div className="admin-stat" style={{ borderLeft: '4px solid #16a34a' }}>
+          <div className="admin-stat-icon">✅</div>
+          <div className="admin-stat-value" style={{ color: '#14532d' }}>
+            ${totalAprobado.toLocaleString('es-AR')}
+          </div>
+          <div className="admin-stat-label">Recaudado {filtroAnio}</div>
+        </div>
+        <div className="admin-stat" style={{ borderLeft: '4px solid #f59e0b' }}>
+          <div className="admin-stat-icon">⏳</div>
+          <div className="admin-stat-value" style={{ color: '#92400e' }}>
+            ${totalPendiente.toLocaleString('es-AR')}
+          </div>
+          <div className="admin-stat-label">Pendiente de cobro</div>
+        </div>
+        <div className="admin-stat">
+          <div className="admin-stat-icon">📋</div>
+          <div className="admin-stat-value">{filteredPagos.length}</div>
+          <div className="admin-stat-label">Registros</div>
+        </div>
+        {sinCuota !== null && (
+          <div
+            className="admin-stat"
+            style={{ borderLeft: `4px solid ${sinCuota > 0 ? '#ef4444' : '#16a34a'}` }}
+          >
+            <div className="admin-stat-icon">{sinCuota > 0 ? '⚠️' : '✅'}</div>
+            <div
+              className="admin-stat-value"
+              style={{ color: sinCuota > 0 ? '#991b1b' : '#14532d' }}
+            >
+              {sinCuota}
+            </div>
+            <div className="admin-stat-label">Socios sin cuota este mes</div>
+          </div>
+        )}
+      </div>
+
+      {/* Modal pago manual */}
+      <AdminModal
+        isOpen={showForm}
+        onClose={() => setShowForm(false)}
+        title="Cargar Pago Manual"
+        size="md"
+      >
+        <div className="admin-form-row">
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label className="form-label">Socio *</label>
+            <select
+              className="admin-select"
+              value={form.socio_id}
+              onChange={(e) => handleSocioChange(e.target.value)}
+            >
+              <option value="">Seleccioná un socio...</option>
+              {socios.map((s) => (
+                <option key={s.id} value={s.id}>
+                  Nº {s.numero_socio} — {s.profiles?.full_name}{' '}
+                  {s.profiles?.role === 'jugador' ? '(Jugador)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="admin-form-row">
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label className="form-label">Tipo de cuota</label>
+            <select
+              className="admin-select"
+              value={form.tipo_pago}
+              onChange={(e) => {
+                const tipo = e.target.value;
+                setForm((f) => ({ ...f, tipo_pago: tipo }));
+                if (form.socio_id) handleSocioChange(form.socio_id);
+              }}
+            >
+              <option value="societaria">Societaria</option>
+              <option value="deportiva">Deportiva</option>
+            </select>
+          </div>
+        </div>
+        <div className="admin-form-row">
+          <div>
+            <label className="form-label">Mes</label>
+            <select
+              className="admin-select"
+              value={form.periodo_mes}
+              onChange={(e) => setForm((f) => ({ ...f, periodo_mes: Number(e.target.value) }))}
+            >
+              {MESES.map((m, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="form-label">Año</label>
+            <input
+              className="admin-input"
+              type="number"
+              value={form.periodo_anio}
+              onChange={(e) => setForm((f) => ({ ...f, periodo_anio: Number(e.target.value) }))}
+            />
+          </div>
+        </div>
+        <div className="admin-form-row">
+          <div>
+            <label className="form-label">Monto ($) *</label>
+            <input
+              className="admin-input"
+              type="number"
+              value={form.monto}
+              onChange={(e) => setForm((f) => ({ ...f, monto: e.target.value }))}
+              placeholder="Ej: 15000"
+            />
+          </div>
+          <div>
+            <label className="form-label">Estado</label>
+            <select
+              className="admin-select"
+              value={form.estado}
+              onChange={(e) => setForm((f) => ({ ...f, estado: e.target.value }))}
+            >
+              <option value="pendiente">⏳ Pendiente</option>
+              <option value="aprobado">✅ Aprobado (Pagó)</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
+          <button className="btn btn-primary" onClick={handleSavePago} disabled={saving}>
+            {saving ? (
+              <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
+            ) : (
+              '💾 Generar Cuota'
+            )}
+          </button>
+          <button className="btn btn-outline" onClick={() => setShowForm(false)}>
+            Cancelar
+          </button>
+        </div>
+      </AdminModal>
+
+      <div className="admin-card">
+        <div className="admin-filters">
+          <select
+            className="admin-select"
+            style={{ width: 'auto' }}
+            value={filtroAnio}
+            onChange={(e) => setFiltroAnio(Number(e.target.value))}
+          >
+            {Array.from({ length: new Date().getFullYear() - 2024 + 2 }, (_, i) => 2024 + i).map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <select
+            className="admin-select"
+            style={{ width: 'auto' }}
+            value={filtroMes}
+            onChange={(e) => setFiltroMes(Number(e.target.value))}
+          >
+            <option value={0}>Todos los meses</option>
+            {MESES.map((m, i) => (
+              <option key={i + 1} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <select
+            className="admin-select"
+            style={{ width: 'auto' }}
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+          >
+            <option value="todos">Todos los estados</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="aprobado">Aprobado</option>
+            <option value="rechazado">Rechazado</option>
+          </select>
+          <input
+            className="admin-input"
+            placeholder="Buscar socio..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ flex: 1 }}
+          />
+        </div>
+
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
+            <span className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
+          </div>
+        ) : filteredPagos.length === 0 ? (
+          <div className="admin-empty">
+            <div className="admin-empty-icon">💰</div>
+            <p className="admin-empty-text">No hay pagos registrados con estos filtros</p>
+          </div>
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Socio</th>
+                  <th>Tipo</th>
+                  <th>Período</th>
+                  <th>Monto</th>
+                  <th>Estado</th>
+                  <th>Fecha Pago</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedPagos.map((pago) => (
+                  <tr key={pago.id}>
+                    <td>
+                      <div style={{ fontWeight: 700 }}>
+                        {pago.socios?.profiles?.full_name ?? '—'}
+                      </div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                        Nº {pago.socios?.numero_socio}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        className="status-badge"
+                        style={{
+                          background:
+                            pago.tipo_pago === 'deportiva'
+                              ? 'rgba(249,115,22,0.12)'
+                              : 'rgba(22,163,74,0.12)',
+                          color: pago.tipo_pago === 'deportiva' ? '#c2410c' : '#166534',
+                        }}
+                      >
+                        {pago.tipo_pago === 'deportiva' ? '🏃 Deportiva' : '🤝 Societaria'}
+                      </span>
+                    </td>
+                    <td>
+                      {MESES[(pago.periodo_mes ?? 1) - 1]} {pago.periodo_anio}
+                    </td>
+                    <td style={{ fontWeight: 700 }}>
+                      ${(pago.monto ?? 0).toLocaleString('es-AR')}
+                    </td>
+                    <td>
+                      <span className={`status-badge ${estadoBadge(pago.estado)}`}>
+                        {pago.estado}
+                      </span>
+                    </td>
+                    <td style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                      {pago.fecha_pago
+                        ? new Date(pago.fecha_pago).toLocaleDateString('es-AR')
+                        : '—'}
+                    </td>
+                    <td>
+                      {pago.estado !== 'aprobado' ? (
+                        <div className="admin-action-btns">
+                          <button
+                            className="btn-approve"
+                            onClick={() => cambiarEstado(pago.id, 'aprobado')}
+                            disabled={processing === pago.id}
+                          >
+                            ✅ Aprobar
+                          </button>
+                          {pago.estado !== 'rechazado' && (
+                            <button
+                              className="btn-reject"
+                              onClick={() => cambiarEstado(pago.id, 'rechazado')}
+                              disabled={processing === pago.id}
+                            >
+                              ❌ Rechazar
+                            </button>
+                          )}
+                          {pago.estado !== 'pendiente' && (
+                            <button
+                              className="btn-edit"
+                              onClick={() => cambiarEstado(pago.id, 'pendiente')}
+                              disabled={processing === pago.id}
+                            >
+                              ↩️ Pendiente
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: 'var(--text-sm)',
+                            color: 'var(--color-text-muted)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          🔄 Ya aprobado
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: canv-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: canv-app
+
+      - name: Lint
+        run: npm run lint
+        working-directory: canv-app
+
+      - name: TypeScript check
+        run: npm run typecheck
+        working-directory: canv-app
+
+      - name: Format check
+        run: npm run format
+        working-directory: canv-app
+
+      - name: Build
+        run: npm run build
+        working-directory: canv-app

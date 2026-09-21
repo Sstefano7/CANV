@@ -1,0 +1,518 @@
+import { useEffect, useState, useCallback } from 'react';
+import { supabase } from '../../lib/supabaseClient';
+import { logAdminError } from '../../lib/adminUtils';
+import ImageUpload from '../../components/admin/ImageUpload';
+import { useToast } from '../../components/admin/AdminToast';
+import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import './Admin.css';
+
+interface Jugador {
+  id: string;
+  full_name: string;
+  position: string;
+  shirt_number?: number;
+  birth_date?: string;
+  nationality: string;
+  photo_url?: string;
+  bio?: string;
+  is_captain: boolean;
+  is_archived: boolean;
+  disciplina_id: string;
+  profile_id?: string;
+  created_at: string;
+  disciplinas?: { name: string; category: string };
+}
+
+interface Disciplina {
+  id: string;
+  name: string;
+  category: string;
+}
+
+const EMPTY_FORM = {
+  full_name: '',
+  position: '',
+  shirt_number: '',
+  birth_date: '',
+  nationality: 'Argentina',
+  photo_url: '',
+  bio: '',
+  disciplina_id: '',
+  is_captain: false,
+  profile_id: '',
+};
+
+export default function JugadoresAdminPage() {
+  const [jugadores, setJugadores] = useState<Jugador[]>([]);
+  const [disciplinas, setDisciplinas] = useState<Disciplina[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState<typeof EMPTY_FORM>(EMPTY_FORM);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [filtroDisciplina, setFiltroDisciplina] = useState('');
+  const [profiles, setProfiles] = useState<{ id: string; full_name: string; email: string }[]>([]);
+  const [disciplinePositions, setDisciplinePositions] = useState<string[]>([]);
+  const { toast } = useToast();
+  const [confirmArchive, setConfirmArchive] = useState<string | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const [
+      { data: jugs, error: jugsError },
+      { data: discs, error: discsError },
+      { data: profs, error: profsError },
+    ] = await Promise.all([
+      supabase
+        .from('jugadores')
+        .select('*, disciplinas(name, category)')
+        .eq('is_archived', false)
+        .order('full_name'),
+      supabase
+        .from('disciplinas')
+        .select('id, name, category')
+        .eq('is_active', true)
+        .order('sort_order'),
+      supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .eq('account_status', 'aprobado')
+        .order('full_name'),
+    ]);
+    logAdminError('cargar jugadores', jugsError);
+    logAdminError('cargar disciplinas', discsError);
+    logAdminError('cargar perfiles', profsError);
+    if (jugs) setJugadores(jugs as unknown as Jugador[]);
+    if (discs) setDisciplinas(discs as Disciplina[]);
+    if (profs) setProfiles(profs);
+    setLoading(false);
+  }, []);
+
+   
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const openCreate = () => {
+    setForm(EMPTY_FORM);
+    setEditing(null);
+    setShowForm(true);
+  };
+
+  const openEdit = (j: Jugador) => {
+    setForm({
+      full_name: j.full_name,
+      position: j.position,
+      shirt_number: j.shirt_number?.toString() ?? '',
+      birth_date: j.birth_date ?? '',
+      nationality: j.nationality ?? 'Argentina',
+      photo_url: j.photo_url ?? '',
+      bio: j.bio ?? '',
+      disciplina_id: j.disciplina_id,
+      is_captain: j.is_captain,
+      profile_id: j.profile_id ?? '',
+    });
+    setEditing(j.id);
+    setShowForm(true);
+    supabase.from('disciplinas').select('positions').eq('id', j.disciplina_id).single()
+      .then(({ data, error }) => {
+        logAdminError('cargar posiciones', error);
+        setDisciplinePositions(data?.positions ? (data.positions as string[]) : []);
+      });
+  };
+
+  const handleDisciplinaChange = async (disciplinaId: string) => {
+    setForm((f) => ({ ...f, disciplina_id: disciplinaId, position: '' }));
+    if (!disciplinaId) { setDisciplinePositions([]); return; }
+    const { data, error } = await supabase
+      .from('disciplinas')
+      .select('positions')
+      .eq('id', disciplinaId)
+      .single();
+    logAdminError('cargar posiciones', error);
+    if (data?.positions) setDisciplinePositions(data.positions as string[]);
+    else setDisciplinePositions([]);
+  };
+
+  const handleSave = async () => {
+    if (!form.full_name.trim() || !form.disciplina_id) {
+      toast('Nombre y disciplina son obligatorios.', 'error');
+      return;
+    }
+    setSaving(true);
+    const payload = {
+      full_name: form.full_name,
+      position: form.position,
+      shirt_number: form.shirt_number ? parseInt(form.shirt_number) : null,
+      birth_date: form.birth_date || null,
+      nationality: form.nationality,
+      photo_url: form.photo_url || null,
+      bio: form.bio || null,
+      disciplina_id: form.disciplina_id,
+      is_captain: form.is_captain,
+      profile_id: form.profile_id || null,
+    };
+    let error;
+    if (editing) {
+      ({ error } = await supabase.from('jugadores').update(payload).eq('id', editing));
+    } else {
+      ({ error } = await supabase.from('jugadores').insert(payload));
+    }
+    logAdminError('guardar jugador', error);
+
+    // Actualizar el rol del usuario a 'jugador' si se vinculó una cuenta
+    if (form.profile_id) {
+      const { error: roleError } = await supabase
+        .from('profiles')
+        .update({ role: 'jugador' })
+        .eq('id', form.profile_id);
+      logAdminError('actualizar rol a jugador', roleError);
+    }
+    setShowForm(false);
+    setEditing(null);
+    setSaving(false);
+    await fetchData();
+  };
+
+  const handleArchive = async (id: string) => {
+    const { error } = await supabase.from('jugadores').update({ is_archived: true }).eq('id', id);
+    logAdminError('archivar jugador', error);
+    if (error) toast('Error al archivar el jugador.', 'error');
+    else toast('Jugador archivado. Ya no aparece en el roster público.', 'success');
+    await fetchData();
+    setConfirmArchive(null);
+  };
+
+  const filtered = jugadores.filter(
+    (j) => !filtroDisciplina || j.disciplina_id === filtroDisciplina,
+  );
+
+  return (
+    <div>
+      <div className="admin-page-header">
+        <div>
+          <h1 className="admin-page-title">⚽ Gestión de Jugadores</h1>
+          <p className="admin-page-subtitle">Administrá los planteles de todas las disciplinas</p>
+        </div>
+        <button className="btn btn-primary" onClick={openCreate}>
+          + Agregar jugador
+        </button>
+      </div>
+
+      {/* Form modal */}
+      <ConfirmDialog
+        isOpen={confirmArchive !== null}
+        title="Archivar jugador"
+        message="¿Estás seguro? El jugador se ocultará del roster público. Podés volver a activarlo después."
+        confirmLabel="Archivar"
+        onConfirm={() => { if (confirmArchive) handleArchive(confirmArchive); }}
+        onCancel={() => setConfirmArchive(null)}
+      />
+
+      {showForm && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.5)',
+            zIndex: 300,
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+            padding: 'var(--space-6)',
+            overflowY: 'auto',
+          }}
+        >
+          <div
+            style={{
+              background: 'white',
+              borderRadius: 'var(--radius-xl)',
+              width: '100%',
+              maxWidth: '640px',
+              padding: 'var(--space-6)',
+            }}
+          >
+            <h2
+              style={{
+                fontWeight: 800,
+                marginBottom: 'var(--space-5)',
+                fontSize: 'var(--text-xl)',
+              }}
+            >
+              {editing ? '✏️ Editar jugador' : '➕ Nuevo jugador'}
+            </h2>
+            <div className="admin-form-row">
+              <div>
+                <label className="form-label">Usuario / Socio (Opcional) *</label>
+                <select
+                  className="admin-select"
+                  value={form.profile_id}
+                  onChange={(e) => {
+                    const sel = profiles.find((p) => p.id === e.target.value);
+                    setForm((f) => ({
+                      ...f,
+                      profile_id: e.target.value,
+                      full_name: sel ? sel.full_name : f.full_name,
+                    }));
+                  }}
+                >
+                  <option value="">(Jugador sin cuenta / Escribir manual)</option>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.full_name} ({p.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">Nombre para mostrar *</label>
+                <input
+                  className="admin-input"
+                  value={form.full_name}
+                  onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
+                  placeholder="Ej: Lionel Messi"
+                />
+              </div>
+            </div>
+            <div className="admin-form-row">
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label className="form-label">Disciplina *</label>
+                  <select
+                    className="admin-select"
+                    value={form.disciplina_id}
+                    onChange={(e) => handleDisciplinaChange(e.target.value)}
+                  >
+                  <option value="">Seleccioná...</option>
+                  {disciplinas.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} — {d.category}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="admin-form-row">
+              <div>
+                <label className="form-label">Posición</label>
+                {disciplinePositions.length > 0 ? (
+                  <select
+                    className="admin-select"
+                    value={disciplinePositions.includes(form.position) ? form.position : ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === '__otra__') {
+                        setForm((f) => ({ ...f, position: '' }));
+                      } else {
+                        setForm((f) => ({ ...f, position: val }));
+                      }
+                    }}
+                  >
+                    <option value="">Seleccioná...</option>
+                    {disciplinePositions.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                    <option value="__otra__">Otra...</option>
+                  </select>
+                ) : (
+                  <input
+                    className="admin-input"
+                    value={form.position}
+                    onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
+                    placeholder="Delantero, Defensor..."
+                  />
+                )}
+                {form.position && !disciplinePositions.includes(form.position) && disciplinePositions.length > 0 && (
+                  <input
+                    className="admin-input"
+                    value={form.position}
+                    onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
+                    placeholder="Escribí la posición personalizada"
+                    style={{ marginTop: 'var(--space-1)' }}
+                  />
+                )}
+                {disciplinePositions.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: 'var(--space-1)' }}>
+                    {disciplinePositions.map((p) => (
+                      <span
+                        key={p}
+                        style={{
+                          fontSize: '11px',
+                          padding: '2px 6px',
+                          borderRadius: 'var(--radius-full)',
+                          background: '#e2e8f0',
+                          color: '#475569',
+                        }}
+                      >
+                        {p}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="form-label">Número de camiseta</label>
+                <input
+                  className="admin-input"
+                  type="number"
+                  value={form.shirt_number}
+                  onChange={(e) => setForm((f) => ({ ...f, shirt_number: e.target.value }))}
+                  min={1}
+                  max={99}
+                />
+              </div>
+            </div>
+            <div className="admin-form-row">
+              <div>
+                <label className="form-label">Fecha de nacimiento</label>
+                <input
+                  className="admin-input"
+                  type="date"
+                  value={form.birth_date}
+                  onChange={(e) => setForm((f) => ({ ...f, birth_date: e.target.value }))}
+                />
+              </div>
+              <div>
+                <ImageUpload
+                  bucket="jugadores"
+                  value={form.photo_url}
+                  onChange={(url) => setForm((f) => ({ ...f, photo_url: url }))}
+                  label="URL de foto"
+                />
+              </div>
+            </div>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+                marginBottom: 'var(--space-4)',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={form.is_captain}
+                onChange={(e) => setForm((f) => ({ ...f, is_captain: e.target.checked }))}
+              />
+              <span style={{ fontWeight: 600 }}>🏆 Es capitán</span>
+            </label>
+            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+              <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+                {saving ? (
+                  <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
+                ) : (
+                  '💾 Guardar'
+                )}
+              </button>
+              <button className="btn btn-outline" onClick={() => setShowForm(false)}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="admin-card">
+        <div className="admin-filters">
+          <select
+            className="admin-select"
+            style={{ width: 'auto' }}
+            value={filtroDisciplina}
+            onChange={(e) => setFiltroDisciplina(e.target.value)}
+          >
+            <option value="">Todas las disciplinas</option>
+            {disciplinas.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name} — {d.category}
+              </option>
+            ))}
+          </select>
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
+            {filtered.length} jugadores
+          </span>
+        </div>
+
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
+            <span className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
+          </div>
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Jugador</th>
+                  <th>Nº</th>
+                  <th>Posición</th>
+                  <th>Disciplina</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((j) => (
+                  <tr key={j.id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                        {j.photo_url ? (
+                          <img
+                            src={j.photo_url}
+                            alt=""
+                            style={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              flexShrink: 0,
+                            }}
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: '50%',
+                              background: '#e2e8f0',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            }}
+                          >
+                            👤
+                          </div>
+                        )}
+                        <div>
+                          <div style={{ fontWeight: 700 }}>{j.full_name}</div>
+                          {j.is_captain && (
+                            <span style={{ fontSize: '11px', color: '#92400e' }}>🏆 Capitán</span>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td>{j.shirt_number ?? '—'}</td>
+                    <td>{j.position || '—'}</td>
+                    <td>
+                      <span className="status-badge status-badge--aprobado">
+                        {j.disciplinas?.name} — {j.disciplinas?.category}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="admin-action-btns">
+                        <button className="btn-edit" onClick={() => openEdit(j)}>
+                          ✏️
+                        </button>
+                        <button className="btn-delete" onClick={() => setConfirmArchive(j.id)}>
+                          🗃️ Archivar
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
