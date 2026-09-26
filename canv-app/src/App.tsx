@@ -44,6 +44,7 @@ const GrupoFamiliarAdminPage = lazy(() => import('./pages/admin/GrupoFamiliarAdm
 const NoticiasAdminPage = lazy(() => import('./pages/admin/NoticiasAdminPage'));
 const GaleriaAdminPage = lazy(() => import('./pages/admin/GaleriaAdminPage'));
 const JugadoresAdminPage = lazy(() => import('./pages/admin/JugadoresAdminPage'));
+const CuerpoTecnicoAdminPage = lazy(() => import('./pages/admin/CuerpoTecnicoAdminPage'));
 const LogrosAdminPage = lazy(() => import('./pages/admin/LogrosAdminPage'));
 const TiendaAdminPage = lazy(() => import('./pages/admin/TiendaAdminPage'));
 const DisciplinasAdminPage = lazy(() => import('./pages/admin/DisciplinasAdminPage'));
@@ -295,6 +296,7 @@ export default function App() {
                 <Route path="disciplinas" element={<DisciplinasAdminPage />} />
                 <Route path="partidos" element={<FixtureAdminPage />} />
                 <Route path="jugadores" element={<JugadoresAdminPage />} />
+                <Route path="cuerpo-tecnico" element={<CuerpoTecnicoAdminPage />} />
                 <Route path="logros" element={<LogrosAdminPage />} />
                 <Route path="tienda" element={<TiendaAdminPage />} />
                 <Route

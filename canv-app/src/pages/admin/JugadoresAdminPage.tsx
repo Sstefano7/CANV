@@ -30,6 +30,38 @@ interface Disciplina {
   category: string;
 }
 
+const POSITIONS_MASCULINO = [
+  'Arquero',
+  'Defensor',
+  'Mediocampista',
+  'Delantero',
+  'Lateral Derecho',
+  'Lateral Izquierdo',
+  'Defensor Central',
+  'Volante Central',
+  'Volante por Derecha',
+  'Volante por Izquierda',
+  'Enganche',
+  'Extremo',
+  'Delantero Centro',
+];
+
+const POSITIONS_FEMENINO = [
+  'Arquera',
+  'Defensora',
+  'Mediocampista',
+  'Delantera',
+  'Lateral Derecha',
+  'Lateral Izquierda',
+  'Defensora Central',
+  'Volante Central',
+  'Volante por Derecha',
+  'Volante por Izquierda',
+  'Enganche',
+  'Extrema',
+  'Delantera Centro',
+];
+
 const EMPTY_FORM = {
   full_name: '',
   position: '',
@@ -309,60 +341,73 @@ export default function JugadoresAdminPage() {
             <div className="admin-form-row">
               <div>
                 <label className="form-label">Posición</label>
-                {disciplinePositions.length > 0 ? (
-                  <select
-                    className="admin-select"
-                    value={disciplinePositions.includes(form.position) ? form.position : ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === '__otra__') {
-                        setForm((f) => ({ ...f, position: '' }));
-                      } else {
-                        setForm((f) => ({ ...f, position: val }));
-                      }
-                    }}
-                  >
-                    <option value="">Seleccioná...</option>
-                    {disciplinePositions.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                    <option value="__otra__">Otra...</option>
-                  </select>
-                ) : (
-                  <input
-                    className="admin-input"
-                    value={form.position}
-                    onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
-                    placeholder="Delantero, Defensor..."
-                  />
-                )}
-                {form.position && !disciplinePositions.includes(form.position) && disciplinePositions.length > 0 && (
-                  <input
-                    className="admin-input"
-                    value={form.position}
-                    onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
-                    placeholder="Escribí la posición personalizada"
-                    style={{ marginTop: 'var(--space-1)' }}
-                  />
-                )}
-                {disciplinePositions.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: 'var(--space-1)' }}>
-                    {disciplinePositions.map((p) => (
-                      <span
-                        key={p}
-                        style={{
-                          fontSize: '11px',
-                          padding: '2px 6px',
-                          borderRadius: 'var(--radius-full)',
-                          background: '#e2e8f0',
-                          color: '#475569',
+                {(() => {
+                  const selDisc = disciplinas.find((d) => d.id === form.disciplina_id);
+                  const isFem = selDisc?.name?.toLowerCase().includes('femenino') || selDisc?.category?.toLowerCase().includes('femenino');
+                  const posList = disciplinePositions.length > 0 ? disciplinePositions : (isFem ? POSITIONS_FEMENINO : POSITIONS_MASCULINO);
+                  const isCustom = form.position && !posList.includes(form.position);
+
+                  return (
+                    <>
+                      <select
+                        className="admin-select"
+                        value={isCustom ? '__otra__' : form.position}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '__otra__') {
+                            setForm((f) => ({ ...f, position: '' }));
+                          } else {
+                            setForm((f) => ({ ...f, position: val }));
+                          }
                         }}
                       >
-                        {p}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                        <option value="">Seleccioná posición...</option>
+                        {posList.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                        <option value="__otra__">Otra (escribir manual)...</option>
+                      </select>
+
+                      {isCustom && (
+                        <input
+                          className="admin-input"
+                          value={form.position}
+                          onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
+                          placeholder="Escribí la posición..."
+                          style={{ marginTop: 'var(--space-2)' }}
+                          autoFocus
+                        />
+                      )}
+
+                      {/* Accesos rápidos con un click */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'var(--space-2)' }}>
+                        {(isFem 
+                          ? ['Arquera', 'Defensora', 'Mediocampista', 'Delantera'] 
+                          : ['Arquero', 'Defensor', 'Mediocampista', 'Delantero']
+                        ).map((quickPos) => (
+                          <button
+                            key={quickPos}
+                            type="button"
+                            onClick={() => setForm((f) => ({ ...f, position: quickPos }))}
+                            style={{
+                              fontSize: '12px',
+                              padding: '2px 8px',
+                              borderRadius: 'var(--radius-full)',
+                              border: form.position === quickPos ? '1px solid var(--color-primary)' : '1px solid #cbd5e1',
+                              background: form.position === quickPos ? 'var(--color-primary)' : '#f8fafc',
+                              color: form.position === quickPos ? '#fff' : '#334155',
+                              cursor: 'pointer',
+                              fontWeight: 600,
+                              transition: 'all 0.15s ease',
+                            }}
+                          >
+                            {quickPos}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
               <div>
                 <label className="form-label">Número de camiseta</label>

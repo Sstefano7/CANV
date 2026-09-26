@@ -44,6 +44,7 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Disciplinas', href: '/admin/disciplinas', icon: <Target size={iconSize} /> },
   { label: 'Fixture / Partidos', href: '/admin/partidos', icon: <Calendar size={iconSize} /> },
   { label: 'Jugadores', href: '/admin/jugadores', icon: <Dumbbell size={iconSize} /> },
+  { label: 'Cuerpo Técnico / DT', href: '/admin/cuerpo-tecnico', icon: <Users2 size={iconSize} /> },
   { label: 'Logros y Títulos', href: '/admin/logros', icon: <Trophy size={iconSize} /> },
   { label: 'Tienda', href: '/admin/tienda', icon: <ShoppingBag size={iconSize} /> },
 ];
