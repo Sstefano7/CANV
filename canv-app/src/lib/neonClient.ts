@@ -281,18 +281,61 @@ export const neonClient = {
       return {
         async upload(path: string, file: File | Blob) {
           try {
-            // Conversión a data URL o blob URL para persistencia en demostración/navegador
-            const reader = new FileReader();
-            const dataUrl = await new Promise<string>((resolve, reject) => {
-              reader.onload = () => resolve(reader.result as string);
-              reader.onerror = reject;
-              reader.readAsDataURL(file);
-            });
+            // Conversión y optimización de imagen para almacenamiento ligero y rápido en DB
+            let finalDataUrl = '';
+            if (typeof window !== 'undefined' && file.type && file.type.startsWith('image/')) {
+              finalDataUrl = await new Promise<string>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                  const img = new Image();
+                  img.onload = () => {
+                    const maxDim = 800;
+                    let { width, height } = img;
+                    if (width > maxDim || height > maxDim) {
+                      if (width > height) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                      } else {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                      }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                      ctx.drawImage(img, 0, 0, width, height);
+                      resolve(canvas.toDataURL('image/jpeg', 0.85));
+                      return;
+                    }
+                    resolve((e.target?.result as string) || '');
+                  };
+                  img.onerror = () => resolve((e.target?.result as string) || '');
+                  img.src = (e.target?.result as string) || '';
+                };
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+              });
+            } else {
+              const reader = new FileReader();
+              finalDataUrl = await new Promise<string>((resolve, reject) => {
+                reader.onload = () => resolve(reader.result as string);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+              });
+            }
+
+            if (typeof window !== 'undefined') {
+              (window as any).__neonStorageCache = (window as any).__neonStorageCache || new Map<string, string>();
+              (window as any).__neonStorageCache.set(path, finalDataUrl);
+              (window as any).__neonStorageCache.set(`${bucket}/${path}`, finalDataUrl);
+            }
 
             return {
               data: {
                 path,
-                publicUrl: dataUrl,
+                publicUrl: finalDataUrl,
               },
               error: null,
             };
@@ -302,9 +345,18 @@ export const neonClient = {
         },
 
         getPublicUrl(path: string) {
+          if (path.startsWith('data:') || path.startsWith('http://') || path.startsWith('https://')) {
+            return { data: { publicUrl: path } };
+          }
+          if (typeof window !== 'undefined' && (window as any).__neonStorageCache) {
+            const cached = (window as any).__neonStorageCache.get(path) || (window as any).__neonStorageCache.get(`${bucket}/${path}`);
+            if (cached) {
+              return { data: { publicUrl: cached } };
+            }
+          }
           return {
             data: {
-              publicUrl: path.startsWith('data:') || path.startsWith('http') ? path : `/uploads/${bucket}/${path}`,
+              publicUrl: `/uploads/${bucket}/${path}`,
             },
           };
         },

@@ -50,10 +50,11 @@ export default function GaleriaAdminPage() {
       .upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
     if (!error && data) {
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from('galeria').getPublicUrl(path);
-      setForm((f) => ({ ...f, image_url: publicUrl }));
+      const publicUrl = (data as any).publicUrl || supabase.storage.from('galeria').getPublicUrl(path).data?.publicUrl;
+      if (publicUrl) {
+        setForm((f) => ({ ...f, image_url: publicUrl }));
+        toast('Foto cargada con éxito', 'success');
+      }
     }
     setUploading(false);
   };

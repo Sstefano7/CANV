@@ -25,7 +25,8 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const ext = file.name.split('.').pop();
+    setImgError(false);
+    const ext = file.name.split('.').pop() || 'jpg';
     const path = `${Date.now()}.${ext}`;
     const { data, error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
@@ -33,9 +34,12 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
     if (error) {
       toast('Error al subir imagen: ' + error.message, 'error');
     } else if (data) {
-      const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl(path);
-      onChange(publicUrl);
-      toast('Imagen subida con éxito', 'success');
+      const publicUrl = (data as any).publicUrl || supabase.storage.from(bucket).getPublicUrl(path).data?.publicUrl;
+      if (publicUrl) {
+        setImgError(false);
+        onChange(publicUrl);
+        toast('Imagen subida con éxito', 'success');
+      }
     }
     
     setUploading(false);

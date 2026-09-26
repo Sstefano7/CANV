@@ -141,38 +141,52 @@ export default function JugadoresAdminPage() {
       return;
     }
     setSaving(true);
-    const payload = {
-      full_name: form.full_name,
-      position: form.position,
-      shirt_number: form.shirt_number ? parseInt(form.shirt_number) : null,
-      birth_date: form.birth_date || null,
-      nationality: form.nationality,
-      photo_url: form.photo_url || null,
-      bio: form.bio || null,
-      disciplina_id: form.disciplina_id,
-      is_captain: form.is_captain,
-      profile_id: form.profile_id || null,
-    };
-    let error;
-    if (editing) {
-      ({ error } = await supabase.from('jugadores').update(payload).eq('id', editing));
-    } else {
-      ({ error } = await supabase.from('jugadores').insert(payload));
-    }
-    logAdminError('guardar jugador', error);
+    try {
+      const payload = {
+        full_name: form.full_name.trim(),
+        position: form.position || 'Jugador',
+        shirt_number: form.shirt_number ? parseInt(form.shirt_number, 10) : null,
+        birth_date: form.birth_date || null,
+        nationality: form.nationality || 'Argentina',
+        photo_url: form.photo_url || null,
+        bio: form.bio || null,
+        disciplina_id: form.disciplina_id,
+        is_captain: Boolean(form.is_captain),
+        profile_id: form.profile_id || null,
+      };
 
-    // Actualizar el rol del usuario a 'jugador' si se vinculó una cuenta
-    if (form.profile_id) {
-      const { error: roleError } = await supabase
-        .from('profiles')
-        .update({ role: 'jugador' })
-        .eq('id', form.profile_id);
-      logAdminError('actualizar rol a jugador', roleError);
+      let res;
+      if (editing) {
+        res = await supabase.from('jugadores').update(payload).eq('id', editing);
+      } else {
+        res = await supabase.from('jugadores').insert(payload);
+      }
+      logAdminError('guardar jugador', res.error);
+
+      if (res.error) {
+        toast('Error al guardar jugador: ' + (res.error.message || res.error), 'error');
+        return;
+      }
+
+      // Actualizar el rol del usuario a 'jugador' si se vinculó una cuenta
+      if (form.profile_id) {
+        const { error: roleError } = await supabase
+          .from('profiles')
+          .update({ role: 'jugador' })
+          .eq('id', form.profile_id);
+        logAdminError('actualizar rol a jugador', roleError);
+      }
+
+      toast(editing ? 'Jugador actualizado con éxito' : 'Jugador guardado con éxito', 'success');
+      setShowForm(false);
+      setEditing(null);
+      await fetchData();
+    } catch (err: any) {
+      console.error('Error al guardar jugador:', err);
+      toast('Error inesperado al guardar jugador: ' + (err?.message || err), 'error');
+    } finally {
+      setSaving(false);
     }
-    setShowForm(false);
-    setEditing(null);
-    setSaving(false);
-    await fetchData();
   };
 
   const handleArchive = async (id: string) => {
