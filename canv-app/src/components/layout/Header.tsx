@@ -88,19 +88,25 @@ function buildNavItems(disciplines: Discipline[]): NavItem[] {
   const futbolCategories = disciplines.filter((d) => d.name === 'Fútbol');
   const cats = futbolCategories.length > 0 ? futbolCategories : mockDisciplines;
 
-  const futbolChildren: NavItem['children'] = cats.map((d) => {
+  const seenSlugs = new Set<string>();
+  const futbolChildren: NavItem['children'] = [];
+  for (const d of cats) {
     const catSlug = d.category
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-    return {
-      label: d.category,
-      href: `/plantel?c=${catSlug}`,
-      icon: <Users size={16} />,
-    };
-  });
+    const href = `/plantel?c=${catSlug}`;
+    if (!seenSlugs.has(href)) {
+      seenSlugs.add(href);
+      futbolChildren.push({
+        label: d.category,
+        href,
+        icon: <Users size={16} />,
+      });
+    }
+  }
 
   futbolChildren.push({
     label: 'Fixture / Resultados',

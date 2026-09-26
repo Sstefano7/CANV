@@ -3,9 +3,12 @@ import { supabase } from '../../lib/supabaseClient';
 import { ExternalLink, Trophy, Users } from '../../icons';
 import './SponsorsPage.css';
 
-const TIER_CONFIG = {
-  oro: { label: 'Patrocinadores Oficiales', color: '#eab308' },
-  plata: { label: 'Sponsors Principales', color: '#94a3b8' },
+const TIER_CONFIG: Record<string, { label: string; color: string }> = {
+  principal: { label: 'Sponsors Principales', color: '#eab308' },
+  oficial: { label: 'Patrocinadores Oficiales', color: '#94a3b8' },
+  colaborador: { label: 'Colaboradores', color: '#d97706' },
+  oro: { label: 'Sponsors Principales', color: '#eab308' },
+  plata: { label: 'Patrocinadores Oficiales', color: '#94a3b8' },
   bronce: { label: 'Colaboradores', color: '#d97706' },
 };
 
@@ -14,7 +17,7 @@ interface Sponsor {
   name: string;
   logo_url: string;
   website_url?: string;
-  tier: 'oro' | 'plata' | 'bronce';
+  tier: string;
   is_active: boolean;
   sort_order: number;
 }
