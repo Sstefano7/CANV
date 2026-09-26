@@ -21,14 +21,22 @@ class QueryBuilder {
   private limitCount?: number;
   private payloadData?: Record<string, any>;
   private isSingle = false;
+  private isHead = false;
+  private hasCountRequested = false;
 
   constructor(tableName: string) {
     this.tableName = tableName;
   }
 
-  select(cols = '*') {
+  select(cols = '*', options?: { count?: 'exact' | 'planned' | 'estimated'; head?: boolean }) {
     this.actionType = 'select';
     this.selectCols = cols;
+    if (options?.head) {
+      this.isHead = true;
+    }
+    if (options?.count) {
+      this.hasCountRequested = true;
+    }
     return this;
   }
 
@@ -99,7 +107,7 @@ class QueryBuilder {
     return this;
   }
 
-  async execute(): Promise<{ data: any; error: any }> {
+  async execute(): Promise<{ data: any; error: any; count: number | null }> {
     try {
       const result = await handleQuery({
         table: this.tableName,
@@ -111,15 +119,20 @@ class QueryBuilder {
         data: this.payloadData,
         single: this.isSingle,
       });
-      return { data: result, error: null };
+      const count = Array.isArray(result) ? result.length : (result ? 1 : 0);
+      return {
+        data: this.isHead ? null : result,
+        error: null,
+        count: this.hasCountRequested || this.isHead ? count : null,
+      };
     } catch (err: any) {
       console.warn(`[NeonDB] Error querying table ${this.tableName}:`, err);
-      return { data: null, error: err?.message || 'Error en la consulta' };
+      return { data: null, error: err?.message || 'Error en la consulta', count: null };
     }
   }
 
   then<TResult1 = any, TResult2 = never>(
-    onfulfilled?: ((value: { data: any; error: any }) => TResult1 | PromiseLike<TResult1>) | null,
+    onfulfilled?: ((value: { data: any; error: any; count: number | null }) => TResult1 | PromiseLike<TResult1>) | null,
     onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null,
   ): Promise<TResult1 | TResult2> {
     return this.execute().then(onfulfilled, onrejected);

@@ -1,17 +1,20 @@
 import { neon } from '@neondatabase/serverless';
 
-const DEFAULT_DATABASE_URL =
-  'postgresql://neondb_owner:npg_4gzGul1apRTr@ep-sparkling-poetry-b6zjbvxr-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
-
 export function getDbUrl(): string {
   const metaEnv = (import.meta as any)?.env || {};
   const procEnv = (globalThis as any).process?.env || {};
-  return (
+  const url =
     metaEnv.VITE_DATABASE_URL ||
     procEnv.DATABASE_URL ||
-    procEnv.VITE_DATABASE_URL ||
-    DEFAULT_DATABASE_URL
-  );
+    procEnv.VITE_DATABASE_URL;
+
+  if (!url) {
+    console.error(
+      'Falta configurar VITE_DATABASE_URL en .env.local o en las variables de entorno de Vercel.',
+    );
+  }
+
+  return url || '';
 }
 
 export interface QueryFilter {

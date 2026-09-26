@@ -348,7 +348,7 @@ export default function DashboardPage() {
 
                     <div className="carnet-qr">
                       <QRCodeSVG
-                        value={`CANV-SOCIO-${socio.numero_socio.replace(/^CANV-/, '')}`}
+                        value={`${typeof window !== 'undefined' ? window.location.origin : 'https://canv-ten.vercel.app'}/verificar/${socio.numero_socio.replace(/^CANV-/, '')}`}
                         size={90}
                         level="H"
                         fgColor="#ffffff"

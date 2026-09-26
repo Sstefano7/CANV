@@ -42,7 +42,8 @@ export default function AdminDashboardHome() {
         supabase
           .from('socios')
           .select('id', { count: 'exact', head: true })
-          .eq('estado', 'activo'),
+          .neq('estado', 'inactivo')
+          .neq('estado', 'moroso'),
         supabase
           .from('socios')
           .select('id', { count: 'exact', head: true })

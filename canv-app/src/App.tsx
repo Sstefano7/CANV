@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import './styles/index.css';
 import './styles/layout.css';
 import './styles/components.css';
@@ -20,6 +21,7 @@ import GalleryPage from './pages/public/GalleryPage';
 import HistoryPage from './pages/public/HistoryPage';
 import SponsorsPage from './pages/public/SponsorsPage';
 import AsociatePage from './pages/public/AsociatePage';
+import VerificarCarnetPage from './pages/public/VerificarCarnetPage';
 
 // Auth
 import { AuthProvider } from './context/AuthContext';
@@ -32,20 +34,20 @@ import PendingPage from './pages/auth/PendingPage';
 import RejectedPage from './pages/auth/RejectedPage';
 import ProfesorDashboardPage from './pages/auth/ProfesorDashboardPage';
 
-// Admin
-import AdminLayout from './pages/admin/AdminLayout';
-import AdminDashboardHome from './pages/admin/AdminDashboardHome';
-import UsersPage from './pages/admin/UsersPage';
-import CuotasAdminPage from './pages/admin/CuotasAdminPage';
-import CuotasConfigPage from './pages/admin/CuotasConfigPage';
-import GrupoFamiliarAdminPage from './pages/admin/GrupoFamiliarAdminPage';
-import NoticiasAdminPage from './pages/admin/NoticiasAdminPage';
-import GaleriaAdminPage from './pages/admin/GaleriaAdminPage';
-import JugadoresAdminPage from './pages/admin/JugadoresAdminPage';
-import LogrosAdminPage from './pages/admin/LogrosAdminPage';
-import TiendaAdminPage from './pages/admin/TiendaAdminPage';
-import DisciplinasAdminPage from './pages/admin/DisciplinasAdminPage';
-import FixtureAdminPage from './pages/admin/FixtureAdminPage';
+// Admin (Cargado perezosamente vía React.lazy para optimizar el bundle inicial)
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboardHome = lazy(() => import('./pages/admin/AdminDashboardHome'));
+const UsersPage = lazy(() => import('./pages/admin/UsersPage'));
+const CuotasAdminPage = lazy(() => import('./pages/admin/CuotasAdminPage'));
+const CuotasConfigPage = lazy(() => import('./pages/admin/CuotasConfigPage'));
+const GrupoFamiliarAdminPage = lazy(() => import('./pages/admin/GrupoFamiliarAdminPage'));
+const NoticiasAdminPage = lazy(() => import('./pages/admin/NoticiasAdminPage'));
+const GaleriaAdminPage = lazy(() => import('./pages/admin/GaleriaAdminPage'));
+const JugadoresAdminPage = lazy(() => import('./pages/admin/JugadoresAdminPage'));
+const LogrosAdminPage = lazy(() => import('./pages/admin/LogrosAdminPage'));
+const TiendaAdminPage = lazy(() => import('./pages/admin/TiendaAdminPage'));
+const DisciplinasAdminPage = lazy(() => import('./pages/admin/DisciplinasAdminPage'));
+const FixtureAdminPage = lazy(() => import('./pages/admin/FixtureAdminPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -214,6 +216,7 @@ export default function App() {
                 <Route path="/sponsors" element={<SponsorsPage />} />
                 <Route path="/historia" element={<HistoryPage />} />
                 <Route path="/asociarse" element={<AsociatePage />} />
+                <Route path="/verificar/:numeroSocio" element={<VerificarCarnetPage />} />
                 <Route path="/terminos" element={<StaticPage title="Términos y Condiciones" />} />
                 <Route path="/privacidad" element={<StaticPage title="Política de Privacidad" />} />
 
@@ -256,12 +259,29 @@ export default function App() {
                 <Route path="*" element={<ComingSoonPage title="Página no encontrada (404)" />} />
               </Route>
 
-              {/* ─── Panel de Administración ─── */}
+              {/* ─── Panel de Administración (Lazy Loaded) ─── */}
               <Route
                 path="/admin"
                 element={
                   <ProtectedRoute requireAdmin>
-                    <AdminLayout />
+                    <Suspense
+                      fallback={
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            height: '100vh',
+                            background: '#0a0a0c',
+                            color: '#fff',
+                          }}
+                        >
+                          <span className="spinner" style={{ width: 40, height: 40, borderWidth: 3 }} />
+                        </div>
+                      }
+                    >
+                      <AdminLayout />
+                    </Suspense>
                   </ProtectedRoute>
                 }
               >

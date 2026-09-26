@@ -42,7 +42,7 @@ export default function LoginPage() {
         return;
       }
       if (res.status === 'pendiente') {
-        navigate('/pendiente', { replace: true });
+        navigate('/cuenta-pendiente', { replace: true });
         return;
       }
       if (res.status === 'admin' || res.status === 'superadmin') {
