@@ -31,8 +31,25 @@ export interface QueryRequest {
   single?: boolean;
 }
 
+function getSql() {
+  return neon(getDbUrl(), { disableWarningInBrowsers: true }) as any;
+}
+
+function mapFilterColumn(table: string, col: string, val: any): { column: string; value: any } {
+  if (table === 'partidos' || table === 'matches') {
+    if (col === 'date') return { column: 'match_date', value: val };
+    if (col === 'status') {
+      if (val === 'proximo') {
+        return { column: 'result', value: 'Pendiente' };
+      }
+      return { column: 'result', value: val };
+    }
+  }
+  return { column: col, value: val };
+}
+
 export async function handleQuery(req: QueryRequest) {
-  const sql = neon(getDbUrl()) as any;
+  const sql = getSql();
   const { table, action, filters = [], order, limit, data, single } = req;
 
   // Sanitizar nombre de tabla
@@ -50,34 +67,35 @@ export async function handleQuery(req: QueryRequest) {
     const whereClauses: string[] = [];
 
     filters.forEach((f) => {
-      const safeCol = f.column.replace(/[^a-zA-Z0-9_]/g, '');
+      const mapped = mapFilterColumn(actualTable, f.column, f.value);
+      const safeCol = mapped.column.replace(/[^a-zA-Z0-9_]/g, '');
       if (!safeCol) return;
 
       const paramIndex = values.length + 1;
       if (f.op === 'eq') {
         whereClauses.push(`${safeCol} = $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       } else if (f.op === 'neq') {
         whereClauses.push(`${safeCol} != $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       } else if (f.op === 'gte') {
         whereClauses.push(`${safeCol} >= $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       } else if (f.op === 'lte') {
         whereClauses.push(`${safeCol} <= $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       } else if (f.op === 'gt') {
         whereClauses.push(`${safeCol} > $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       } else if (f.op === 'lt') {
         whereClauses.push(`${safeCol} < $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       } else if (f.op === 'is') {
         whereClauses.push(`${safeCol} IS $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       } else if (f.op === 'ilike') {
         whereClauses.push(`${safeCol} ILIKE $${paramIndex}`);
-        values.push(f.value);
+        values.push(mapped.value);
       }
     });
 
@@ -86,7 +104,11 @@ export async function handleQuery(req: QueryRequest) {
     }
 
     if (order && order.column) {
-      const safeOrderCol = order.column.replace(/[^a-zA-Z0-9_]/g, '');
+      let orderCol = order.column;
+      if ((actualTable === 'partidos' || actualTable === 'matches') && orderCol === 'date') {
+        orderCol = 'match_date';
+      }
+      const safeOrderCol = orderCol.replace(/[^a-zA-Z0-9_]/g, '');
       if (safeOrderCol) {
         query += ` ORDER BY ${safeOrderCol} ${order.ascending ? 'ASC' : 'DESC'}`;
       }
@@ -168,7 +190,7 @@ export async function handleQuery(req: QueryRequest) {
 }
 
 export async function handleLogin(email: string, password: string) {
-  const sql = neon(getDbUrl());
+  const sql = getSql();
   const rows = await sql`
     SELECT 
       id, full_name, email, phone, birth_date, dni, address, avatar_url,
@@ -208,7 +230,7 @@ export async function handleRegister(payload: {
   dni?: string;
   tipo_socio?: string;
 }) {
-  const sql = neon(getDbUrl());
+  const sql = getSql();
 
   const existing = await sql`
     SELECT id FROM profiles WHERE lower(email) = lower(${payload.email.trim()}) LIMIT 1;
