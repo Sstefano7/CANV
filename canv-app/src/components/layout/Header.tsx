@@ -58,9 +58,8 @@ function useNextMatch() {
         const { data } = await supabase
           .from('partidos')
           .select('*')
-          .eq('status', 'proximo')
-          .gte('date', now)
-          .order('date', { ascending: true })
+          .gte('match_date', now)
+          .order('match_date', { ascending: true })
           .limit(1)
           .maybeSingle();
 
@@ -85,8 +84,10 @@ function useNextMatch() {
 }
 
 function buildNavItems(disciplines: Discipline[]): NavItem[] {
-  const futbolCategories = disciplines.filter((d) => d.name === 'Fútbol');
-  const cats = futbolCategories.length > 0 ? futbolCategories : mockDisciplines;
+  const futbolCategories = disciplines.filter(
+    (d) => d.name.toLowerCase().includes('fútbol') || d.name.toLowerCase().includes('futbol'),
+  );
+  const cats = futbolCategories.length > 0 ? futbolCategories : disciplines.length > 0 ? disciplines : mockDisciplines;
 
   const seenSlugs = new Set<string>();
   const futbolChildren: NavItem['children'] = [];

@@ -16,12 +16,14 @@ import './HomePage.css';
 const CATEGORY_BG: Record<string, string> = {
   'Primera División': '/images/club/primera.jpg',
   'Reserva (Sub 25)': '/images/club/reserva-3.jpg',
+  'Reserva Sub-25': '/images/club/reserva-3.jpg',
   'Primera División Femenino': '/images/club/femenino.jpg',
 };
 
 const CATEGORY_POSITION: Record<string, string> = {
   'Primera División': 'center 35%',
   'Reserva (Sub 25)': 'center 45%',
+  'Reserva Sub-25': 'center 45%',
   'Primera División Femenino': 'center 30%',
 };
 
@@ -310,7 +312,7 @@ export default function HomePage() {
                     <span className="discipline-badge">C.A.N.V. FÚTBOL</span>
                     <h3 className="discipline-name">{d.category}</h3>
                     <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.9rem', marginBottom: '6px' }}>
-                      {d.category.includes('Femenino') ? 'Fútbol Femenino' : 'Fútbol Masculino'}
+                      {d.name.includes('Femenino') || d.category.includes('Femenino') ? 'Fútbol Femenino' : 'Fútbol Masculino'}
                     </p>
                     {d.schedules && (
                       <p

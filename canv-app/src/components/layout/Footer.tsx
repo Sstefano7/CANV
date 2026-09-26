@@ -66,12 +66,17 @@ export default function Footer() {
           .eq('is_active', true)
           .order('sort_order');
         if (!data || data.length === 0) return;
-        const futbolDiscs = data.filter((d) => d.name === 'Fútbol');
+        const futbolDiscs = data.filter((d) => d.name.toLowerCase().includes('fútbol') || d.name.toLowerCase().includes('futbol'));
         const list = futbolDiscs.length > 0 ? futbolDiscs : data;
-        const items = list.map((d) => ({
-          label: d.category,
-          href: `/plantel?c=${toSlug(d.category)}`,
-        }));
+        const seenHrefs = new Set<string>();
+        const items: { label: string; href: string }[] = [];
+        for (const d of list) {
+          const href = `/plantel?c=${toSlug(d.category)}`;
+          if (!seenHrefs.has(href)) {
+            seenHrefs.add(href);
+            items.push({ label: d.category, href });
+          }
+        }
         items.push({ label: 'Fixture & Resultados', href: '/fixture' });
         setSections(items);
       } catch {

@@ -30,6 +30,7 @@ interface StaffRow {
 const CATEGORY_PHOTO: Record<string, string> = {
   'Primera División': '/images/club/primera.jpg',
   'Reserva (Sub 25)': '/images/club/reserva-3.jpg',
+  'Reserva Sub-25': '/images/club/reserva-3.jpg',
   'Primera División Femenino': '/images/club/femenino.jpg',
 };
 
@@ -84,7 +85,10 @@ export default function RosterPage() {
     return () => { cancelled = true; };
   }, []);
 
-  const categories = useMemo(() => disciplines.map((d) => d.category), [disciplines]);
+  const categories = useMemo(
+    () => Array.from(new Set(disciplines.map((d) => d.category))),
+    [disciplines],
+  );
 
   useEffect(() => {
     if (categories.length > 0) {
@@ -99,14 +103,24 @@ export default function RosterPage() {
   const selectedDiscId = selectedDisc?.id;
 
   const filtered = players.filter((p) => {
-    if (p.disciplina_id === selectedDiscId) return true;
-    if (!selectedDiscId && p.disciplinas?.category === activeCategory) return true;
+    if (selectedDiscId && (p.disciplina_id === selectedDiscId || (p as unknown as { discipline_id?: string }).discipline_id === selectedDiscId)) {
+      return true;
+    }
+    const cat = p.disciplinas?.category || (p as unknown as { discipline?: { category: string } }).discipline?.category;
+    if (cat && (cat === activeCategory || normalizeSlug(cat) === normalizeSlug(activeCategory))) {
+      return true;
+    }
     return false;
   });
 
   const staffFiltered = staff.filter((s) => {
-    if (s.disciplina_id === selectedDiscId) return true;
-    if (!selectedDiscId && s.disciplinas?.category === activeCategory) return true;
+    if (selectedDiscId && (s.disciplina_id === selectedDiscId || (s as unknown as { discipline_id?: string }).discipline_id === selectedDiscId)) {
+      return true;
+    }
+    const cat = s.disciplinas?.category || (s as unknown as { discipline?: { category: string } }).discipline?.category;
+    if (cat && (cat === activeCategory || normalizeSlug(cat) === normalizeSlug(activeCategory))) {
+      return true;
+    }
     return false;
   });
 

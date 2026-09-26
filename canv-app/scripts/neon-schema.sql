@@ -270,8 +270,8 @@ ON CONFLICT (tipo) DO UPDATE SET monto = EXCLUDED.monto, descripcion = EXCLUDED.
 INSERT INTO disciplinas (id, name, category, description, monto_mensual, is_active, sort_order) VALUES
 ('11111111-1111-1111-1111-111111111111', 'Fútbol Masculino', 'Primera División', 'Plantel Superior de Primera División de la Liga Federalense.', 0.00, true, 1),
 ('22222222-2222-2222-2222-222222222222', 'Fútbol Masculino', 'Reserva Sub-25', 'Plantel de Reserva Sub-25 y proyección competitiva.', 0.00, true, 2),
-('33333333-3333-3333-3333-333333333333', 'Fútbol Femenino', 'Primera División', 'Plantel Oficial de Fútbol Femenino de Primera División.', 0.00, true, 3)
-ON CONFLICT (id) DO NOTHING;
+('33333333-3333-3333-3333-333333333333', 'Fútbol Femenino', 'Primera División Femenino', 'Plantel Oficial de Fútbol Femenino de Primera División.', 0.00, true, 3)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, category = EXCLUDED.category, description = EXCLUDED.description;
 
 -- 3. Noticias oficiales de CANV
 INSERT INTO noticias (title, slug, excerpt, content, image_url, category, is_published, is_featured, published_at) VALUES
