@@ -1,8 +1,0 @@
-﻿{
-  "installCommand": "cd canv-app && npm install",
-  "buildCommand": "cd canv-app && npm run build",
-  "outputDirectory": "canv-app/dist",
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
-}
