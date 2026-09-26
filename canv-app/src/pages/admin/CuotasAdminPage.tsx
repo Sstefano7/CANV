@@ -4,6 +4,7 @@ import { logAdminError } from '../../lib/adminUtils';
 import { useDebounce } from '../../lib/useDebounce';
 import Pagination from '../../components/admin/Pagination';
 import AdminModal from '../../components/admin/AdminModal';
+import { CheckCircle, Clock, FileText, AlertCircle, DollarSign } from '../../icons';
 import './Admin.css';
 
 interface Pago {
@@ -286,7 +287,7 @@ export default function CuotasAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">💰 Gestión de Cuotas</h1>
+          <h1 className="admin-page-title">Gestión de Cuotas</h1>
           <p className="admin-page-subtitle">Control de pagos societarios y deportivos</p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
@@ -295,7 +296,7 @@ export default function CuotasAdminPage() {
               {generando ? (
                 <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
               ) : (
-                '📅 Generar Cuotas del Mes'
+                'Generar Cuotas del Mes'
               )}
               {sinCuota > 0 && (
                 <span
@@ -308,7 +309,7 @@ export default function CuotasAdminPage() {
             </button>
           )}
           <button className="btn btn-outline" onClick={() => setShowForm(true)}>
-            ➕ Cargar Manual
+            Cargar Manual
           </button>
         </div>
       </div>
@@ -326,7 +327,11 @@ export default function CuotasAdminPage() {
             className="admin-card-body"
             style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}
           >
-            <span style={{ fontSize: '2rem' }}>{creadas > 0 ? '✅' : 'ℹ️'}</span>
+            {creadas > 0 ? (
+              <CheckCircle size={28} style={{ color: '#16a34a', flexShrink: 0 }} />
+            ) : (
+              <AlertCircle size={28} style={{ color: '#f59e0b', flexShrink: 0 }} />
+            )}
             <div>
               <strong style={{ fontSize: 'var(--text-lg)' }}>
                 {creadas > 0 ? `Se generaron ${creadas} cuota(s)` : 'No había cuotas pendientes'}
@@ -348,7 +353,7 @@ export default function CuotasAdminPage() {
               style={{ marginLeft: 'auto' }}
               onClick={() => setGenResult(null)}
             >
-              ✕ Cerrar
+              Cerrar
             </button>
           </div>
         </div>
@@ -357,21 +362,21 @@ export default function CuotasAdminPage() {
       {/* Stats rápidas */}
       <div className="admin-stats" style={{ marginBottom: 'var(--space-6)' }}>
         <div className="admin-stat" style={{ borderLeft: '4px solid #16a34a' }}>
-          <div className="admin-stat-icon">✅</div>
+          <div className="admin-stat-icon"><CheckCircle size={20} style={{ color: '#16a34a' }} /></div>
           <div className="admin-stat-value" style={{ color: '#14532d' }}>
             ${totalAprobado.toLocaleString('es-AR')}
           </div>
           <div className="admin-stat-label">Recaudado {filtroAnio}</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #f59e0b' }}>
-          <div className="admin-stat-icon">⏳</div>
+          <div className="admin-stat-icon"><Clock size={20} style={{ color: '#d97706' }} /></div>
           <div className="admin-stat-value" style={{ color: '#92400e' }}>
             ${totalPendiente.toLocaleString('es-AR')}
           </div>
           <div className="admin-stat-label">Pendiente de cobro</div>
         </div>
         <div className="admin-stat">
-          <div className="admin-stat-icon">📋</div>
+          <div className="admin-stat-icon"><FileText size={20} style={{ color: '#64748b' }} /></div>
           <div className="admin-stat-value">{filteredPagos.length}</div>
           <div className="admin-stat-label">Registros</div>
         </div>
@@ -380,7 +385,13 @@ export default function CuotasAdminPage() {
             className="admin-stat"
             style={{ borderLeft: `4px solid ${sinCuota > 0 ? '#ef4444' : '#16a34a'}` }}
           >
-            <div className="admin-stat-icon">{sinCuota > 0 ? '⚠️' : '✅'}</div>
+            <div className="admin-stat-icon">
+              {sinCuota > 0 ? (
+                <AlertCircle size={20} style={{ color: '#dc2626' }} />
+              ) : (
+                <CheckCircle size={20} style={{ color: '#16a34a' }} />
+              )}
+            </div>
             <div
               className="admin-stat-value"
               style={{ color: sinCuota > 0 ? '#991b1b' : '#14532d' }}
@@ -477,8 +488,8 @@ export default function CuotasAdminPage() {
               value={form.estado}
               onChange={(e) => setForm((f) => ({ ...f, estado: e.target.value }))}
             >
-              <option value="pendiente">⏳ Pendiente</option>
-              <option value="aprobado">✅ Aprobado (Pagó)</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="aprobado">Aprobado (Pagó)</option>
             </select>
           </div>
         </div>
@@ -487,7 +498,7 @@ export default function CuotasAdminPage() {
             {saving ? (
               <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
             ) : (
-              '💾 Generar Cuota'
+              'Generar Cuota'
             )}
           </button>
           <button className="btn btn-outline" onClick={() => setShowForm(false)}>
@@ -549,7 +560,7 @@ export default function CuotasAdminPage() {
           </div>
         ) : filteredPagos.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">💰</div>
+            <div className="admin-empty-icon"><DollarSign size={40} /></div>
             <p className="admin-empty-text">No hay pagos registrados con estos filtros</p>
           </div>
         ) : (
@@ -588,7 +599,7 @@ export default function CuotasAdminPage() {
                           color: pago.tipo_pago === 'deportiva' ? '#c2410c' : '#166534',
                         }}
                       >
-                        {pago.tipo_pago === 'deportiva' ? '🏃 Deportiva' : '🤝 Societaria'}
+                        {pago.tipo_pago === 'deportiva' ? 'Deportiva' : 'Societaria'}
                       </span>
                     </td>
                     <td>
@@ -615,7 +626,7 @@ export default function CuotasAdminPage() {
                             onClick={() => cambiarEstado(pago.id, 'aprobado')}
                             disabled={processing === pago.id}
                           >
-                            ✅ Aprobar
+                            Aprobar
                           </button>
                           {pago.estado !== 'rechazado' && (
                             <button
@@ -623,7 +634,7 @@ export default function CuotasAdminPage() {
                               onClick={() => cambiarEstado(pago.id, 'rechazado')}
                               disabled={processing === pago.id}
                             >
-                              ❌ Rechazar
+                              Rechazar
                             </button>
                           )}
                           {pago.estado !== 'pendiente' && (
@@ -632,7 +643,7 @@ export default function CuotasAdminPage() {
                               onClick={() => cambiarEstado(pago.id, 'pendiente')}
                               disabled={processing === pago.id}
                             >
-                              ↩️ Pendiente
+                              Pendiente
                             </button>
                           )}
                         </div>
@@ -646,7 +657,7 @@ export default function CuotasAdminPage() {
                             gap: '4px',
                           }}
                         >
-                          🔄 Ya aprobado
+                          Ya aprobado
                         </span>
                       )}
                     </td>

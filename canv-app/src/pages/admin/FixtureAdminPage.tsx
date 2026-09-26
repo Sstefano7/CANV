@@ -5,6 +5,7 @@ import AdminModal from '../../components/admin/AdminModal';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import { formatMatchDate } from '../../utils/dateUtils';
+import { Calendar, Edit, Trash2 } from '../../icons';
 import './Admin.css';
 
 interface MatchRow {
@@ -144,7 +145,7 @@ export default function FixtureAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">📅 Fixture y Partidos</h1>
+          <h1 className="admin-page-title">Fixture y Partidos</h1>
           <p className="admin-page-subtitle">Administrá los partidos jugados y por jugar</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
@@ -190,7 +191,7 @@ export default function FixtureAdminPage() {
                   </td>
                   <td>
                     <span className="admin-cell-muted">
-                      {m.location === 'local' ? '🏠 Local' : '✈️ Visitante'}
+                      {m.location === 'local' ? 'Local' : 'Visitante'}
                       {m.venue_name ? ` - ${m.venue_name}` : ''}
                     </span>
                   </td>
@@ -201,13 +202,14 @@ export default function FixtureAdminPage() {
                   </td>
                   <td>
                     <div className="admin-action-btns">
-                      <button className="btn-edit" onClick={() => openEdit(m)}>✏️</button>
+                      <button className="btn-edit" onClick={() => openEdit(m)} aria-label="Editar"><Edit size={16} /></button>
                       <button
                         className="btn-reject"
                         onClick={() => setConfirmDelete(m.id)}
                         disabled={saving === `delete_${m.id}`}
+                        aria-label="Eliminar"
                       >
-                        🗑️
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   </td>
@@ -217,7 +219,7 @@ export default function FixtureAdminPage() {
                 <tr>
                   <td colSpan={6}>
                     <div className="admin-empty">
-                      <div className="admin-empty-icon">📅</div>
+                      <div className="admin-empty-icon"><Calendar size={40} /></div>
                       <p className="admin-empty-text">No hay partidos registrados</p>
                     </div>
                   </td>
@@ -278,8 +280,8 @@ export default function FixtureAdminPage() {
                 value={form.location}
                 onChange={(e) => setForm(f => ({ ...f, location: e.target.value as 'local' | 'visitante' }))}
               >
-                <option value="local">🏠 Local</option>
-                <option value="visitante">✈️ Visitante</option>
+                <option value="local">Local</option>
+                <option value="visitante">Visitante</option>
               </select>
             </div>
             <div className="admin-field">

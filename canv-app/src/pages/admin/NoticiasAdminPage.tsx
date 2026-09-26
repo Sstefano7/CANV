@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import { Newspaper, Edit, Trash2, Plus } from '../../icons';
 import './Admin.css';
 
 interface Noticia {
@@ -23,14 +24,10 @@ interface Noticia {
 
 const CATEGORIAS = [
   'Institucional',
-  'Deportiva',
-  'Fútbol',
-  'Básquet',
-  'Vóley',
-  'Handball',
-  'Patín',
-  'Hockey',
-  'Socio',
+  'Primera División',
+  'Reserva Sub-25',
+  'Femenino',
+  'Social',
 ];
 
 const EMPTY: Partial<Noticia> = {
@@ -158,7 +155,7 @@ export default function NoticiasAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">📰 Gestión de Noticias</h1>
+          <h1 className="admin-page-title">Gestión de Noticias</h1>
           <p className="admin-page-subtitle">Creá, editá y publicá noticias del club</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
@@ -198,7 +195,7 @@ export default function NoticiasAdminPage() {
                 fontSize: 'var(--text-xl)',
               }}
             >
-              {editing ? '✏️ Editar noticia' : '➕ Nueva noticia'}
+              {editing ? 'Editar noticia' : 'Nueva noticia'}
             </h2>
 
             <div className="admin-form-row">
@@ -295,7 +292,7 @@ export default function NoticiasAdminPage() {
                 {saving ? (
                   <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
                 ) : (
-                  '💾 Guardar'
+                  'Guardar'
                 )}
               </button>
               <button
@@ -329,7 +326,7 @@ export default function NoticiasAdminPage() {
           </div>
         ) : noticias.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">📰</div>
+            <div className="admin-empty-icon"><Newspaper size={40} /></div>
             <p className="admin-empty-text">No hay noticias todavía</p>
           </div>
         ) : (
@@ -369,7 +366,7 @@ export default function NoticiasAdminPage() {
                               className="status-badge status-badge--aprobado"
                               style={{ fontSize: '10px' }}
                             >
-                              ⭐ Destacada
+                              Destacada
                             </span>
                           )}
                         </div>
@@ -380,7 +377,7 @@ export default function NoticiasAdminPage() {
                       <span
                         className={`status-badge ${n.is_published ? 'status-badge--aprobado' : 'status-badge--pendiente'}`}
                       >
-                        {n.is_published ? '✅ Publicada' : '⏳ Borrador'}
+                        {n.is_published ? 'Publicada' : 'Borrador'}
                       </span>
                     </td>
                     <td style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
@@ -393,21 +390,21 @@ export default function NoticiasAdminPage() {
                           onClick={() => openEdit(n)}
                           aria-label="Editar noticia"
                         >
-                          ✏️ Editar
+                          Editar
                         </button>
                         <button
                           className={n.is_published ? 'btn-reject' : 'btn-approve'}
                           onClick={() => togglePublish(n)}
                           aria-label={n.is_published ? 'Despublicar' : 'Publicar'}
                         >
-                          {n.is_published ? '⬇️ Despublicar' : '⬆️ Publicar'}
+                          {n.is_published ? 'Despublicar' : 'Publicar'}
                         </button>
                         <button
                           className="btn-delete"
                           onClick={() => setConfirmDelete(n.id)}
                           aria-label="Eliminar noticia"
                         >
-                          🗑️
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     </td>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Calendar, MapPin, ChevronRight } from '../../icons';
+import { Calendar, MapPin, ChevronRight, Trophy } from '../../icons';
 import { supabase } from '../../lib/supabaseClient';
 import { formatMatchDate, isPast } from '../../utils/dateUtils';
+import { mockMatches, mockDisciplines } from '../../data/mockData';
 import './FixturePage.css';
 
 interface FixtureMatch {
@@ -24,37 +25,43 @@ interface DisciplineItem {
 }
 
 export default function FixturePage() {
-  const [activeDiscipline, setActiveDiscipline] = useState('Todos');
-  const [matches, setMatches] = useState<FixtureMatch[]>([]);
-  const [dbDisciplines, setDbDisciplines] = useState<DisciplineItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [activeCategory, setActiveCategory] = useState('Todas');
+  const [matches, setMatches] = useState<FixtureMatch[]>(mockMatches as unknown as FixtureMatch[]);
+  const [dbDisciplines, setDbDisciplines] = useState<DisciplineItem[]>(mockDisciplines as unknown as DisciplineItem[]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
-      const [{ data: mData }, { data: dData }] = await Promise.all([
-        supabase
-          .from('partidos')
-          .select('*, disciplina:disciplinas(name, category)')
-          .order('match_date', { ascending: true }),
-        supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
-      ]);
-      if (mData) setMatches(mData);
-      if (dData) setDbDisciplines(dData);
-      setLoading(false);
+      try {
+        const [{ data: mData }, { data: dData }] = await Promise.all([
+          supabase
+            .from('partidos')
+            .select('*, disciplina:disciplinas(name, category)')
+            .order('match_date', { ascending: true }),
+          supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+        ]);
+        if (mData && mData.length > 0) setMatches(mData);
+        if (dData && dData.length > 0) setDbDisciplines(dData);
+      } catch {
+        // Mock data already initialized
+      } finally {
+        setLoading(false);
+      }
     };
     fetchData();
   }, []);
 
-  const disciplines = ['Todos', ...Array.from(new Set(dbDisciplines.map((d) => d.name)))];
+  const categories = ['Todas', 'Primera División', 'Reserva (Sub 25)', 'Primera División Femenino'];
 
-  const filtered = matches.filter(
-    (m) => activeDiscipline === 'Todos' || m.disciplina?.name === activeDiscipline,
-  );
+  const filtered = matches.filter((m) => {
+    if (activeCategory === 'Todas') return true;
+    return m.disciplina?.category === activeCategory;
+  });
 
   const currentDisciplines =
-    activeDiscipline === 'Todos'
+    activeCategory === 'Todas'
       ? dbDisciplines
-      : dbDisciplines.filter((d) => d.name === activeDiscipline);
+      : dbDisciplines.filter((d) => d.category === activeCategory);
 
   const upcoming = filtered.filter((m) => !isPast(m.match_date));
   const results = filtered.filter((m) => isPast(m.match_date) && m.result !== 'Pendiente');
@@ -63,17 +70,20 @@ export default function FixturePage() {
     <div>
       <div className="page-header-banner">
         <img
-          src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1400&q=80"
+          src="/images/club/primera-2.jpg"
           alt="Fixture"
           className="page-header-bg"
-          style={{ objectPosition: 'center 70%' }}
+          style={{ objectPosition: 'center 40%' }}
         />
         <div className="page-header-overlay" />
         <div className="container page-header-content">
           <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
-            <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Actividad
+            <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Fútbol C.A.N.V.
           </div>
           <h1 className="page-header-title">Fixture & Resultados</h1>
+          <p className="page-header-subtitle">
+            Cronograma oficial de partidos, resultados y horarios de entrenamiento.
+          </p>
         </div>
       </div>
 
@@ -82,13 +92,13 @@ export default function FixturePage() {
           {/* Filter Tabs */}
           <div style={{ marginBottom: 'var(--space-10)' }}>
             <div className="tabs">
-              {disciplines.map((d) => (
+              {categories.map((c) => (
                 <button
-                  key={d}
-                  className={`tab ${activeDiscipline === d ? 'active' : ''}`}
-                  onClick={() => setActiveDiscipline(d)}
+                  key={c}
+                  className={`tab ${activeCategory === c ? 'active' : ''}`}
+                  onClick={() => setActiveCategory(c)}
                 >
-                  {d}
+                  {c}
                 </button>
               ))}
             </div>
@@ -105,8 +115,8 @@ export default function FixturePage() {
                 <h2
                   className="fixture-section-title"
                   style={{
-                    color: 'var(--color-primary-dark)',
-                    borderBottom: '2px solid rgba(26,122,60,0.1)',
+                    color: 'var(--color-primary)',
+                    borderBottom: '2px solid rgba(227,6,19,0.15)',
                   }}
                 >
                   <Calendar size={20} /> Horarios de Entrenamiento
@@ -178,20 +188,13 @@ export default function FixturePage() {
                     {upcoming.map((match) => (
                       <div key={match.id} className="fixture-row">
                         <div className="fixture-row-discipline">
-                          <span className="badge badge-outline">{match.disciplina?.name}</span>
-                          <span
-                            className="badge badge-ghost"
-                            style={{
-                              background: 'var(--color-bg-section)',
-                              color: 'var(--color-text-muted)',
-                            }}
-                          >
-                            {match.disciplina?.category}
+                          <span className="badge badge-outline">
+                            {match.disciplina?.category || match.disciplina?.name || 'Fútbol'}
                           </span>
                         </div>
                         <div className="fixture-row-teams">
                           <div className="fixture-team home">
-                            <img src="/escudo.jpg" alt="CANV" className="fixture-team-logo" />
+                            <img src="/escudo.png" alt="CANV" className="fixture-team-logo" />
                             <strong>C.A.N.V.</strong>
                           </div>
                           <div className="fixture-row-score upcoming">VS</div>
@@ -212,7 +215,7 @@ export default function FixturePage() {
                             {match.venue_name || 'Por confirmar'}
                           </div>
                           <span className={`match-location-tag ${match.location}`}>
-                            {match.location === 'local' ? '🏠 Local' : '✈️ Visitante'}
+                            {match.location === 'local' ? 'Local' : 'Visitante'}
                           </span>
                         </div>
                       </div>
@@ -220,9 +223,11 @@ export default function FixturePage() {
                   </div>
                 ) : (
                   <div className="empty-state">
-                    <div className="empty-state-icon">📅</div>
-                    <p className="empty-state-title">¡El fixture se sorteará pronto!</p>
-                    <p className="empty-state-text">Seguí nuestras redes para estar al tanto.</p>
+                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                      <Calendar size={36} />
+                    </div>
+                    <p className="empty-state-title">Fixture a confirmar</p>
+                    <p className="empty-state-text">Los próximos partidos se publicarán próximamente.</p>
                   </div>
                 )}
               </div>
@@ -240,11 +245,13 @@ export default function FixturePage() {
                       return (
                         <div key={match.id} className="fixture-row">
                           <div className="fixture-row-discipline">
-                            <span className="badge badge-outline">{match.disciplina?.name}</span>
+                            <span className="badge badge-outline">
+                              {match.disciplina?.category || match.disciplina?.name || 'Fútbol'}
+                            </span>
                           </div>
                           <div className="fixture-row-teams">
                             <div className="fixture-team home">
-                              <img src="/escudo.jpg" alt="CANV" className="fixture-team-logo" />
+                              <img src="/escudo.png" alt="CANV" className="fixture-team-logo" />
                               <strong>C.A.N.V.</strong>
                             </div>
                             <div className={`fixture-row-score result-score result-${res}`}>
@@ -275,7 +282,9 @@ export default function FixturePage() {
                   </div>
                 ) : (
                   <div className="empty-state">
-                    <div className="empty-state-icon">🏆</div>
+                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                      <Trophy size={36} />
+                    </div>
                     <p className="empty-state-title">Aún no hay resultados disponibles</p>
                   </div>
                 )}

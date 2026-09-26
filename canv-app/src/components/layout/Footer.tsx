@@ -28,7 +28,7 @@ const socialLinks = [
   {
     icon: <Instagram size={20} />,
     label: 'Instagram',
-    href: 'https://www.instagram.com/caoroverde',
+    href: 'https://www.instagram.com/canuevavizcaya/',
   },
   {
     icon: <Facebook size={20} />,
@@ -38,55 +38,47 @@ const socialLinks = [
   {
     icon: <Youtube size={20} />,
     label: 'YouTube',
-    href: 'https://www.youtube.com/@clubatleticooroverde6575',
+    href: 'https://www.youtube.com/@canuevavizcaya',
   },
 ];
 
+import { mockDisciplines } from '../../data/mockData';
+
 function toSlug(s: string) {
-  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
 }
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
-  const [sections, setSections] = useState<DeporteSection[]>([]);
+  const [sections, setSections] = useState<{ label: string; href: string }[]>(() =>
+    mockDisciplines.map((d) => ({
+      label: d.category,
+      href: `/plantel?c=${toSlug(d.category)}`,
+    })).concat([{ label: 'Fixture & Resultados', href: '/fixture' }])
+  );
 
   useEffect(() => {
-    supabase
-      .from('disciplinas')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order')
-      .then(({ data }) => {
-        if (!data) return;
-        const grouped = new Map<string, Discipline[]>();
-        for (const d of data) {
-          const list = grouped.get(d.name) ?? [];
-          list.push(d);
-          grouped.set(d.name, list);
-        }
-        const result: DeporteSection[] = [];
-        for (const [name, disciplines] of grouped) {
-          const nameSlug = toSlug(name);
-          if (disciplines.length === 1) {
-            result.push({
-              type: 'link',
-              label: `Plantel ${name}`,
-              href: `/plantel?d=${nameSlug}`,
-            });
-          } else {
-            result.push({
-              type: 'group',
-              name,
-              children: disciplines.map((d) => ({
-                label: d.category,
-                href: `/plantel?d=${nameSlug}&c=${toSlug(d.category)}`,
-              })),
-            });
-          }
-        }
-        result.push({ type: 'link', label: 'Fixture & Resultados', href: '/fixture' });
-        setSections(result);
-      });
+    const fetchDisciplines = async () => {
+      try {
+        const { data } = await supabase
+          .from('disciplinas')
+          .select('id, name, category')
+          .eq('is_active', true)
+          .order('sort_order');
+        if (!data || data.length === 0) return;
+        const futbolDiscs = data.filter((d) => d.name === 'Fútbol');
+        const list = futbolDiscs.length > 0 ? futbolDiscs : data;
+        const items = list.map((d) => ({
+          label: d.category,
+          href: `/plantel?c=${toSlug(d.category)}`,
+        }));
+        items.push({ label: 'Fixture & Resultados', href: '/fixture' });
+        setSections(items);
+      } catch {
+        // Fallback already in place
+      }
+    };
+    fetchDisciplines();
   }, []);
 
   return (
@@ -96,15 +88,14 @@ export default function Footer() {
           <div className="footer-grid">
             <div className="footer-brand">
               <Link to="/" className="footer-logo">
-                <img src="/escudo.jpg" alt="Escudo C.A.N.V." className="footer-logo-img" />
+                <img src="/escudo.png" alt="Escudo C.A.N.V." className="footer-logo-img" />
                 <div className="footer-logo-text">
                   <span className="footer-logo-name">C.A.N.V.</span>
                   <span className="footer-logo-sub">Club Atlético Nueva Vizcaya</span>
                 </div>
               </Link>
               <p className="footer-tagline">
-                Más que un club. Una familia verde y blanca con historia, pasión y orgullo desde
-                1961.
+                Más que un club. Una pasión rojinegra con historia, identidad y gloria deportiva.
               </p>
               <div className="footer-social">
                 {socialLinks.map((s) => (
@@ -137,32 +128,15 @@ export default function Footer() {
             </div>
 
             <div className="footer-links-col">
-              <h4 className="footer-col-title">Deportes</h4>
+              <h4 className="footer-col-title">Fútbol</h4>
               <ul className="footer-link-list">
-                {sections.length > 0
-                  ? sections.map((s) =>
-                      s.type === 'link' ? (
-                        <li key={s.href}>
-                          <Link to={s.href} className="footer-link">
-                            {s.label}
-                          </Link>
-                        </li>
-                      ) : (
-                        <li key={s.name} className="footer-group">
-                          <span className="footer-group-label">{s.name}</span>
-                          <ul className="footer-sub-list">
-                            {s.children.map((c) => (
-                              <li key={c.href}>
-                                <Link to={c.href} className="footer-link">
-                                  {c.label}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      ),
-                    )
-                  : null}
+                {sections.map((s) => (
+                  <li key={s.href}>
+                    <Link to={s.href} className="footer-link">
+                      {s.label}
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 
@@ -184,7 +158,7 @@ export default function Footer() {
               <ul className="footer-contact-list">
                 <li>
                   <MapPin size={14} />
-                  <span>Los Jacarandaes 54, Nueva Vizcaya, Entre Ríos</span>
+                  <span>Nueva Vizcaya, Entre Ríos</span>
                 </li>
                 <li>
                   <Phone size={14} />

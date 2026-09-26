@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
-import { Star, Users, ArrowRight, Check } from '../../icons';
+import { Star, Users, ArrowRight, Check, CreditCard, ShoppingBag, Ticket, Newspaper, User, ChevronDown } from '../../icons';
 import './AsociatePage.css';
 
 interface CuotaConfig {
@@ -10,32 +10,45 @@ interface CuotaConfig {
   descripcion?: string;
 }
 
-const BENEFITS = [
+interface BenefitItem {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+}
+
+const BENEFITS: BenefitItem[] = [
   {
-    icon: '🪪',
+    icon: <CreditCard size={28} />,
     title: 'Carnet Digital',
     desc: 'Accedé a tu carnet virtual desde cualquier dispositivo.',
   },
   {
-    icon: '🏪',
+    icon: <ShoppingBag size={28} />,
     title: 'Descuentos en Tienda',
     desc: 'Beneficios exclusivos en indumentaria oficial del club.',
   },
   {
-    icon: '🎟️',
+    icon: <Ticket size={28} />,
     title: 'Eventos Exclusivos',
     desc: 'Participación en sorteos, fiestas y eventos especiales.',
   },
   {
-    icon: '📰',
+    icon: <Newspaper size={28} />,
     title: 'Información Privilegiada',
     desc: 'Noticias y novedades del club antes que nadie.',
   },
 ];
 
-const TIERS = [
-  { key: 'cadete', icon: '🧒', title: 'Cadete', subtitle: 'De 5 a 17 años' },
-  { key: 'activo', icon: '👤', title: 'Socio Activo', subtitle: 'Desde 18 años' },
+interface TierItem {
+  key: string;
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
+}
+
+const TIERS: TierItem[] = [
+  { key: 'cadete', icon: <User size={26} />, title: 'Cadete', subtitle: 'De 5 a 17 años' },
+  { key: 'activo', icon: <Users size={26} />, title: 'Socio Activo', subtitle: 'Desde 18 años' },
 ];
 
 export default function AsociatePage() {
@@ -62,7 +75,7 @@ export default function AsociatePage() {
     <div>
       <div className="page-header-banner">
         <img
-          src="https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=1400&q=80"
+          src="/images/club/femenino.jpg"
           alt="Asociate al C.A.N.V."
           className="page-header-bg"
         />
@@ -72,7 +85,7 @@ export default function AsociatePage() {
             <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Comunidad
           </div>
           <h1 className="page-header-title">Hacete Socio</h1>
-          <p className="page-header-subtitle">Formá parte de la familia verde y blanca</p>
+          <p className="page-header-subtitle">Formá parte de la familia rojinegra</p>
         </div>
       </div>
 
@@ -94,9 +107,9 @@ export default function AsociatePage() {
                 generaciones tengan un lugar donde crecer, jugar y soñar.
               </p>
               <p>
-                Con tu aporte mensual, ayudás a mantener las 6 disciplinas deportivas, las
-                instalaciones y los proyectos del club. Además, accedés a beneficios exclusivos que
-                solo nuestros socios tienen.
+                Con tu aporte mensual, ayudás a sostener los planteles de fútbol en todas sus categorías,
+                las instalaciones del predio y los proyectos del club. Además, accedés a beneficios exclusivos
+                que solo nuestros socios tienen.
               </p>
               <Link
                 to="/registro"
@@ -109,7 +122,7 @@ export default function AsociatePage() {
             <div className="asociate-intro-stats">
               {[
                 { value: '320+', label: 'Socios Activos' },
-                { value: '6', label: 'Disciplinas' },
+                { value: '3', label: 'Planteles Oficiales' },
                 { value: '65+', label: 'Años de Historia' },
               ].map((s) => (
                 <div key={s.label} className="asociate-stat-card">
@@ -247,7 +260,7 @@ export default function AsociatePage() {
               <details key={i} className="faq-item">
                 <summary className="faq-question">
                   <span>{faq.q}</span>
-                  <span className="faq-chevron">▼</span>
+                  <ChevronDown size={18} className="faq-chevron" />
                 </summary>
                 <p className="faq-answer">{faq.a}</p>
               </details>
@@ -267,7 +280,9 @@ export default function AsociatePage() {
               margin: '0 auto',
             }}
           >
-            <div style={{ fontSize: '3rem', marginBottom: 'var(--space-4)' }}>💚</div>
+            <div style={{ marginBottom: 'var(--space-4)', display: 'flex', justifyContent: 'center' }}>
+              <img src="/escudo.png" alt="C.A.N.V." style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            </div>
             <h2
               style={{
                 fontFamily: 'var(--font-heading)',
@@ -285,7 +300,7 @@ export default function AsociatePage() {
                 lineHeight: 1.7,
               }}
             >
-              Completá el registro en menos de 2 minutos y unite a la familia verde y blanca.
+              Completá el registro en menos de 2 minutos y unite a la familia rojinegra.
             </p>
             <Link to="/registro" className="btn btn-primary btn-lg">
               <Users size={18} /> Crear Cuenta <ArrowRight size={18} />

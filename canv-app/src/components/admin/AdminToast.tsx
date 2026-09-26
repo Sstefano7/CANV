@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { CheckCircle, AlertCircle } from '../../icons';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -17,10 +18,10 @@ const ToastContext = createContext<ToastContextValue>({ toast: () => {} });
 // eslint-disable-next-line react-refresh/only-export-components
 export const useToast = () => useContext(ToastContext);
 
-const iconMap: Record<ToastType, string> = {
-  success: '✅',
-  error: '❌',
-  info: 'ℹ️',
+const iconMap: Record<ToastType, ReactNode> = {
+  success: <CheckCircle size={18} style={{ color: 'var(--color-success, #16a34a)', flexShrink: 0 }} />,
+  error: <AlertCircle size={18} style={{ color: 'var(--color-danger, #dc2626)', flexShrink: 0 }} />,
+  info: <AlertCircle size={18} style={{ color: 'var(--color-primary, #2563eb)', flexShrink: 0 }} />,
 };
 
 const colorMap: Record<ToastType, string> = {

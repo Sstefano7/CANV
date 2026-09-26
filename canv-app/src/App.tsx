@@ -3,6 +3,7 @@ import './styles/layout.css';
 import './styles/components.css';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AlertCircle, Search } from './icons';
 
 // Layout público
 import PublicLayout from './components/layout/PublicLayout';
@@ -67,7 +68,9 @@ function ComingSoonPage({ title }: { title: string }) {
       }}
     >
       <div className="empty-state">
-        <div className="empty-state-icon">🚧</div>
+        <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+          <AlertCircle size={40} />
+        </div>
         <h1 className="empty-state-title">{title}</h1>
         <p className="empty-state-text">
           Esta sección estará disponible próximamente. Estamos trabajando para vos.
@@ -198,6 +201,8 @@ export default function App() {
                 <Route path="/noticias/:slug" element={<NewsDetailPage />} />
                 <Route path="/fixture" element={<FixturePage />} />
                 <Route path="/plantel" element={<RosterPage />} />
+                <Route path="/futbol/fixture" element={<Navigate to="/fixture" replace />} />
+                <Route path="/futbol/plantel" element={<Navigate to="/plantel" replace />} />
                 <Route path="/tienda" element={<ShopPage />} />
 
                 {/* Logros y Títulos (antes Palmarés) */}
@@ -276,7 +281,9 @@ export default function App() {
                   path="*"
                   element={
                     <div className="empty-state" style={{ paddingTop: 'var(--space-12)' }}>
-                      <div className="empty-state-icon">🔍</div>
+                      <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                        <Search size={40} />
+                      </div>
                       <h2 className="empty-state-title">Página no encontrada</h2>
                       <p className="empty-state-text">
                         La sección de administración que buscás no existe.

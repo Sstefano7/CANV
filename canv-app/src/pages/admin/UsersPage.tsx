@@ -6,6 +6,7 @@ import Pagination from '../../components/admin/Pagination';
 import type { Profile, TipoSocio, UserRole } from '../../context/AuthContext';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import { User, Settings, X, Check } from '../../icons';
 import './Admin.css';
 
 type Filter = 'todos' | 'pendiente' | 'aprobado' | 'rechazado';
@@ -209,7 +210,7 @@ export default function UsersPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">👥 Gestión de Usuarios</h1>
+          <h1 className="admin-page-title">Gestión de Usuarios</h1>
           <p className="admin-page-subtitle">Aprobá, rechazá y administrá los socios del club</p>
         </div>
       </div>
@@ -235,12 +236,12 @@ export default function UsersPage() {
               className={`btn btn-sm ${filter === f ? 'btn-primary' : 'btn-outline'}`}
             >
               {f === 'pendiente'
-                ? '⏳ Pendientes'
+                ? 'Pendientes'
                 : f === 'aprobado'
-                  ? '✅ Aprobados'
+                  ? 'Aprobados'
                   : f === 'rechazado'
-                    ? '🚫 Rechazados'
-                    : '🔍 Todos'}
+                    ? 'Rechazados'
+                    : 'Todos'}
             </button>
           ))}
           <input
@@ -260,7 +261,9 @@ export default function UsersPage() {
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">👤</div>
+            <div className="admin-empty-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <User size={36} />
+            </div>
             <p className="admin-empty-text">No hay usuarios en esta categoría</p>
           </div>
         ) : (
@@ -281,9 +284,14 @@ export default function UsersPage() {
                 {paginatedUsers.map((user) => (
                   <tr key={user.id}>
                     <td>
-                      <div style={{ fontWeight: 700 }}>{user.full_name}</div>
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
-                        {user.email}
+                      <div className="admin-user-cell">
+                        <div className="admin-user-avatar">
+                          {user.full_name?.charAt(0).toUpperCase() || 'U'}
+                        </div>
+                        <div>
+                          <div className="admin-user-name">{user.full_name || 'Sin nombre'}</div>
+                          <div className="admin-user-email">{user.email}</div>
+                        </div>
                       </div>
                     </td>
                     <td>{user.dni ?? '—'}</td>
@@ -296,10 +304,10 @@ export default function UsersPage() {
                     <td>
                       <span className={`status-badge status-badge--${user.account_status}`}>
                         {user.account_status === 'pendiente'
-                          ? '⏳ Pendiente'
+                          ? 'Pendiente'
                           : user.account_status === 'aprobado'
-                            ? '✅ Aprobado'
-                            : '🚫 Rechazado'}
+                            ? 'Aprobado'
+                            : 'Rechazado'}
                       </span>
                     </td>
                     <td>
@@ -343,14 +351,14 @@ export default function UsersPage() {
                                 onClick={() => handleUpdateSocio(user)}
                                 disabled={processing === user.id}
                               >
-                                💾 Guardar
+                                Guardar
                               </button>
                               <button
                                 className="btn-reject"
                                 style={{ padding: '2px 6px', fontSize: '10px' }}
                                 onClick={() => setEditingUserId(null)}
                               >
-                                ❌
+                                Cancelar
                               </button>
                             </div>
                           )}
@@ -387,8 +395,10 @@ export default function UsersPage() {
                               background: 'none',
                               border: 'none',
                               cursor: 'pointer',
-                              fontSize: '14px',
-                              opacity: 0.5,
+                              padding: '4px',
+                              color: 'var(--color-text-muted)',
+                              display: 'flex',
+                              alignItems: 'center',
                             }}
                             onClick={() => {
                               setEditRoles((r) => ({ ...r, [user.id]: user.role as UserRole }));
@@ -400,7 +410,7 @@ export default function UsersPage() {
                             }}
                             title="Editar rol y tipo"
                           >
-                            ✏️
+                            <Settings size={14} />
                           </button>
                         </div>
                       )}
@@ -414,14 +424,14 @@ export default function UsersPage() {
                               onClick={() => handleApprove(user)}
                               disabled={processing === user.id}
                             >
-                              {processing === user.id ? '...' : '✅ Aprobar'}
+                              {processing === user.id ? '...' : 'Aprobar'}
                             </button>
                             <button
                               className="btn-reject"
                               onClick={() => setConfirmReject(user.id)}
                               disabled={processing === user.id}
                             >
-                              🚫 Rechazar
+                              Rechazar
                             </button>
                           </>
                         )}
@@ -431,7 +441,7 @@ export default function UsersPage() {
                             onClick={() => setConfirmReject(user.id)}
                             disabled={processing === user.id}
                           >
-                            🚫 Suspender
+                            Suspender
                           </button>
                         )}
                         {user.account_status === 'rechazado' && (
@@ -440,7 +450,7 @@ export default function UsersPage() {
                             onClick={() => handleRestore(user.id)}
                             disabled={processing === user.id}
                           >
-                            ↩️ Restaurar
+                            Restaurar
                           </button>
                         )}
                       </div>

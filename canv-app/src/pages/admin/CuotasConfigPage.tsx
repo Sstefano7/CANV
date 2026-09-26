@@ -10,10 +10,10 @@ interface CuotaConfig {
   descripcion: string;
 }
 
-const TIPO_INFO: Record<string, { label: string; icon: string; color: string }> = {
-  cadete: { label: 'Cadete', icon: '🧒', color: '#3b82f6' },
-  activo: { label: 'Activo', icon: '👤', color: '#16a34a' },
-  deportiva: { label: 'Cuota Deportiva', icon: '⚽', color: '#ea580c' },
+const TIPO_INFO: Record<string, { label: string; color: string }> = {
+  cadete: { label: 'Cadete', color: '#3b82f6' },
+  activo: { label: 'Activo', color: '#16a34a' },
+  deportiva: { label: 'Cuota Deportiva', color: '#ea580c' },
 };
 
 export default function CuotasConfigPage() {
@@ -94,7 +94,7 @@ export default function CuotasConfigPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">⚙️ Configuración de Cuotas</h1>
+          <h1 className="admin-page-title">Configuración de Cuotas</h1>
           <p className="admin-page-subtitle">
             Actualizá los valores de las cuotas societarias y deportivas
           </p>
@@ -102,7 +102,7 @@ export default function CuotasConfigPage() {
       </div>
 
       <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-4)' }}>
-        🏛️ Cuotas Societarias (Base)
+        Cuotas Societarias (Base)
       </h2>
       <div
         style={{
@@ -115,7 +115,6 @@ export default function CuotasConfigPage() {
         {configs.map((config) => {
           const info = TIPO_INFO[config.tipo] ?? {
             label: config.tipo,
-            icon: '💰',
             color: '#64748b',
           };
           const isSaving = saving === config.tipo;
@@ -126,7 +125,6 @@ export default function CuotasConfigPage() {
               <div className="admin-card-header" style={{ borderLeft: `4px solid ${info.color}` }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    <span style={{ fontSize: '1.5rem' }}>{info.icon}</span>
                     <span className="admin-card-title">{info.label}</span>
                   </div>
                   <p
@@ -188,9 +186,9 @@ export default function CuotasConfigPage() {
                     {isSaving ? (
                       <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
                     ) : isSaved ? (
-                      '✅ Guardado'
+                      'Guardado'
                     ) : (
-                      '💾 Guardar'
+                      'Guardar'
                     )}
                   </button>
                 </div>
@@ -219,7 +217,7 @@ export default function CuotasConfigPage() {
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
         <h2 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>
-          ⚽ Cuotas Deportivas (Por Disciplina)
+          Cuotas Deportivas (Por Disciplina)
         </h2>
         <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
           Gestioná las disciplinas en <a href="/admin/disciplinas" style={{ color: 'var(--color-primary)' }}>Disciplinas</a>
@@ -310,9 +308,9 @@ export default function CuotasConfigPage() {
                     {isSaving ? (
                       <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
                     ) : isSaved ? (
-                      '✅ Guardado'
+                      'Guardado'
                     ) : (
-                      '💾 Guardar'
+                      'Guardar'
                     )}
                   </button>
                 </div>
@@ -325,7 +323,7 @@ export default function CuotasConfigPage() {
       {/* Tabla resumen */}
       <div className="admin-card" style={{ marginTop: 'var(--space-6)' }}>
         <div className="admin-card-header">
-          <h2 className="admin-card-title">📊 Resumen de cuotas actuales</h2>
+          <h2 className="admin-card-title">Resumen de cuotas actuales</h2>
         </div>
         <div className="admin-card-body">
           <table className="admin-table">
@@ -342,7 +340,7 @@ export default function CuotasConfigPage() {
                 <tr key={c.id}>
                   <td>
                     <span style={{ fontWeight: 700 }}>
-                      {TIPO_INFO[c.tipo]?.icon} {TIPO_INFO[c.tipo]?.label ?? c.tipo}
+                      {TIPO_INFO[c.tipo]?.label ?? c.tipo}
                     </span>
                   </td>
                   <td style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
@@ -363,14 +361,14 @@ export default function CuotasConfigPage() {
             style={{
               marginTop: 'var(--space-4)',
               padding: 'var(--space-4)',
-              background: '#f0fdf4',
+              background: '#f8fafc',
               borderRadius: 'var(--radius-lg)',
-              border: '1px solid #86efac',
+              border: '1px solid #e2e8f0',
             }}
           >
-            <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#14532d' }}>
-              <strong>💡 Ejemplo:</strong> Si un socio Activo se anota en la primera de Básquet, su
-              cuota será la suma de la cuota Activa base + la cuota de Básquet.
+            <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#334155' }}>
+              <strong>Nota:</strong> Si un socio Activo participa en el plantel de Primera División o Reserva, su
+              cuota será la suma de la cuota Activa base + la cuota deportiva correspondiente.
             </p>
           </div>
         </div>

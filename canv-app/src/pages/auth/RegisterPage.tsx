@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import type { TipoSocio } from '../../context/AuthContext';
-import { Eye, Star, Users } from '../../icons';
+import { Eye, Star, Users, CheckCircle, Mail, AlertCircle } from '../../icons';
 import './AuthPages.css';
 
 interface FormData {
@@ -116,14 +116,16 @@ export default function RegisterPage() {
       <div className="auth-page">
         <div className="auth-bg">
           <img
-            src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&q=80"
+            src="/images/club/primera.jpg"
             alt=""
           />
           <div className="auth-bg-overlay" />
         </div>
         <div className="auth-card-wrap">
           <div className="auth-card auth-success-card" style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '4rem', marginBottom: 'var(--space-4)' }}>🎉</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-4)', color: 'var(--color-primary)' }}>
+              <CheckCircle size={56} />
+            </div>
             <h2 className="auth-title">¡Solicitud enviada!</h2>
             <p className="auth-subtitle" style={{ lineHeight: 1.7 }}>
               Tu solicitud de asociación al <strong>C.A.N.V.</strong> fue recibida correctamente.
@@ -134,21 +136,19 @@ export default function RegisterPage() {
             </p>
             <div
               style={{
-                background: 'var(--color-primary-light)',
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
                 borderRadius: 'var(--radius-md)',
                 padding: 'var(--space-4)',
                 margin: 'var(--space-6) 0',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: 'var(--text-sm)',
               }}
             >
-              <p
-                style={{
-                  fontSize: 'var(--text-sm)',
-                  color: 'var(--color-primary-dark)',
-                  margin: 0,
-                }}
-              >
-                📧 Se te notificará en: <strong>{form.email}</strong>
-              </p>
+              <Mail size={16} />
+              <span>Se te notificará en: <strong>{form.email}</strong></span>
             </div>
             <Link
               to="/"
@@ -176,7 +176,7 @@ export default function RegisterPage() {
     <div className="auth-page">
       <div className="auth-bg">
         <img
-          src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&q=80"
+          src="/images/club/primera.jpg"
           alt="Fondo CANV"
         />
         <div className="auth-bg-overlay" />
@@ -186,7 +186,7 @@ export default function RegisterPage() {
         <div className="auth-card auth-card-wide">
           {/* Logo */}
           <div className="auth-logo">
-            <img src="/escudo.jpg" alt="C.A.N.V." />
+            <img src="/escudo.png" alt="C.A.N.V." />
             <div>
               <div className="auth-logo-name">C.A.N.V.</div>
               <div className="auth-logo-sub">Asociate al Club</div>
@@ -197,8 +197,8 @@ export default function RegisterPage() {
           <p className="auth-subtitle">Completá tus datos para asociarte</p>
 
           {error && (
-            <div className="auth-error" role="alert">
-              ⚠️ {error}
+            <div className="auth-error" role="alert" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <AlertCircle size={16} /> <span>{error}</span>
             </div>
           )}
 

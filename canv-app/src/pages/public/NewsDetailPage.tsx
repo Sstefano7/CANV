@@ -1,40 +1,51 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
-import { Calendar, ArrowLeft } from '../../icons';
+import { Calendar, ArrowLeft, Newspaper } from '../../icons';
 import { formatDate } from '../../utils/dateUtils';
 import type { NewsArticle } from '../../types';
 
+import { mockNews } from '../../data/mockData';
+
 export default function NewsDetailPage() {
   const { slug } = useParams();
-  const [article, setArticle] = useState<NewsArticle | null>(null);
-  const [related, setRelated] = useState<NewsArticle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [article, setArticle] = useState<NewsArticle | null>(() => mockNews.find((n) => n.slug === slug) || null);
+  const [related, setRelated] = useState<NewsArticle[]>(() =>
+    mockNews.filter((n) => n.slug !== slug).slice(0, 3)
+  );
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const fetchArticle = async () => {
-      setLoading(true);
-      const { data } = await supabase
-        .from('noticias')
-        .select('*')
-        .eq('slug', slug)
-        .eq('is_published', true)
-        .single();
-
-      if (data) {
-        setArticle(data);
-        const { data: relatedData } = await supabase
+      try {
+        const { data } = await supabase
           .from('noticias')
-          .select('*')
-          .eq('category', data.category)
+          .select('*, autor:profiles(full_name)')
+          .eq('slug', slug)
           .eq('is_published', true)
-          .neq('id', data.id)
-          .limit(3);
-        if (relatedData) setRelated(relatedData);
+          .maybeSingle();
+
+        if (!active) return;
+        if (data) {
+          setArticle(data as NewsArticle);
+        } else {
+          // Fallback to mock data by slug or id
+          const fallback = mockNews.find((n) => n.slug === slug || n.id === slug);
+          if (fallback) setArticle(fallback);
+        }
+      } catch {
+        const fallback = mockNews.find((n) => n.slug === slug || n.id === slug);
+        if (fallback) setArticle(fallback);
+      } finally {
+        if (active) setLoading(false);
       }
-      setLoading(false);
     };
-    if (slug) fetchArticle();
+
+    fetchArticle();
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   if (loading) {
@@ -50,7 +61,9 @@ export default function NewsDetailPage() {
       <div className="page">
         <div className="section container">
           <div className="empty-state">
-            <div className="empty-state-icon">📰</div>
+            <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <Newspaper size={36} />
+            </div>
             <p className="empty-state-title">Noticia no encontrada</p>
             <Link
               to="/noticias"

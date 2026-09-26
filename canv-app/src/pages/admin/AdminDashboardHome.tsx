@@ -2,6 +2,17 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { logAdminError } from '../../lib/adminUtils';
+import {
+  Users,
+  DollarSign,
+  Newspaper,
+  Image,
+  User,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  ArrowRight,
+} from '../../icons';
 import './Admin.css';
 
 interface Stats {
@@ -23,16 +34,19 @@ export default function AdminDashboardHome() {
   useEffect(() => {
     const fetchStats = async () => {
       const [resTotal, resPendientes, resSocios, resMorosos] = await Promise.all([
-        supabase.from('profiles').select('*', { count: 'exact', head: true }),
+        supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase
           .from('profiles')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
           .eq('account_status', 'pendiente'),
         supabase
-          .from('profiles')
-          .select('*', { count: 'exact', head: true })
-          .eq('account_status', 'aprobado'),
-        supabase.from('socios').select('*', { count: 'exact', head: true }).eq('estado', 'moroso'),
+          .from('socios')
+          .select('id', { count: 'exact', head: true })
+          .eq('estado', 'activo'),
+        supabase
+          .from('socios')
+          .select('id', { count: 'exact', head: true })
+          .eq('estado', 'moroso'),
       ]);
 
       logAdminError('cargar total usuarios', resTotal.error);
@@ -55,28 +69,28 @@ export default function AdminDashboardHome() {
     {
       label: 'Aprobar usuarios',
       href: '/admin/usuarios',
-      icon: '👥',
+      icon: <Users size={22} />,
       color: '#16a34a',
       desc: 'Gestionar solicitudes pendientes',
     },
     {
       label: 'Gestionar cuotas',
       href: '/admin/cuotas',
-      icon: '💰',
+      icon: <DollarSign size={22} />,
       color: '#2563eb',
       desc: 'Registrar y revisar pagos',
     },
     {
       label: 'Publicar noticia',
       href: '/admin/noticias',
-      icon: '📰',
+      icon: <Newspaper size={22} />,
       color: '#9333ea',
       desc: 'Crear y editar noticias',
     },
     {
       label: 'Subir fotos',
       href: '/admin/galeria',
-      icon: '📸',
+      icon: <Image size={22} />,
       color: '#ea580c',
       desc: 'Administrar galería del club',
     },
@@ -86,7 +100,7 @@ export default function AdminDashboardHome() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">🏠 Panel de Control</h1>
+          <h1 className="admin-page-title">Panel de Control</h1>
           <p className="admin-page-subtitle">Bienvenido al panel de administración del C.A.N.V.</p>
         </div>
       </div>
@@ -94,26 +108,34 @@ export default function AdminDashboardHome() {
       {/* Stats */}
       <div className="admin-stats">
         <div className="admin-stat">
-          <div className="admin-stat-icon">👤</div>
+          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <User size={22} />
+          </div>
           <div className="admin-stat-value">{loading ? '—' : stats.totalUsuarios}</div>
           <div className="admin-stat-label">Usuarios totales</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #f59e0b' }}>
-          <div className="admin-stat-icon">⏳</div>
+          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#92400e' }}>
+            <Clock size={22} />
+          </div>
           <div className="admin-stat-value" style={{ color: '#92400e' }}>
             {loading ? '—' : stats.pendientes}
           </div>
           <div className="admin-stat-label">Solicitudes pendientes</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #16a34a' }}>
-          <div className="admin-stat-icon">✅</div>
+          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a' }}>
+            <CheckCircle size={22} />
+          </div>
           <div className="admin-stat-value" style={{ color: '#14532d' }}>
             {loading ? '—' : stats.socios}
           </div>
           <div className="admin-stat-label">Socios activos</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #dc2626' }}>
-          <div className="admin-stat-icon">❌</div>
+          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#dc2626' }}>
+            <AlertCircle size={22} />
+          </div>
           <div className="admin-stat-value" style={{ color: '#7f1d1d' }}>
             {loading ? '—' : stats.morosos}
           </div>
@@ -124,7 +146,7 @@ export default function AdminDashboardHome() {
       {/* Quick Actions */}
       <div className="admin-card" style={{ marginBottom: 'var(--space-6)' }}>
         <div className="admin-card-header">
-          <h2 className="admin-card-title">⚡ Acciones rápidas</h2>
+          <h2 className="admin-card-title">Acciones rápidas</h2>
         </div>
         <div className="admin-card-body">
           <div
@@ -140,59 +162,78 @@ export default function AdminDashboardHome() {
                 to={action.href}
                 style={{
                   display: 'flex',
-                  flexDirection: 'column',
-                  gap: 'var(--space-2)',
-                  padding: 'var(--space-5)',
-                  borderRadius: 'var(--radius-lg)',
-                  border: `1px solid ${action.color}22`,
-                  background: `${action.color}08`,
+                  alignItems: 'center',
+                  gap: 'var(--space-3)',
+                  padding: 'var(--space-4)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-border)',
                   textDecoration: 'none',
-                  transition: 'all 0.15s ease',
+                  color: 'inherit',
+                  transition: 'border-color 0.15s, transform 0.15s',
                 }}
+                className="admin-quick-action"
               >
-                <span style={{ fontSize: '2rem' }}>{action.icon}</span>
-                <span
-                  style={{ fontWeight: 700, color: action.color, fontSize: 'var(--text-base)' }}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 44,
+                    height: 44,
+                    borderRadius: 'var(--radius-md)',
+                    background: `${action.color}15`,
+                    color: action.color,
+                    flexShrink: 0,
+                  }}
                 >
-                  {action.label}
-                </span>
-                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
-                  {action.desc}
-                </span>
+                  {action.icon}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>
+                    {action.label}
+                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                    {action.desc}
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
         </div>
       </div>
 
+      {/* Alert banner if pending */}
       {stats.pendientes > 0 && (
         <div
           style={{
             background: '#fef3c7',
-            border: '1px solid #fbbf24',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-4) var(--space-5)',
+            border: '1px solid #f59e0b',
+            borderRadius: 'var(--radius-md)',
+            padding: 'var(--space-4)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 'var(--space-4)',
           }}
         >
-          <div>
-            <strong style={{ color: '#92400e' }}>
-              ⚠️ Hay {stats.pendientes} solicitud{stats.pendientes > 1 ? 'es' : ''} de socio
-              pendiente{stats.pendientes > 1 ? 's' : ''}
-            </strong>
-            <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#92400e' }}>
-              Revisalas para aprobar o rechazar el acceso.
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <AlertCircle size={20} color="#92400e" />
+            <div>
+              <strong style={{ color: '#92400e' }}>
+                Hay {stats.pendientes} solicitud{stats.pendientes > 1 ? 'es' : ''} de socio
+                pendiente{stats.pendientes > 1 ? 's' : ''}
+              </strong>
+              <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#92400e' }}>
+                Revisalas para aprobar o rechazar el acceso.
+              </p>
+            </div>
           </div>
           <Link
             to="/admin/usuarios"
             className="btn btn-sm"
-            style={{ background: '#92400e', color: 'white', whiteSpace: 'nowrap' }}
+            style={{ background: '#92400e', color: 'white', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
           >
-            Ver solicitudes →
+            Ver solicitudes <ArrowRight size={14} />
           </Link>
         </div>
       )}

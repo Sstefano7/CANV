@@ -2,29 +2,35 @@ import { useState, useEffect } from 'react';
 import { X } from '../../icons';
 import { supabase } from '../../lib/supabaseClient';
 import type { GalleryImage } from '../../types';
+import { mockGallery } from '../../data/mockData';
 
 export default function GalleryPage() {
-  const [images, setImages] = useState<GalleryImage[]>([]);
+  const [images, setImages] = useState<GalleryImage[]>(mockGallery);
   const [selected, setSelected] = useState<GalleryImage | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const fetchImages = async () => {
-      const { data } = await supabase
-        .from('galeria')
-        .select('*, disciplina:disciplinas(name)')
-        .order('created_at', { ascending: false });
+      try {
+        const { data } = await supabase
+          .from('galeria')
+          .select('*, disciplina:disciplinas(name)')
+          .order('created_at', { ascending: false });
 
-      if (data) {
-        const formatted = data.map(
-          (d: GalleryImage & { disciplina?: { name: string } | null }) => ({
-            ...d,
-            event_name: d.event_name || d.disciplina?.name || 'General',
-          }),
-        );
-        setImages(formatted as GalleryImage[]);
+        if (data && data.length > 0) {
+          const formatted = data.map(
+            (d: GalleryImage & { disciplina?: { name: string } | null }) => ({
+              ...d,
+              event_name: d.event_name || d.disciplina?.name || 'General',
+            }),
+          );
+          setImages(formatted as GalleryImage[]);
+        }
+      } catch {
+        // Fallback to mockGallery already initialized
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchImages();
   }, []);
@@ -39,7 +45,7 @@ export default function GalleryPage() {
     <div>
       <div className="page-header-banner">
         <img
-          src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=1400&q=80"
+          src="/images/club/reserva.jpg"
           alt="Galería"
           className="page-header-bg"
         />
@@ -49,7 +55,7 @@ export default function GalleryPage() {
             <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Fotos
           </div>
           <h1 className="page-header-title">Galería</h1>
-          <p className="page-header-subtitle">Los mejores momentos de la familia verde y blanca</p>
+          <p className="page-header-subtitle">Los mejores momentos de la familia rojinegra</p>
         </div>
       </div>
 

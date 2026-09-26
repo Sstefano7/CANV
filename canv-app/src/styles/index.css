@@ -4,44 +4,46 @@
    CANV — Design Tokens
    ============================================ */
 :root {
-  /* Brand Colors */
-  --color-primary: #e52b20;
-  --color-primary-dark: #b31b14;
-  --color-primary-deeper: #80100d;
-  --color-primary-light: #ff4d42;
-  --color-primary-muted: rgba(229, 43, 32, 0.12);
+  /* Brand Colors — Club Atlético Nueva Vizcaya (Rojinegro) */
+  --color-primary: #e52521;
+  --color-primary-dark: #b81411;
+  --color-primary-deeper: #0c0c0e;
+  --color-primary-light: #ff4742;
+  --color-primary-muted: rgba(229, 37, 33, 0.12);
 
+  --color-black: #0c0c0e;
+  --color-black-pure: #000000;
   --color-white: #ffffff;
-  --color-off-white: #f0f5f2;
+  --color-off-white: #f8f8fa;
 
   /* Accent */
-  --color-accent: #e8f5ee;
-  --color-accent-dark: #c8e6d1;
+  --color-accent: #f4f4f6;
+  --color-accent-dark: #e4e4e7;
 
   /* Neutrals */
-  --color-bg-dark: #0d1f14;
-  --color-bg-section: #f8faf9;
+  --color-bg-dark: #0a0a0c;
+  --color-bg-section: #f8f8fa;
   --color-surface: #ffffff;
-  --color-surface-2: #f4f7f5;
-  --color-border: #dde8e2;
-  --color-border-dark: rgba(255, 255, 255, 0.1);
+  --color-surface-2: #f4f4f6;
+  --color-border: #e4e4e7;
+  --color-border-dark: rgba(255, 255, 255, 0.12);
 
   /* Text */
-  --color-text-primary: #0d1f14;
-  --color-text-secondary: #3d5a47;
-  --color-text-muted: #6b8a74;
-  --color-text-on-dark: #e8f5ee;
-  --color-text-on-dark-muted: rgba(232, 245, 238, 0.7);
+  --color-text-primary: #0f1013;
+  --color-text-secondary: #3f3f46;
+  --color-text-muted: #71717a;
+  --color-text-on-dark: #ffffff;
+  --color-text-on-dark-muted: rgba(255, 255, 255, 0.72);
 
   /* Semantic */
-  --color-success: #1a7a3c;
-  --color-success-bg: #e8f5ee;
+  --color-success: #16a34a;
+  --color-success-bg: #f0fdf4;
   --color-warning: #d97706;
   --color-warning-bg: #fef3c7;
   --color-danger: #dc2626;
   --color-danger-bg: #fee2e2;
-  --color-info: #0369a1;
-  --color-info-bg: #e0f2fe;
+  --color-info: #0284c7;
+  --color-info-bg: #f0f9ff;
 
   /* Typography */
   --font-heading: 'Outfit', sans-serif;
@@ -88,7 +90,8 @@
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.16);
-  --shadow-green: 0 8px 32px rgba(229, 43, 32, 0.25);
+  --shadow-green: 0 8px 32px rgba(229, 37, 33, 0.28);
+  --shadow-red: 0 8px 32px rgba(229, 37, 33, 0.28);
 
   /* Transitions */
   --transition-fast: 150ms ease;
@@ -105,6 +108,7 @@
   --header-ribbon-height: 44px;
   --header-nav-height: 72px;
   --header-total: calc(var(--header-ribbon-height) + var(--header-nav-height));
+  --color-bg-page: #ffffff;
 }
 
 /* Sin ribbon (sin próximos partidos) */
@@ -114,16 +118,17 @@ body.no-ribbon {
 
 /* Dark mode */
 [data-theme='dark'] {
-  --color-bg-dark: #0a0f0c;
-  --color-bg-section: #111a15;
-  --color-surface: #1a241f;
-  --color-surface-2: #1f2a23;
-  --color-border: #2a3a30;
-  --color-text-primary: #e8f5ee;
-  --color-text-secondary: #a0b8a8;
-  --color-text-muted: #6b8a74;
-  --color-white: #0d1f14;
-  --color-off-white: #111a15;
+  --color-bg-dark: #070709;
+  --color-bg-section: #0f0f12;
+  --color-bg-page: #0a0a0c;
+  --color-surface: #141418;
+  --color-surface-2: #1c1c22;
+  --color-border: #27272e;
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #71717a;
+  --color-white: #ffffff;
+  --color-off-white: #111115;
 }
 
 /* ============================================
@@ -147,7 +152,7 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-base);
   color: var(--color-text-primary);
-  background-color: var(--color-white);
+  background-color: var(--color-bg-page);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -250,7 +255,11 @@ h6 {
   background-color: var(--color-primary);
 }
 .bg-white {
-  background-color: var(--color-white);
+  background-color: var(--color-bg-page, #ffffff);
+}
+[data-theme='dark'] .bg-white {
+  background-color: #0e0e12 !important;
+  color: var(--color-text-primary);
 }
 
 /* ============================================

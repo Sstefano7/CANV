@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { Clock, Mail, Phone, Home } from '../../icons';
 import './AuthPages.css';
 
 export default function PendingPage() {
@@ -21,7 +22,7 @@ export default function PendingPage() {
     <div className="auth-page">
       <div className="auth-bg">
         <img
-          src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&q=80"
+          src="/images/club/primera.jpg"
           alt="Fondo CANV"
         />
         <div className="auth-bg-overlay" />
@@ -30,7 +31,7 @@ export default function PendingPage() {
       <div className="auth-card-wrap">
         <div className="auth-card" style={{ textAlign: 'center', maxWidth: '480px' }}>
           <div className="auth-logo">
-            <img src="/escudo.jpg" alt="C.A.N.V." />
+            <img src="/escudo.png" alt="C.A.N.V." />
             <div>
               <div className="auth-logo-name">C.A.N.V.</div>
               <div className="auth-logo-sub">Solicitud en Revisión</div>
@@ -39,12 +40,13 @@ export default function PendingPage() {
 
           <div
             style={{
-              fontSize: '4rem',
+              display: 'flex',
+              justifyContent: 'center',
               marginBottom: 'var(--space-4)',
-              animation: 'pulse 2s ease-in-out infinite',
+              color: 'var(--color-primary)',
             }}
           >
-            ⏳
+            <Clock size={56} />
           </div>
 
           <h1 className="auth-title" style={{ fontSize: 'var(--text-2xl)' }}>
@@ -63,26 +65,29 @@ export default function PendingPage() {
 
           <div
             style={{
-              background: 'var(--color-primary-light)',
-              border: '1px solid var(--color-primary)',
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
               borderRadius: 'var(--radius-md)',
               padding: 'var(--space-4)',
               marginBottom: 'var(--space-6)',
               textAlign: 'left',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              fontSize: 'var(--text-sm)',
             }}
           >
-            <p
-              style={{ fontSize: 'var(--text-sm)', color: 'var(--color-primary-dark)', margin: 0 }}
-            >
-              📧 <strong>Email registrado:</strong> {profile?.email}
-              <br />
-              📱 <strong>Teléfono:</strong> {profile?.phone ?? 'No informado'}
-            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Mail size={16} /> <strong>Email registrado:</strong> {profile?.email}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Phone size={16} /> <strong>Teléfono:</strong> {profile?.phone ?? 'No informado'}
+            </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
             <Link to="/" className="btn btn-primary btn-lg" style={{ justifyContent: 'center' }}>
-              🏠 Volver al sitio del club
+              Volver al sitio del club
             </Link>
             <button
               onClick={signOut}

@@ -5,6 +5,7 @@ import AdminModal from '../../components/admin/AdminModal';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import { Edit, Award } from '../../icons';
 import './Admin.css';
 
 interface DisciplinaRow {
@@ -214,7 +215,7 @@ export default function DisciplinasAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">🏅 Disciplinas</h1>
+          <h1 className="admin-page-title">Disciplinas</h1>
           <p className="admin-page-subtitle">Administrá los deportes y categorías del club</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
@@ -239,7 +240,7 @@ export default function DisciplinasAdminPage() {
               className={`btn btn-sm ${filterActive === opt ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setFilterActive(opt)}
             >
-              {opt === 'activas' ? '🟢 Activas' : opt === 'inactivas' ? '🔴 Inactivas' : '🔍 Todas'}
+              {opt === 'activas' ? 'Activas' : opt === 'inactivas' ? 'Inactivas' : 'Todas'}
             </button>
           ))}
           <input
@@ -311,13 +312,14 @@ export default function DisciplinasAdminPage() {
                     <button
                       className="btn-edit"
                       onClick={() => openEdit(d)}
-                    >✏️</button>
+                      aria-label="Editar"
+                    ><Edit size={16} /></button>
                     <button
                       className={d.is_active ? 'btn-reject' : 'btn-approve'}
                       onClick={() => setConfirmToggle({ id: d.id, current: d.is_active })}
                       disabled={saving === `toggle_${d.id}`}
                     >
-                      {d.is_active ? '🚫' : '✅'}
+                      {d.is_active ? 'Desactivar' : 'Activar'}
                     </button>
                   </div>
                 </td>
@@ -327,7 +329,7 @@ export default function DisciplinasAdminPage() {
               <tr>
                 <td colSpan={8}>
                   <div className="admin-empty">
-                    <div className="admin-empty-icon">🏅</div>
+                    <div className="admin-empty-icon"><Award size={40} /></div>
                     <p className="admin-empty-text">No se encontraron disciplinas</p>
                   </div>
                 </td>

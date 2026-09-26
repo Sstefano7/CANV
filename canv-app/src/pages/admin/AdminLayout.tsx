@@ -19,6 +19,7 @@ import {
   Sun,
   Moon,
   Calendar,
+  Menu,
 } from '../../icons';
 import { useTheme } from '../../context/ThemeContext';
 import './Admin.css';
@@ -66,7 +67,7 @@ export default function AdminLayout() {
       {/* Sidebar */}
       <aside className={`admin-sidebar ${sidebarOpen ? 'admin-sidebar--open' : ''}`}>
         <div className="admin-sidebar-header">
-          <img src="/escudo.jpg" alt="CANV" className="admin-sidebar-logo" />
+          <img src="/escudo.png" alt="CANV" className="admin-sidebar-logo" />
           <div>
             <div className="admin-sidebar-club">C.A.N.V.</div>
             <div className="admin-sidebar-sub">Panel Admin</div>
@@ -131,17 +132,16 @@ export default function AdminLayout() {
             onClick={() => setSidebarOpen(true)}
             aria-label="Abrir menú"
           >
-            ☰
+            <Menu size={20} />
           </button>
           <span className="admin-topbar-title">Panel de Administración — C.A.N.V.</span>
           <button
             onClick={toggleTheme}
-            className="btn btn-ghost btn-sm"
-            aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            className="nav-theme-toggle"
+            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-            style={{ padding: '0 var(--space-2)' }}
           >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            {theme === 'dark' ? <Sun size={16} className="theme-sun-icon" /> : <Moon size={16} className="theme-moon-icon" />}
           </button>
           <Link to="/" className="btn btn-ghost btn-sm" style={{ gap: 'var(--space-1)' }}>
             <ExternalLink size={14} /> Ver sitio

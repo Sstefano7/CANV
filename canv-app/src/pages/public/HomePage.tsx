@@ -1,27 +1,28 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
-import { ArrowRight, Calendar, MapPin, Trophy, Star, Users, Newspaper } from '../../icons';
+import { ArrowRight, Calendar, MapPin, Trophy, Star, Users, Newspaper, Check } from '../../icons';
 import { formatMatchDate, formatRelativeDate } from '../../utils/dateUtils';
 import type { NewsArticle, Sponsor, PalmaresEntry, Discipline } from '../../types';
+import {
+  mockDisciplines,
+  mockMatches,
+  mockNews,
+  mockSponsors,
+  mockPalmares,
+} from '../../data/mockData';
 import './HomePage.css';
 
-const DISCIPLINE_ICONS: Record<string, string> = {
-  Fútbol: '⚽',
-  Vóley: '🏐',
-  Handball: '🤾‍♂️',
-  Básquet: '🏀',
-  Patín: '⛸️',
-  'Hockey sobre césped': '🏑',
+const CATEGORY_BG: Record<string, string> = {
+  'Primera División': '/images/club/primera.jpg',
+  'Reserva (Sub 25)': '/images/club/reserva-3.jpg',
+  'Primera División Femenino': '/images/club/femenino.jpg',
 };
 
-const DISCIPLINE_BG: Record<string, string> = {
-  Fútbol: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=800&q=80',
-  Vóley: 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=800&q=80',
-  Handball: '/images/handball.png',
-  Básquet: 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800&q=80',
-  Patín: '/images/patin.png',
-  'Hockey sobre césped': '/images/hockey.png',
+const CATEGORY_POSITION: Record<string, string> = {
+  'Primera División': 'center 35%',
+  'Reserva (Sub 25)': 'center 45%',
+  'Primera División Femenino': 'center 30%',
 };
 
 interface MatchData {
@@ -31,64 +32,73 @@ interface MatchData {
   location: string;
   venue_name?: string;
   result: string;
-  discipline?: { name: string };
+  disciplina?: { name: string; category?: string };
 }
 
 export default function HomePage() {
-  const [upcomingMatches, setUpcomingMatches] = useState<MatchData[]>([]);
-  const [recentResults, setRecentResults] = useState<MatchData[]>([]);
-  const [latestNews, setLatestNews] = useState<NewsArticle[]>([]);
-  const [activeSponsors, setActiveSponsors] = useState<Sponsor[]>([]);
-  const [palmares, setPalmares] = useState<PalmaresEntry[]>([]);
-  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
+  const [upcomingMatches, setUpcomingMatches] = useState<MatchData[]>(() =>
+    (mockMatches as unknown as MatchData[]).filter((m) => new Date(m.match_date) >= new Date()).slice(0, 3),
+  );
+  const [recentResults, setRecentResults] = useState<MatchData[]>(() =>
+    (mockMatches as unknown as MatchData[]).filter((m) => m.result !== 'Pendiente').slice(0, 3),
+  );
+  const [latestNews, setLatestNews] = useState<NewsArticle[]>(mockNews);
+  const [activeSponsors, setActiveSponsors] = useState<Sponsor[]>(mockSponsors);
+  const [palmares, setPalmares] = useState<PalmaresEntry[]>(mockPalmares);
+  const [disciplines, setDisciplines] = useState<Discipline[]>(mockDisciplines);
   const [, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchAll = async () => {
       const nowIso = new Date().toISOString();
-      const [
-        { data: upcomingData },
-        { data: recentData },
-        { data: newsData },
-        { data: sponsorsData },
-        { data: palmaresData },
-        { data: disciplinesData },
-      ] = await Promise.all([
-        supabase
-          .from('partidos')
-          .select('*, disciplina:disciplinas(name)')
-          .gte('match_date', nowIso)
-          .order('match_date', { ascending: true })
-          .limit(3),
-        supabase
-          .from('partidos')
-          .select('*, disciplina:disciplinas(name)')
-          .lt('match_date', nowIso)
-          .neq('result', 'Pendiente')
-          .order('match_date', { ascending: false })
-          .limit(3),
-        supabase
-          .from('noticias')
-          .select('*')
-          .eq('is_published', true)
-          .order('published_at', { ascending: false })
-          .limit(4),
-        supabase.from('sponsors').select('*').eq('is_active', true),
-        supabase
-          .from('logros')
-          .select('*, disciplina:disciplinas(name)')
-          .order('year', { ascending: false })
-          .limit(4),
-        supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
-      ]);
+      try {
+        const [
+          { data: upcomingData },
+          { data: recentData },
+          { data: newsData },
+          { data: sponsorsData },
+          { data: palmaresData },
+          { data: disciplinesData },
+        ] = await Promise.all([
+          supabase
+            .from('partidos')
+            .select('*, disciplina:disciplinas(name, category)')
+            .gte('match_date', nowIso)
+            .order('match_date', { ascending: true })
+            .limit(3),
+          supabase
+            .from('partidos')
+            .select('*, disciplina:disciplinas(name, category)')
+            .lt('match_date', nowIso)
+            .neq('result', 'Pendiente')
+            .order('match_date', { ascending: false })
+            .limit(3),
+          supabase
+            .from('noticias')
+            .select('*')
+            .eq('is_published', true)
+            .order('published_at', { ascending: false })
+            .limit(4),
+          supabase.from('sponsors').select('*').eq('is_active', true),
+          supabase
+            .from('logros')
+            .select('*, disciplina:disciplinas(name)')
+            .order('year', { ascending: false })
+            .limit(4),
+          supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+        ]);
 
-      if (upcomingData) setUpcomingMatches(upcomingData as MatchData[]);
-      if (recentData) setRecentResults(recentData as MatchData[]);
-      if (newsData) setLatestNews(newsData);
-      if (sponsorsData) setActiveSponsors(sponsorsData);
-      if (palmaresData) setPalmares(palmaresData);
-      if (disciplinesData) setDisciplines(disciplinesData as Discipline[]);
-      setLoading(false);
+        if (upcomingData && upcomingData.length > 0) setUpcomingMatches(upcomingData as MatchData[]);
+        if (recentData && recentData.length > 0) setRecentResults(recentData as MatchData[]);
+        if (newsData && newsData.length > 0) setLatestNews(newsData);
+        if (sponsorsData && sponsorsData.length > 0) setActiveSponsors(sponsorsData);
+        if (palmaresData && palmaresData.length > 0) setPalmares(palmaresData);
+        if (disciplinesData && disciplinesData.length > 0) setDisciplines(disciplinesData as Discipline[]);
+      } catch {
+        // Fallbacks already initialized from mockData
+      } finally {
+        setLoading(false);
+      }
     };
     fetchAll();
   }, []);
@@ -101,7 +111,7 @@ export default function HomePage() {
       <section className="hero" id="inicio">
         <div className="hero-bg">
           <img
-            src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1600&q=85"
+            src="/images/club/primera.jpg"
             alt="Estadio C.A.N.V."
             className="hero-bg-img"
           />
@@ -110,7 +120,7 @@ export default function HomePage() {
 
         <div className="container hero-content">
           <div className="hero-badge animate-fade-in-up">
-            <span>⚽</span> Temporada 2026 en Marcha
+            <span className="hero-badge-dot" /> Temporada Oficial 2026
           </div>
 
           <h1 className="hero-title animate-fade-in-up" style={{ animationDelay: '100ms' }}>
@@ -154,7 +164,7 @@ export default function HomePage() {
                 </div>
                 <div className="ticker-meta">
                   <span className={`ticker-location ${featuredMatch.location}`}>
-                    {featuredMatch.location === 'local' ? '🏠 Local' : '✈️ Visitante'}
+                    {featuredMatch.location === 'local' ? 'Local' : 'Visitante'}
                   </span>
                   {featuredMatch.venue_name && (
                     <span className="ticker-venue">
@@ -178,7 +188,7 @@ export default function HomePage() {
             {[
               { value: '65+', label: 'Años de Historia', icon: <Trophy size={22} /> },
               { value: '320+', label: 'Socios Activos', icon: <Users size={22} /> },
-              { value: '6', label: 'Disciplinas Deportivas', icon: <Star size={22} /> },
+              { value: '3', label: 'Planteles de Fútbol', icon: <Star size={22} /> },
               { value: '12', label: 'Títulos Regionales', icon: <Trophy size={22} /> },
             ].map((stat) => (
               <div key={stat.label} className="stat-item">
@@ -249,7 +259,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ======= DISCIPLINES ======= */}
+      {/* ======= PLANTELES (FÚTBOL) ======= */}
       <section className="section disciplines-section">
         <div className="container">
           <div className="section-header">
@@ -265,82 +275,65 @@ export default function HomePage() {
                     verticalAlign: 'middle',
                   }}
                 />
-                Deportes
+                Fútbol C.A.N.V.
               </div>
-              <h2 className="section-title section-title-on-dark">Nuestras Disciplinas</h2>
+              <h2 className="section-title section-title-on-dark">Nuestros Planteles</h2>
             </div>
             <Link to="/plantel" className="btn btn-outline-white btn-sm">
-              Ver Plantel <ArrowRight size={14} />
+              Ver Todos <ArrowRight size={14} />
             </Link>
           </div>
 
           <div className="disciplines-grid">
-            {(() => {
-              const grouped: Record<string, Discipline[]> = {};
-              for (const d of disciplines) {
-                if (!grouped[d.name]) grouped[d.name] = [];
-                grouped[d.name].push(d);
-              }
-              return Object.entries(grouped).map(([name, discs]) => {
-                const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                const firstDisc = discs[0];
-                const multi = discs.length > 1;
-                return (
-                  <Link
-                    key={name}
-                    to={multi ? '#' : `/plantel?d=${slug}`}
-                    className="discipline-card"
-                    onClick={multi ? (e) => e.preventDefault() : undefined}
-                  >
-                    <img
-                      src={DISCIPLINE_BG[name] || DISCIPLINE_BG['Fútbol']}
-                      alt={name}
-                      className="discipline-bg"
-                      loading="lazy"
-                    />
-                    <div className="discipline-overlay" />
-                    <div className="discipline-content">
-                      <span className="discipline-icon">{DISCIPLINE_ICONS[name] || '🏅'}</span>
-                      <h3 className="discipline-name">{name}</h3>
-                      <div className="discipline-categories">
-                        {discs.map((d) => {
-                          const catSlug = d.category.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                          return (
-                            <span key={d.id} className="discipline-category-tag">
-                              <Link
-                                to={`/plantel?d=${slug}&c=${catSlug}`}
-                                onClick={(e) => e.stopPropagation()}
-                                style={{ color: 'inherit', textDecoration: 'none' }}
-                              >
-                                {d.category}
-                              </Link>
-                            </span>
-                          );
-                        })}
-                      </div>
-                      {firstDisc.schedules && (
-                        <p
-                          style={{
-                            fontSize: '0.85rem',
-                            color: '#5fdf8a',
-                            marginTop: '6px',
-                            fontWeight: 600,
-                            display: 'flex',
-                            gap: '6px',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <Calendar size={14} /> {firstDisc.schedules}
-                        </p>
-                      )}
-                      <span className="discipline-cta" style={{ marginTop: 'var(--space-4)' }}>
-                        Ver Detalle <ArrowRight size={14} />
-                      </span>
-                    </div>
-                  </Link>
-                );
-              });
-            })()}
+            {disciplines.map((d) => {
+              const catSlug = d.category
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+              return (
+                <Link
+                  key={d.id}
+                  to={`/plantel?c=${catSlug}`}
+                  className="discipline-card"
+                >
+                  <img
+                    src={CATEGORY_BG[d.category] || CATEGORY_BG['Primera División']}
+                    alt={d.category}
+                    className="discipline-bg"
+                    style={{ objectPosition: CATEGORY_POSITION[d.category] || 'center 35%' }}
+                    loading="lazy"
+                  />
+                  <div className="discipline-overlay" />
+                  <div className="discipline-content">
+                    <span className="discipline-badge">C.A.N.V. FÚTBOL</span>
+                    <h3 className="discipline-name">{d.category}</h3>
+                    <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.9rem', marginBottom: '6px' }}>
+                      {d.category.includes('Femenino') ? 'Fútbol Femenino' : 'Fútbol Masculino'}
+                    </p>
+                    {d.schedules && (
+                      <p
+                        style={{
+                          fontSize: '0.85rem',
+                          color: '#fca5a5',
+                          marginTop: '4px',
+                          fontWeight: 600,
+                          display: 'flex',
+                          gap: '6px',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Calendar size={14} /> {d.schedules}
+                      </p>
+                    )}
+                    <span className="discipline-cta" style={{ marginTop: 'var(--space-4)' }}>
+                      Ver Plantel <ArrowRight size={14} />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -368,10 +361,12 @@ export default function HomePage() {
                 {upcomingMatches.length > 0 ? (
                   upcomingMatches.map((match) => (
                     <div key={match.id} className="match-item">
-                      <div className="match-discipline-badge">{match.discipline?.name}</div>
+                      <div className="match-discipline-badge">
+                        {match.disciplina?.category || match.disciplina?.name || 'Fútbol'}
+                      </div>
                       <div className="match-teams">
                         <div className="match-team-home">
-                          <img src="/escudo.jpg" alt="CANV" className="match-team-logo" loading="lazy" />
+                          <img src="/escudo.png" alt="CANV" className="match-team-logo" loading="lazy" />
                           <span>C.A.N.V.</span>
                         </div>
                         <div className="match-center">
@@ -391,7 +386,7 @@ export default function HomePage() {
                       </div>
                       <div className="match-meta">
                         <span className={`match-location-tag ${match.location}`}>
-                          {match.location === 'local' ? '🏠 Local' : '✈️ Visitante'}
+                          {match.location === 'local' ? 'Local' : 'Visitante'}
                         </span>
                         {match.venue_name && (
                           <span className="match-venue">{match.venue_name}</span>
@@ -404,12 +399,14 @@ export default function HomePage() {
                     className="empty-state"
                     style={{ padding: 'var(--space-12) var(--space-4)' }}
                   >
-                    <div className="empty-state-icon">📅</div>
+                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                      <Calendar size={36} />
+                    </div>
                     <p className="empty-state-title" style={{ fontSize: 'var(--text-base)' }}>
-                      ¡El fixture se sorteará pronto!
+                      Fixture a confirmar
                     </p>
                     <p className="empty-state-text" style={{ fontSize: 'var(--text-sm)' }}>
-                      Mantente atento a nuestras redes.
+                      Los próximos encuentros se publicarán a la brevedad.
                     </p>
                   </div>
                 )}
@@ -429,10 +426,12 @@ export default function HomePage() {
                       goalsHome > goalsAway ? 'win' : goalsHome < goalsAway ? 'loss' : 'draw';
                     return (
                       <div key={match.id} className="match-item">
-                        <div className="match-discipline-badge">{match.discipline?.name}</div>
+                        <div className="match-discipline-badge">
+                          {match.disciplina?.category || match.disciplina?.name || 'Fútbol'}
+                        </div>
                         <div className="match-teams">
                           <div className="match-team-home">
-                            <img src="/escudo.jpg" alt="CANV" className="match-team-logo" />
+                            <img src="/escudo.png" alt="CANV" className="match-team-logo" />
                             <span>C.A.N.V.</span>
                           </div>
                           <div className="match-center">
@@ -458,7 +457,9 @@ export default function HomePage() {
                     className="empty-state"
                     style={{ padding: 'var(--space-12) var(--space-4)' }}
                   >
-                    <div className="empty-state-icon">🏆</div>
+                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                      <Trophy size={36} />
+                    </div>
                     <p className="empty-state-title" style={{ fontSize: 'var(--text-base)' }}>
                       Aún no hay resultados
                     </p>
@@ -474,15 +475,16 @@ export default function HomePage() {
       <section className="membership-cta-section">
         <div className="membership-cta-bg">
           <img
-            src="https://images.unsplash.com/photo-1551958219-acbc608b0a5b?w=1400&q=80"
-            alt="Sé parte del club"
+            src="/images/club/primera-2.jpg"
+            alt="Plantel C.A.N.V."
+            style={{ objectPosition: 'center 28%' }}
           />
           <div className="membership-cta-overlay" />
         </div>
         <div className="container membership-cta-content">
           <div className="membership-cta-card">
             <div className="section-label" style={{ fontSize: '0.7rem' }}>
-              Familia Verde & Blanca
+              Familia Rojinegra
             </div>
             <h2 className="membership-cta-title">Hacete Socio del C.A.N.V.</h2>
             <p className="membership-cta-text">
@@ -491,13 +493,13 @@ export default function HomePage() {
             </p>
             <div className="membership-benefits">
               {[
-                '✅ Carnet digital válido',
-                '✅ Descuentos en tienda',
-                '✅ Acceso a eventos exclusivos',
-                '✅ Apoyo directo al club',
+                'Carnet digital oficial',
+                'Descuentos en tienda oficial',
+                'Acceso a eventos del club',
+                'Apoyo directo a la institución',
               ].map((b) => (
-                <span key={b} className="membership-benefit">
-                  {b}
+                <span key={b} className="membership-benefit" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Check size={15} /> {b}
                 </span>
               ))}
             </div>
@@ -529,7 +531,9 @@ export default function HomePage() {
           <div className="palmares-showcase">
             {palmares.map((trophy) => (
               <div key={trophy.id} className="trophy-card animate-fade-in-up">
-                <div className="trophy-icon">🏆</div>
+                <div className="trophy-icon" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <Trophy size={28} />
+                </div>
                 <div className="trophy-year">{trophy.year}</div>
                 <h4 className="trophy-title">{trophy.title}</h4>
                 <p className="trophy-competition">{trophy.competition}</p>

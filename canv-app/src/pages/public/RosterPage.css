@@ -80,7 +80,7 @@
 .player-card-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(10, 40, 20, 0.95) 0%, transparent 55%);
+  background: linear-gradient(to top, rgba(12, 12, 15, 0.96) 0%, rgba(180, 20, 20, 0.35) 30%, transparent 60%);
   opacity: 0;
   transition: opacity var(--transition-base);
   display: flex;

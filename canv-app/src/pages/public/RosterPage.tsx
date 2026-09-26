@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
-import { logAdminError } from '../../lib/adminUtils';
+import { Calendar, Users } from '../../icons';
 import type { Discipline } from '../../types';
+import { mockDisciplines, mockPlayers, mockStaff } from '../../data/mockData';
 import './RosterPage.css';
 
 interface PlayerRow {
@@ -26,128 +27,110 @@ interface StaffRow {
   disciplinas?: { name: string; category: string };
 }
 
-const ICONS: Record<string, string> = {
-  Fútbol: '⚽',
-  Básquet: '🏀',
-  Vóley: '🏐',
-  Handball: '🤾‍♂️',
-  Patín: '⛸️',
-  'Hockey sobre césped': '🏑',
+const CATEGORY_PHOTO: Record<string, string> = {
+  'Primera División': '/images/club/primera.jpg',
+  'Reserva (Sub 25)': '/images/club/reserva-3.jpg',
+  'Primera División Femenino': '/images/club/femenino.jpg',
 };
 
 function normalizeSlug(s: string): string {
-  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
-function resolveFromParam(items: string[], param: string | null): string {
+function resolveCategoryFromParam(categories: string[], param: string | null): string {
   if (param) {
-    const match = items.find((n) => normalizeSlug(n) === param.toLowerCase());
+    const cleanParam = normalizeSlug(param);
+    const match = categories.find((c) => normalizeSlug(c) === cleanParam);
     if (match) return match;
   }
-  return items[0] || '';
+  return categories[0] || 'Primera División';
 }
 
 export default function RosterPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const dParam = searchParams.get('d');
   const cParam = searchParams.get('c');
 
-  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
-  const [players, setPlayers] = useState<PlayerRow[]>([]);
-  const [staff, setStaff] = useState<StaffRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string>('');
-  const [activeDiscName, setActiveDiscName] = useState('');
-  const [activeCategory, setActiveCategory] = useState('');
+  const [disciplines, setDisciplines] = useState<Discipline[]>(mockDisciplines);
+  const [players, setPlayers] = useState<PlayerRow[]>(mockPlayers as unknown as PlayerRow[]);
+  const [staff, setStaff] = useState<StaffRow[]>(mockStaff as unknown as StaffRow[]);
+  const [loading, setLoading] = useState(false);
+  const [activeCategory, setActiveCategory] = useState('Primera División');
 
   useEffect(() => {
     let cancelled = false;
     const fetchAll = async () => {
-      const [{ data: discs, error: discsError }, { data: jugs, error: jugsError }, { data: staffData, error: staffError }] = await Promise.all([
-        supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
-        supabase.from('jugadores').select('*, disciplinas(name, category, positions)').eq('is_archived', false),
-        supabase.from('cuerpo_tecnico').select('*, disciplinas(name, category)').eq('is_archived', false),
-      ]);
-      if (cancelled) return;
-      logAdminError('cargar disciplinas', discsError);
-      logAdminError('cargar jugadores', jugsError);
-      logAdminError('cargar cuerpo técnico', staffError);
-      if (discsError || jugsError || staffError) {
-        setFetchError('Error al cargar datos. Verificá la conexión.');
+      try {
+        const [{ data: discs }, { data: jugs }, { data: staffData }] = await Promise.all([
+          supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+          supabase.from('jugadores').select('*, disciplinas(name, category, positions)').eq('is_archived', false),
+          supabase.from('cuerpo_tecnico').select('*, disciplinas(name, category)').eq('is_archived', false),
+        ]);
+        if (cancelled) return;
+        if (discs && discs.length > 0) setDisciplines(discs as Discipline[]);
+        if (jugs && jugs.length > 0) setPlayers(jugs as PlayerRow[]);
+        if (staffData && staffData.length > 0) setStaff(staffData as StaffRow[]);
+      } catch {
+        // Mock data already initialized
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      if (discs) setDisciplines(discs as Discipline[]);
-      if (jugs) setPlayers(jugs as PlayerRow[]);
-      if (staffData) setStaff(staffData as StaffRow[]);
-      setLoading(false);
     };
     fetchAll();
     return () => { cancelled = true; };
   }, []);
 
+  const categories = useMemo(() => disciplines.map((d) => d.category), [disciplines]);
+
   useEffect(() => {
-    if (disciplines.length === 0) return;
-    const names = Array.from(new Set(disciplines.map((d) => d.name)));
-    const resolvedName = resolveFromParam(names, dParam);
-    setActiveDiscName(resolvedName);
-    const cats = disciplines.filter((d) => d.name === resolvedName).map((d) => d.category);
-    setActiveCategory(resolveFromParam(cats, cParam));
-  }, [disciplines, dParam, cParam]);
-
-  const mainTabs = useMemo(
-    () => Array.from(new Set(disciplines.map((d) => d.name))),
-    [disciplines],
-  );
-
-  const subTabs = useMemo(
-    () => disciplines.filter((d) => d.name === activeDiscName).map((d) => d.category),
-    [disciplines, activeDiscName],
-  );
+    if (categories.length > 0) {
+      setActiveCategory(resolveCategoryFromParam(categories, cParam));
+    }
+  }, [categories, cParam]);
 
   const selectedDisc = useMemo(
-    () => disciplines.find((d) => d.name === activeDiscName && d.category === activeCategory),
-    [disciplines, activeDiscName, activeCategory],
+    () => disciplines.find((d) => d.category === activeCategory) || disciplines[0],
+    [disciplines, activeCategory],
   );
   const selectedDiscId = selectedDisc?.id;
 
   const filtered = players.filter((p) => {
     if (p.disciplina_id === selectedDiscId) return true;
-    if (!selectedDiscId && p.disciplinas?.name === activeDiscName) return true;
-    return false;
-  });
-  const staffFiltered = staff.filter((s) => {
-    if (s.disciplina_id === selectedDiscId) return true;
-    if (!selectedDiscId && s.disciplinas?.name === activeDiscName) return true;
+    if (!selectedDiscId && p.disciplinas?.category === activeCategory) return true;
     return false;
   });
 
-  const positions = selectedDisc?.positions ?? [];
+  const staffFiltered = staff.filter((s) => {
+    if (s.disciplina_id === selectedDiscId) return true;
+    if (!selectedDiscId && s.disciplinas?.category === activeCategory) return true;
+    return false;
+  });
+
+  const positions = selectedDisc?.positions ?? [
+    'Arquero',
+    'Arquera',
+    'Defensor',
+    'Defensora',
+    'Mediocampista',
+    'Delantero',
+    'Delantera',
+  ];
 
   const groupedByPosition: Record<string, PlayerRow[]> = {};
   for (const pos of positions) {
-    groupedByPosition[pos] = filtered.filter((p) => p.position === pos);
+    const list = filtered.filter((p) => p.position === pos);
+    if (list.length > 0) groupedByPosition[pos] = list;
   }
   const ungrouped = filtered.filter((p) => !positions.includes(p.position));
 
-  const handleMainTab = (name: string) => {
-    const cats = disciplines.filter((d) => d.name === name).map((d) => d.category);
-    const firstCat = cats[0] || '';
-    setActiveDiscName(name);
-    setActiveCategory(firstCat);
-    setSearchParams({ d: normalizeSlug(name), c: normalizeSlug(firstCat) });
-  };
-
-  const handleSubTab = (cat: string) => {
+  const handleSelectCategory = (cat: string) => {
     setActiveCategory(cat);
-    setSearchParams({ d: normalizeSlug(activeDiscName), c: normalizeSlug(cat) });
+    setSearchParams({ c: normalizeSlug(cat) });
   };
-
-  if (fetchError) {
-    return (
-      <div className="container" style={{ padding: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
-        <div style={{ background: '#fef2f2', color: '#dc2626', padding: 'var(--space-3)', borderRadius: 'var(--radius-md)' }}>{fetchError}</div>
-      </div>
-    );
-  }
 
   if (loading) {
     return (
@@ -160,67 +143,154 @@ export default function RosterPage() {
   return (
     <div>
       <div className="page-header-banner">
-        <img src="https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=1400&q=80" alt="Plantel" className="page-header-bg" style={{ objectPosition: 'center 25%' }} />
+        <img
+          src="/images/club/primera.jpg"
+          alt="Plantel C.A.N.V."
+          className="page-header-bg"
+          style={{ objectPosition: 'center 35%' }}
+        />
         <div className="page-header-overlay" />
         <div className="container page-header-content">
           <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
-            <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Club
+            <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Fútbol C.A.N.V.
           </div>
-          <h1 className="page-header-title">Plantel</h1>
-          <p className="page-header-subtitle">Los jugadores que defienden los colores del C.A.N.V.</p>
+          <h1 className="page-header-title">Planteles Oficiales</h1>
+          <p className="page-header-subtitle">
+            Los jugadores y cuerpo técnico que defienden la camiseta rojinegra.
+          </p>
         </div>
       </div>
 
       <div className="section bg-white">
         <div className="container">
-          {/* Main tabs */}
-          <div className="tabs">
-            {mainTabs.map((name) => (
+          {/* Category Tabs */}
+          <div className="tabs" style={{ marginBottom: 'var(--space-8)' }}>
+            {categories.map((cat) => (
               <button
-                key={name}
-                className={`tab ${activeDiscName === name ? 'active' : ''}`}
-                onClick={() => handleMainTab(name)}
+                key={cat}
+                className={`tab ${activeCategory === cat ? 'active' : ''}`}
+                onClick={() => handleSelectCategory(cat)}
               >
-                {ICONS[name] || '🏅'} {name}
+                {cat}
               </button>
             ))}
           </div>
 
-          {/* Sub-tabs by category */}
-          {subTabs.length > 1 && (
-            <div className="subtabs" style={{ marginTop: 'var(--space-4)', marginBottom: 'var(--space-8)' }}>
-              {subTabs.map((cat) => (
-                <button
-                  key={cat}
-                  className={`tab tab--sm ${activeCategory === cat ? 'active' : ''}`}
-                  onClick={() => handleSubTab(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
-
           {selectedDisc && (
-            <div style={{ marginBottom: 'var(--space-6)', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-              {selectedDisc.name}{selectedDisc.category ? ` — ${selectedDisc.category}` : ''}
+            <div
+              style={{
+                marginBottom: 'var(--space-6)',
+                padding: 'var(--space-3) var(--space-4)',
+                background: 'var(--color-bg-section)',
+                borderRadius: 'var(--radius-md)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '12px',
+                fontSize: 'var(--text-sm)',
+                color: 'var(--color-text-secondary)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <strong style={{ color: 'var(--color-primary)' }}>{selectedDisc.category}</strong>
+              {selectedDisc.schedules && <span>• Horarios: {selectedDisc.schedules}</span>}
             </div>
           )}
 
-          {positions.map((pos) => {
-            const posPlayers = groupedByPosition[pos] || [];
-            if (posPlayers.length === 0) return null;
-            return (
-              <div key={pos} className="roster-position-section">
-                <h3 className="roster-position-title">{pos}s</h3>
-                <div className="roster-grid">
-                  {posPlayers.map((player) => (
-                    <PlayerCard key={player.id} player={player} />
-                  ))}
+          {/* Squad Official Photo Showcase */}
+          <div
+            className="roster-squad-banner"
+            style={{
+              marginBottom: 'var(--space-10)',
+              borderRadius: 'var(--radius-xl)',
+              overflow: 'hidden',
+              background: '#09090b',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'var(--shadow-lg)',
+              position: 'relative',
+            }}
+          >
+            <div style={{ position: 'relative', maxHeight: '520px', overflow: 'hidden' }}>
+              <img
+                src={CATEGORY_PHOTO[activeCategory] || '/images/club/primera.jpg'}
+                alt={`Plantel Oficial ${activeCategory}`}
+                style={{
+                  width: '100%',
+                  maxHeight: '520px',
+                  objectFit: 'contain',
+                  display: 'block',
+                  margin: '0 auto',
+                  background: '#09090b',
+                }}
+              />
+            </div>
+            <div
+              style={{
+                padding: 'var(--space-4) var(--space-6)',
+                background: 'linear-gradient(90deg, rgba(18,18,22,0.98) 0%, rgba(227,6,19,0.15) 100%)',
+                borderTop: '1px solid rgba(255,255,255,0.08)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '4px', height: '32px', background: 'var(--color-primary)', borderRadius: '2px' }} />
+                <div>
+                  <div
+                    style={{
+                      fontSize: '0.75rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.1em',
+                      color: 'var(--color-primary-light)',
+                      fontWeight: 800,
+                    }}
+                  >
+                    Fotografía Oficial
+                  </div>
+                  <h3
+                    style={{
+                      margin: 0,
+                      fontSize: '1.25rem',
+                      color: '#ffffff',
+                      fontFamily: 'var(--font-heading)',
+                    }}
+                  >
+                    Plantel {activeCategory}
+                  </h3>
                 </div>
               </div>
-            );
-          })}
+              {selectedDisc?.schedules && (
+                <div
+                  style={{
+                    fontSize: '0.85rem',
+                    color: 'rgba(255,255,255,0.85)',
+                    background: 'rgba(255,255,255,0.06)',
+                    padding: '6px 14px',
+                    borderRadius: 'var(--radius-full)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <Calendar size={14} /> Entrenamientos: <strong>{selectedDisc.schedules}</strong>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {Object.entries(groupedByPosition).map(([pos, posPlayers]) => (
+            <div key={pos} className="roster-position-section">
+              <h3 className="roster-position-title">{pos}s</h3>
+              <div className="roster-grid">
+                {posPlayers.map((player) => (
+                  <PlayerCard key={player.id} player={player} />
+                ))}
+              </div>
+            </div>
+          ))}
 
           {ungrouped.length > 0 && (
             <div className="roster-position-section">
@@ -235,9 +305,11 @@ export default function RosterPage() {
 
           {filtered.length === 0 && staffFiltered.length === 0 && (
             <div className="empty-state">
-              <div className="empty-state-icon">👕</div>
+              <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                <Users size={36} />
+              </div>
               <p className="empty-state-title">No hay miembros registrados</p>
-              <p className="empty-state-text">El plantel de esta disciplina se está conformando.</p>
+              <p className="empty-state-text">El plantel de esta categoría se está conformando.</p>
             </div>
           )}
 

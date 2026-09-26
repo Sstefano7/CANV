@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabaseClient';
-import { LogIn, User } from '../../icons';
+import { LogIn, User, Check, X, Clock, CreditCard, FileText, AlertCircle } from '../../icons';
 import './AuthPages.css';
 import './DashboardPage.css';
 
@@ -100,7 +100,9 @@ export default function ProfesorDashboardPage() {
         {/* Resumen anual */}
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title">💰 Mis Pagos y Haberes</h2>
+            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CreditCard size={20} /> Mis Pagos y Haberes
+            </h2>
             <select
               value={anio}
               onChange={(e) => setAnio(Number(e.target.value))}
@@ -167,14 +169,17 @@ export default function ProfesorDashboardPage() {
                               ? 'moroso'
                               : 'pendiente'
                       }`}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
-                      {pago?.estado === 'pagado'
-                        ? '✅'
-                        : pago?.estado === 'retenido'
-                          ? '🔴'
-                          : esPasado && !pago
-                            ? '❌'
-                            : '⏳'}
+                      {pago?.estado === 'pagado' ? (
+                        <Check size={16} />
+                      ) : pago?.estado === 'retenido' ? (
+                        <AlertCircle size={16} />
+                      ) : esPasado && !pago ? (
+                        <X size={16} />
+                      ) : (
+                        <Clock size={16} />
+                      )}
                     </div>
                     <div className="cuota-mes-label">
                       {pago?.estado === 'pagado'
@@ -209,7 +214,9 @@ export default function ProfesorDashboardPage() {
         {pagos.length > 0 && (
           <section className="dashboard-section">
             <div className="dashboard-section-header">
-              <h2 className="dashboard-section-title">📋 Historial de pagos {anio}</h2>
+              <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <FileText size={20} /> Historial de pagos {anio}
+              </h2>
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table
@@ -316,10 +323,10 @@ export default function ProfesorDashboardPage() {
                           }}
                         >
                           {p.estado === 'pagado'
-                            ? '✅ Cobrado'
+                            ? 'Cobrado'
                             : p.estado === 'retenido'
-                              ? '🔴 Retenido'
-                              : '⏳ Pendiente'}
+                              ? 'Retenido'
+                              : 'Pendiente'}
                         </span>
                       </td>
                       <td
@@ -342,7 +349,9 @@ export default function ProfesorDashboardPage() {
         {pagos.length === 0 && !loading && (
           <section className="dashboard-section">
             <div className="pending-carnet">
-              <div style={{ fontSize: '3rem' }}>📋</div>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-3)' }}>
+                <FileText size={40} color="var(--color-text-muted)" />
+              </div>
               <h3>Sin registros de pagos</h3>
               <p>
                 Aún no hay pagos registrados para {anio}. La administración del club cargará tus
@@ -354,7 +363,9 @@ export default function ProfesorDashboardPage() {
 
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title">👤 Mis Datos</h2>
+            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <User size={20} /> Mis Datos
+            </h2>
           </div>
           <div className="datos-grid">
             <div className="dato-item">

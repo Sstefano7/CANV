@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown, LogIn, Star, User, Settings, Sun, Moon } from '../../icons';
+import { Menu, X, ChevronDown, LogIn, Star, User, Settings, Sun, Moon, Users, Calendar, Trophy, Image, FileText, Users2 } from '../../icons';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatRibbonMatch } from '../../utils/dateUtils';
 import type { Discipline, Match } from '../../types';
 import './Header.css';
+
+import { mockDisciplines, mockMatches } from '../../data/mockData';
 
 interface NavItem {
   label: string;
@@ -19,15 +21,6 @@ interface NavItem {
   }[];
 }
 
-const HEADER_ICONS: Record<string, string> = {
-  Fútbol: '⚽',
-  Vóley: '🏐',
-  Handball: '🤾‍♂️',
-  Básquet: '🏀',
-  Patín: '⛸️',
-  'Hockey sobre césped': '🏑',
-};
-
 export default function Header() {
   const location = useLocation();
 
@@ -35,16 +28,21 @@ export default function Header() {
 }
 
 function useDisciplines() {
-  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
+  const [disciplines, setDisciplines] = useState<Discipline[]>(mockDisciplines);
   useEffect(() => {
-    supabase
-      .from('disciplinas')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order')
-      .then(({ data }) => {
-        if (data) setDisciplines(data as Discipline[]);
-      });
+    const fetchDisciplines = async () => {
+      try {
+        const { data } = await supabase
+          .from('disciplinas')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order');
+        if (data && data.length > 0) setDisciplines(data as Discipline[]);
+      } catch {
+        setDisciplines(mockDisciplines);
+      }
+    };
+    fetchDisciplines();
   }, []);
   return disciplines;
 }
@@ -52,74 +50,74 @@ function useDisciplines() {
 function useNextMatch() {
   const [match, setMatch] = useState<Match | null>(null);
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    let active = true;
-    supabase
-      .from('partidos')
-      .select('*, disciplina:disciplinas(name, category)')
-      .eq('is_published', true)
-      .gte('match_date', new Date().toISOString())
-      .order('match_date', { ascending: true })
-      .limit(1)
-      .then(({ data }) => {
-        if (!active) return;
-        setMatch((data?.[0] as Match) ?? null);
+    const fetchNextMatch = async () => {
+      try {
+        const now = new Date().toISOString();
+        const { data } = await supabase
+          .from('partidos')
+          .select('*')
+          .eq('status', 'proximo')
+          .gte('date', now)
+          .order('date', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (data) {
+          setMatch(data as Match);
+        } else {
+          const fallback = mockMatches.find((m) => m.result === 'Pendiente') || mockMatches[0];
+          setMatch(fallback || null);
+        }
+      } catch {
+        const fallback = mockMatches.find((m) => m.result === 'Pendiente') || mockMatches[0];
+        setMatch(fallback || null);
+      } finally {
         setLoading(false);
-      });
-    return () => {
-      active = false;
+      }
     };
+
+    fetchNextMatch();
   }, []);
+
   return { match, loading };
 }
 
 function buildNavItems(disciplines: Discipline[]): NavItem[] {
-  const grouped = new Map<string, { label: string; href: string }[]>();
-  for (const d of disciplines) {
-    const slug = d.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const catSlug = d.category.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const key = d.name;
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)!.push({ label: d.category, href: `/plantel?d=${slug}&c=${catSlug}` });
-  }
+  const futbolCategories = disciplines.filter((d) => d.name === 'Fútbol');
+  const cats = futbolCategories.length > 0 ? futbolCategories : mockDisciplines;
 
-  const deportesChildren: NavItem['children'] = [];
-  for (const [name, cats] of grouped) {
-    const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const icon = <span style={{ fontSize: '1.2em' }}>{HEADER_ICONS[name] || '🏅'}</span>;
-    if (cats.length === 1) {
-      deportesChildren.push({
-        label: `Plantel ${name}`,
-        href: `/plantel?d=${slug}`,
-        icon,
-      });
-    } else {
-      deportesChildren.push({
-        label: name,
-        icon,
-        children: cats.map((c) => ({
-          label: c.label,
-          href: c.href,
-        })),
-      });
-    }
-  }
-  deportesChildren.push({
+  const futbolChildren: NavItem['children'] = cats.map((d) => {
+    const catSlug = d.category
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return {
+      label: d.category,
+      href: `/plantel?c=${catSlug}`,
+      icon: <Users size={16} />,
+    };
+  });
+
+  futbolChildren.push({
     label: 'Fixture / Resultados',
     href: '/fixture',
-    icon: <span style={{ fontSize: '1.2em' }}>📅</span>,
+    icon: <Calendar size={16} />,
   });
 
   return [
     { label: 'Noticias', href: '/noticias' },
-    { label: 'Deportes', children: deportesChildren },
+    { label: 'Fútbol', children: futbolChildren },
     {
       label: 'Club',
       children: [
-        { label: 'Historia', href: '/historia', icon: <span>📜</span> },
-        { label: 'Logros y Títulos', href: '/logros', icon: <span>🏆</span> },
-        { label: 'Galería', href: '/galeria', icon: <span>📸</span> },
-        { label: 'Sponsors', href: '/sponsors', icon: <span>🤝</span> },
+        { label: 'Historia', href: '/historia', icon: <FileText size={16} /> },
+        { label: 'Logros y Títulos', href: '/logros', icon: <Trophy size={16} /> },
+        { label: 'Galería', href: '/galeria', icon: <Image size={16} /> },
+        { label: 'Sponsors', href: '/sponsors', icon: <Users2 size={16} /> },
       ],
     },
     { label: 'Tienda', href: '/tienda' },
@@ -179,7 +177,8 @@ function HeaderInner() {
           <div className="container">
             <div className="ribbon-inner">
               <span className="ribbon-text">
-                🟢⚪ <strong>PRÓXIMOS PARTIDOS</strong> — {nextMatchLabel}
+                <span className="ribbon-badge">PRÓXIMO PARTIDO</span>
+                {nextMatchLabel}
               </span>
               <div className="ribbon-actions">
                 <Link to="/fixture" className="ribbon-link">
@@ -197,7 +196,7 @@ function HeaderInner() {
           <div className="nav-inner">
             {/* Logo */}
             <Link to="/" className="nav-logo" aria-label="Club Atlético Nueva Vizcaya - Inicio">
-              <img src="/escudo.jpg" alt="Escudo C.A.N.V." className="nav-logo-img" />
+              <img src="/escudo.png" alt="Escudo C.A.N.V." className="nav-logo-img" />
               <div className="nav-logo-text">
                 <span className="nav-logo-name">C.A.N.V.</span>
                 <span className="nav-logo-sub">Club Atlético Nueva Vizcaya</span>
@@ -286,12 +285,11 @@ function HeaderInner() {
             {/* Theme toggle */}
             <button
               onClick={toggleTheme}
-              className="btn btn-ghost btn-sm"
-              aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+              className="nav-theme-toggle"
+              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-              style={{ padding: '0 var(--space-2)' }}
             >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === 'dark' ? <Sun size={18} className="theme-sun-icon" /> : <Moon size={18} className="theme-moon-icon" />}
             </button>
 
             {/* CTA Buttons — dinámico según estado de sesión */}
@@ -327,15 +325,25 @@ function HeaderInner() {
               )}
             </div>
 
-            {/* Mobile Hamburger */}
-            <button
-              className="nav-hamburger"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label="Menú"
-              aria-expanded={mobileOpen}
-            >
-              {mobileOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
+            {/* Mobile Triggers */}
+            <div className="nav-mobile-triggers">
+              <button
+                onClick={toggleTheme}
+                className="nav-theme-toggle nav-theme-toggle--mobile"
+                aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+              >
+                {theme === 'dark' ? <Sun size={18} className="theme-sun-icon" /> : <Moon size={18} className="theme-moon-icon" />}
+              </button>
+              <button
+                className="nav-hamburger"
+                onClick={() => setMobileOpen(!mobileOpen)}
+                aria-label="Menú"
+                aria-expanded={mobileOpen}
+              >
+                {mobileOpen ? <X size={24} /> : <Menu size={24} />}
+              </button>
+            </div>
           </div>
         </div>
       </nav>

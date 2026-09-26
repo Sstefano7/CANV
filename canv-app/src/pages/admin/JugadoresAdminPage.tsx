@@ -4,6 +4,7 @@ import { logAdminError } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import { User, Edit } from '../../icons';
 import './Admin.css';
 
 interface Jugador {
@@ -191,8 +192,8 @@ export default function JugadoresAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">⚽ Gestión de Jugadores</h1>
-          <p className="admin-page-subtitle">Administrá los planteles de todas las disciplinas</p>
+          <h1 className="admin-page-title">Gestión de Jugadores</h1>
+          <p className="admin-page-subtitle">Administrá los planteles de fútbol</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
           + Agregar jugador
@@ -239,7 +240,7 @@ export default function JugadoresAdminPage() {
                 fontSize: 'var(--text-xl)',
               }}
             >
-              {editing ? '✏️ Editar jugador' : '➕ Nuevo jugador'}
+              {editing ? 'Editar jugador' : 'Nuevo jugador'}
             </h2>
             <div className="admin-form-row">
               <div>
@@ -394,14 +395,14 @@ export default function JugadoresAdminPage() {
                 checked={form.is_captain}
                 onChange={(e) => setForm((f) => ({ ...f, is_captain: e.target.checked }))}
               />
-              <span style={{ fontWeight: 600 }}>🏆 Es capitán</span>
+              <span style={{ fontWeight: 600 }}>Es capitán</span>
             </label>
             <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
               <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
                 {saving ? (
                   <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
                 ) : (
-                  '💾 Guardar'
+                  'Guardar'
                 )}
               </button>
               <button className="btn btn-outline" onClick={() => setShowForm(false)}>
@@ -476,15 +477,16 @@ export default function JugadoresAdminPage() {
                               alignItems: 'center',
                               justifyContent: 'center',
                               flexShrink: 0,
+                              color: '#64748b',
                             }}
                           >
-                            👤
+                            <User size={18} />
                           </div>
                         )}
                         <div>
                           <div style={{ fontWeight: 700 }}>{j.full_name}</div>
                           {j.is_captain && (
-                            <span style={{ fontSize: '11px', color: '#92400e' }}>🏆 Capitán</span>
+                            <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 700 }}>Capitán (C)</span>
                           )}
                         </div>
                       </div>
@@ -499,10 +501,10 @@ export default function JugadoresAdminPage() {
                     <td>
                       <div className="admin-action-btns">
                         <button className="btn-edit" onClick={() => openEdit(j)}>
-                          ✏️
+                          <Edit size={16} />
                         </button>
                         <button className="btn-delete" onClick={() => setConfirmArchive(j.id)}>
-                          🗃️ Archivar
+                          Archivar
                         </button>
                       </div>
                     </td>

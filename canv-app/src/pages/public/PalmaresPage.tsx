@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { Trophy } from '../../icons';
 import { supabase } from '../../lib/supabaseClient';
+import { mockPalmares } from '../../data/mockData';
 
 interface Logro {
   id: string;
@@ -9,78 +11,62 @@ interface Logro {
   disciplina?: { name: string } | null;
 }
 
-interface DisciplineItem {
-  id: string;
-  name: string;
-  is_active?: boolean;
-  sort_order?: number;
-}
-
 export default function PalmaresPage() {
   const [active, setActive] = useState('Todos');
-  const [logros, setLogros] = useState<Logro[]>([]);
-  const [dbDisciplines, setDbDisciplines] = useState<DisciplineItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [logros, setLogros] = useState<Logro[]>(mockPalmares as unknown as Logro[]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      const [{ data: lData }, { data: dData }] = await Promise.all([
-        supabase
+    const fetchLogros = async () => {
+      try {
+        const { data } = await supabase
           .from('logros')
           .select('*, disciplina:disciplinas(name)')
-          .order('year', { ascending: false }),
-        supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
-      ]);
-      if (lData) setLogros(lData);
-      if (dData) setDbDisciplines(dData);
-      setLoading(false);
+          .order('year', { ascending: false });
+        if (data && data.length > 0) setLogros(data as unknown as Logro[]);
+      } catch {
+        setLogros(mockPalmares as unknown as Logro[]);
+      } finally {
+        setLoading(false);
+      }
     };
-    fetchData();
+    fetchLogros();
   }, []);
 
-  const disciplines = ['Todos', ...Array.from(new Set(dbDisciplines.map((d) => d.name)))];
+  const disciplinas = ['Todos', ...Array.from(new Set(logros.map((l) => l.disciplina?.name).filter(Boolean)))];
 
-  const filtered =
-    active === 'Todos' ? logros : logros.filter((p) => p.disciplina?.name === active);
+  const filtered = active === 'Todos'
+    ? logros
+    : logros.filter((l) => l.disciplina?.name === active);
 
   return (
     <div>
-      <div className="page-header-banner">
-        <img
-          src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1400&q=80"
-          alt="Palmarés"
-          className="page-header-bg"
-        />
-        <div className="page-header-overlay" />
-        <div className="container page-header-content">
-          <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
-            <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Historia
-          </div>
-          <h1 className="page-header-title">Logros y Títulos</h1>
-          <p className="page-header-subtitle">
-            Los títulos y logros que escriben la historia del C.A.N.V.
-          </p>
+      <div className="page-header">
+        <div className="container">
+          <div className="badge badge-primary">Orgullo Rojinegro</div>
+          <h1>Palmarés y Títulos</h1>
+          <p>La gloria del Club Atlético Nueva Vizcaya a lo largo de su historia.</p>
         </div>
       </div>
 
-      <div className="section bg-white">
+      <div className="section">
         <div className="container">
-          <div style={{ marginBottom: 'var(--space-10)' }}>
-            <div className="tabs">
-              {disciplines.map((d) => (
+          {disciplinas.length > 2 && (
+            <div className="tabs" style={{ marginBottom: 'var(--space-8)' }}>
+              {disciplinas.map((d) => (
                 <button
-                  key={d}
+                  key={d as string}
                   className={`tab ${active === d ? 'active' : ''}`}
-                  onClick={() => setActive(d)}
+                  onClick={() => setActive(d as string)}
                 >
-                  {d}
+                  {d as string}
                 </button>
               ))}
             </div>
-          </div>
+          )}
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-16)' }}>
               <span className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
             </div>
           ) : (
@@ -93,7 +79,9 @@ export default function PalmaresPage() {
             >
               {filtered.map((trophy) => (
                 <div key={trophy.id} className="trophy-card" style={{ textDecoration: 'none' }}>
-                  <div className="trophy-icon">🏆</div>
+                  <div className="trophy-icon" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                    <Trophy size={32} />
+                  </div>
                   <div
                     style={{
                       fontFamily: 'var(--font-heading)',
@@ -134,7 +122,9 @@ export default function PalmaresPage() {
 
           {filtered.length === 0 && (
             <div className="empty-state">
-              <div className="empty-state-icon">🏆</div>
+              <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                <Trophy size={36} />
+              </div>
               <p className="empty-state-title">No hay títulos registrados para esta disciplina</p>
             </div>
           )}

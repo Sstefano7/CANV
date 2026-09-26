@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabaseClient';
-import { User } from '../../icons';
+import { User, Users, Check, X, Clock, CreditCard, Shield, FileText } from '../../icons';
 import { ReciboDigital } from '../../components/ReciboDigital';
 import './AuthPages.css';
 import './DashboardPage.css';
@@ -291,10 +291,10 @@ export default function DashboardPage() {
         {socio ? (
           <section className="dashboard-section">
             <div className="dashboard-section-header">
-              <h2 className="dashboard-section-title">🪪 Carnet Digital</h2>
+              <h2 className="dashboard-section-title">Carnet Digital</h2>
 
               <button className="btn btn-outline btn-sm" onClick={downloadCarnet}>
-                ⬇️ Descargar
+                Descargar
               </button>
             </div>
 
@@ -303,7 +303,7 @@ export default function DashboardPage() {
                 <div className="carnet-bg" />
                 <div className="carnet-inner">
                   <div className="carnet-header">
-                    <img src="/escudo.jpg" alt="CANV" className="carnet-logo" />
+                    <img src="/escudo.png" alt="CANV" className="carnet-logo" />
                     <div>
                       <div className="carnet-club-name">C.A.N.V.</div>
                       <div className="carnet-club-sub">Club Atlético Nueva Vizcaya</div>
@@ -328,7 +328,7 @@ export default function DashboardPage() {
                     <div className="carnet-data">
                       <div className="carnet-socio-label">
                         Socio {TIPO_SOCIO_LABEL[profile?.tipo_socio ?? 'activo'] ?? 'Activo'}
-                        {isJugador && <span className="carnet-badge-jugador">⚽ Jugador</span>}
+                        {isJugador && <span className="carnet-badge-jugador">Jugador Oficial</span>}
                       </div>
                       <div className="carnet-numero">Nº {socio.numero_socio}</div>
                       <div className="carnet-nombre">{profile?.full_name}</div>
@@ -341,8 +341,8 @@ export default function DashboardPage() {
                         className={`carnet-estado ${socio.estado === 'activo' ? 'carnet-estado--ok' : 'carnet-estado--warn'}`}
                       >
                         {socio.estado === 'activo'
-                          ? '✅ Al día'
-                          : `⚠️ ${socio.estado.charAt(0).toUpperCase() + socio.estado.slice(1)}`}
+                          ? 'Al día'
+                          : socio.estado.charAt(0).toUpperCase() + socio.estado.slice(1)}
                       </div>
                     </div>
 
@@ -382,7 +382,9 @@ export default function DashboardPage() {
         {/* === CUOTAS === */}
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title">💰 Estado de Cuotas {currentYear}</h2>
+            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <CreditCard size={20} /> Estado de Cuotas {currentYear}
+            </h2>
           </div>
 
           {montos && (
@@ -449,8 +451,9 @@ export default function DashboardPage() {
                             ? 'moroso'
                             : 'pendiente'
                       }`}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
-                      {todosAprobados ? '✅' : esPasado && pagosMes.length === 0 ? '❌' : '⏳'}
+                      {todosAprobados ? <Check size={16} /> : esPasado && pagosMes.length === 0 ? <X size={16} /> : <Clock size={16} />}
                     </div>
                     <div
                       className="cuota-mes-label"
@@ -480,7 +483,7 @@ export default function DashboardPage() {
                           style={{ padding: '2px 8px', fontSize: '10px', marginTop: '2px' }}
                           disabled={downloadingRecibo}
                         >
-                          {downloadingRecibo && selectedPago?.id === reciboPago.id ? '⏳' : '📄 Recibo'}
+                          {downloadingRecibo && selectedPago?.id === reciboPago.id ? 'Descargando...' : 'Recibo'}
                         </button>
                       )}
                     </div>
@@ -494,7 +497,9 @@ export default function DashboardPage() {
         {/* === DATOS PERSONALES === */}
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title">👤 Mis Datos</h2>
+            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <User size={20} /> Mis Datos
+            </h2>
           </div>
           <div className="datos-grid">
             <div className="dato-item">
@@ -534,14 +539,16 @@ export default function DashboardPage() {
         {grupoInfo && (
           <section className="dashboard-section">
             <div className="dashboard-section-header">
-              <h2 className="dashboard-section-title">👨‍👩‍👧‍👦 Mi Grupo Familiar</h2>
+              <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Users size={20} /> Mi Grupo Familiar
+              </h2>
             </div>
 
             {grupoInfo.esTitular ? (
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #7c3aed15, #9333ea10)',
-                  border: '1px solid #9333ea40',
+                  background: 'linear-gradient(135deg, rgba(227,6,19,0.06), rgba(0,0,0,0.04))',
+                  border: '1px solid var(--color-border)',
                   borderRadius: 'var(--radius-lg)',
                   padding: 'var(--space-5)',
                 }}
@@ -554,7 +561,9 @@ export default function DashboardPage() {
                     marginBottom: 'var(--space-4)',
                   }}
                 >
-                  <span style={{ fontSize: '2rem' }}>👑</span>
+                  <div style={{ color: 'var(--color-primary)', display: 'flex' }}>
+                    <Shield size={28} />
+                  </div>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>
                       Sos el titular del grupo
@@ -580,7 +589,7 @@ export default function DashboardPage() {
                           border: '1px solid var(--color-border)',
                         }}
                       >
-                        <span style={{ fontSize: '1.2rem' }}>👤</span>
+                        <User size={16} color="var(--color-text-muted)" />
                         <div>
                           <div style={{ fontWeight: 600 }}>{int.full_name}</div>
                           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
@@ -599,8 +608,8 @@ export default function DashboardPage() {
             ) : (
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #7c3aed15, #9333ea10)',
-                  border: '1px solid #9333ea40',
+                  background: 'linear-gradient(135deg, rgba(227,6,19,0.06), rgba(0,0,0,0.04))',
+                  border: '1px solid var(--color-border)',
                   borderRadius: 'var(--radius-lg)',
                   padding: 'var(--space-5)',
                   display: 'flex',
@@ -608,7 +617,9 @@ export default function DashboardPage() {
                   gap: 'var(--space-4)',
                 }}
               >
-                <span style={{ fontSize: '2.5rem' }}>🛡️</span>
+                <div style={{ color: 'var(--color-primary)', display: 'flex' }}>
+                  <Shield size={32} />
+                </div>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 'var(--text-lg)', marginBottom: 4 }}>
                     Tu cuota societaria está cubierta

@@ -63,32 +63,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Helpers internos ──────────────────────────────────────
   const fetchProfile = async (userId: string): Promise<Profile | null> => {
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
-
-    if (error || !data) {
-      console.warn('[Auth] No se pudo cargar el perfil:', error?.message);
+    try {
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+      if (error || !data) return null;
+      return data as Profile;
+    } catch {
       return null;
     }
-    return data as Profile;
   };
 
   const fetchSocio = async (userId: string) => {
-    const { data } = await supabase
-      .from('socios')
-      .select('*')
-      .eq('profile_id', userId)
-      .maybeSingle();
-    return data as Socio | null;
+    try {
+      const { data } = await supabase
+        .from('socios')
+        .select('*')
+        .eq('profile_id', userId)
+        .maybeSingle();
+      return (data as Socio) || null;
+    } catch {
+      return null;
+    }
   };
 
   const fetchCuotasConfig = async () => {
-    const { data } = await supabase.from('cuotas_config').select('tipo, monto');
-    if (data) {
-      const config: Partial<CuotasConfig> = {};
-      data.forEach((row: { tipo: string; monto: number }) => {
-        config[row.tipo as keyof CuotasConfig] = row.monto;
-      });
-      setCuotasConfig(config as CuotasConfig);
+    try {
+      const { data } = await supabase.from('cuotas_config').select('tipo, monto');
+      if (data && data.length > 0) {
+        const config: Partial<CuotasConfig> = {};
+        data.forEach((row: { tipo: string; monto: number }) => {
+          config[row.tipo as keyof CuotasConfig] = row.monto;
+        });
+        setCuotasConfig(config as CuotasConfig);
+      }
+    } catch {
+      // Offline fallback
     }
   };
 
@@ -165,35 +173,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Acciones de Auth ──────────────────────────────────────
   const signIn = async (email: string, password: string) => {
-    const { error, data } = await supabase.auth.signInWithPassword({ email, password });
+    try {
+      const { error, data } = await supabase.auth.signInWithPassword({ email, password });
 
-    if (error) {
-      return { error: translateAuthError(error.message) };
+      if (error) {
+        return { error: translateAuthError(error.message) };
+      }
+
+      if (!data?.user) {
+        return { error: 'No se pudo obtener el usuario.' };
+      }
+
+      // El onAuthStateChange ya cargará el perfil en paralelo.
+      // Hacemos una lectura directa para obtener el status/role actualizado.
+      const p = await fetchProfile(data.user.id);
+
+      if (p?.account_status === 'rechazado') {
+        await supabase.auth.signOut();
+        return {
+          error:
+            'Tu solicitud fue rechazada por la administración del club. Dirigite a las oficinas del club.',
+          status: 'rechazado' as AccountStatus,
+        };
+      }
+
+      if (p?.account_status === 'pendiente') {
+        return { error: null, status: 'pendiente' as AccountStatus };
+      }
+
+      // Para admins devolvemos el rol para que LoginPage pueda redirigir al panel
+      if (p?.role === 'superadmin' || p?.role === 'admin') {
+        return { error: null, status: p.role as AccountStatus | UserRole };
+      }
+
+      return { error: null, status: 'aprobado' as AccountStatus };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+        return {
+          error:
+            'No se pudo conectar con el servidor. Verificá tu conexión a internet.',
+        };
+      }
+      return { error: 'Error al iniciar sesión: ' + msg };
     }
-
-    // El onAuthStateChange ya cargará el perfil en paralelo.
-    // Hacemos una lectura directa para obtener el status/role actualizado.
-    const p = await fetchProfile(data.user.id);
-
-    if (p?.account_status === 'rechazado') {
-      await supabase.auth.signOut();
-      return {
-        error:
-          'Tu solicitud fue rechazada por la administración del club. Dirigite a las oficinas del club.',
-        status: 'rechazado' as AccountStatus,
-      };
-    }
-
-    if (p?.account_status === 'pendiente') {
-      return { error: null, status: 'pendiente' as AccountStatus };
-    }
-
-    // Para admins devolvemos el rol para que LoginPage pueda redirigir al panel
-    if (p?.role === 'superadmin' || p?.role === 'admin') {
-      return { error: null, status: p.role as AccountStatus | UserRole };
-    }
-
-    return { error: null, status: 'aprobado' as AccountStatus };
   };
 
   const signUp = async (data: SignUpData) => {

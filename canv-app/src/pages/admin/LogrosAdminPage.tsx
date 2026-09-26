@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { logAdminError } from '../../lib/adminUtils';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import { Edit, Trash2 } from '../../icons';
 import './Admin.css';
 
 interface Logro {
@@ -101,7 +102,7 @@ export default function LogrosAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">🏆 Logros y Títulos</h1>
+          <h1 className="admin-page-title">Logros y Títulos</h1>
           <p className="admin-page-subtitle">Administrá los títulos y logros del club</p>
         </div>
         <button
@@ -148,7 +149,7 @@ export default function LogrosAdminPage() {
             }}
           >
             <h2 style={{ fontWeight: 800, marginBottom: 'var(--space-5)' }}>
-              {editing ? '✏️ Editar logro' : '🏆 Nuevo logro'}
+              {editing ? 'Editar logro' : 'Nuevo logro'}
             </h2>
             <div className="admin-form-row">
               <div>
@@ -212,7 +213,7 @@ export default function LogrosAdminPage() {
                 {saving ? (
                   <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
                 ) : (
-                  '💾 Guardar'
+                  'Guardar'
                 )}
               </button>
               <button className="btn btn-outline" onClick={() => setShowForm(false)}>
@@ -243,7 +244,7 @@ export default function LogrosAdminPage() {
               <tbody>
                 {logros.map((l) => (
                   <tr key={l.id}>
-                    <td style={{ fontWeight: 700 }}>🏆 {l.title}</td>
+                    <td style={{ fontWeight: 700 }}>{l.title}</td>
                     <td style={{ fontWeight: 800, color: 'var(--color-primary)' }}>{l.year}</td>
                     <td>{l.competition}</td>
                     <td>{l.disciplinas?.name ?? '—'}</td>
@@ -263,10 +264,10 @@ export default function LogrosAdminPage() {
                             setShowForm(true);
                           }}
                         >
-                          ✏️
+                          <Edit size={16} />
                         </button>
                         <button className="btn-delete" onClick={() => setConfirmDelete(l.id)}>
-                          🗑️
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     </td>

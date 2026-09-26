@@ -1,55 +1,62 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Trophy, Star, Users, Calendar } from '../../icons';
+import { ArrowRight, Trophy, Star, Users, Calendar, Award, FileText, CheckCircle } from '../../icons';
 import './HistoryPage.css';
 
-const MILESTONES = [
+interface Milestone {
+  year: string;
+  title: string;
+  desc: string;
+  icon: React.ReactNode;
+}
+
+const MILESTONES: Milestone[] = [
   {
     year: '1958',
     title: 'Fundación',
-    desc: 'Un grupo de vecinos de Nueva Vizcaya funda el Club Atlético Nueva Vizcaya en un histórico asamblea popular.',
-    icon: '⭐',
+    desc: 'Un grupo de vecinos de Nueva Vizcaya funda el Club Atlético Nueva Vizcaya en una histórica asamblea popular.',
+    icon: <Star size={18} />,
   },
   {
     year: '1962',
     title: 'Primera Cancha',
     desc: 'Se inaugura la primera cancha de fútbol en terrenos cedidos por la comunidad, dando inicio a la actividad deportiva.',
-    icon: '⚽',
+    icon: <Calendar size={18} />,
   },
   {
     year: '1975',
     title: 'Afiliación Oficial',
     desc: 'El club se afilia oficialmente a la liga regional, comenzando su participación en torneos oficiales.',
-    icon: '📜',
+    icon: <FileText size={18} />,
   },
   {
     year: '1985',
     title: 'Primer Título',
     desc: 'La primera división de fútbol obtiene el campeonato anual, el primero de muchos títulos que llegarían.',
-    icon: '🏆',
+    icon: <Trophy size={18} />,
   },
   {
     year: '1998',
-    title: 'Expansión Deportiva',
-    desc: 'Se incorporan básquet, vóley y otras disciplinas, transformando al club en una institución polideportiva.',
-    icon: '🏀',
+    title: 'Crecimiento Institucional',
+    desc: 'Consolidación de las divisiones Reserva y la posterior incorporación histórica del Fútbol Femenino.',
+    icon: <Users size={18} />,
   },
   {
     year: '2005',
     title: 'Nuevas Instalaciones',
-    desc: 'Inauguración del nuevo predio con instalaciones modernas para todas las disciplinas del club.',
-    icon: '🏟️',
+    desc: 'Inauguración de obras en el predio, vestuarios y mejoras en el campo de juego principal.',
+    icon: <Award size={18} />,
   },
   {
     year: '2015',
     title: 'Reconocimiento Regional',
-    desc: 'El C.A.N.V. es reconocido como uno de los clubes más importantes de la región, con más de 300 socios activos.',
-    icon: '🌟',
+    desc: 'El C.A.N.V. es reconocido como uno de los clubes más importantes de la región, con cientos de socios activos.',
+    icon: <Star size={18} />,
   },
   {
     year: '2026',
     title: 'Era Digital',
     desc: 'Lanzamiento de la plataforma digital del club, modernizando la gestión y acercando el club a cada socio.',
-    icon: '💻',
+    icon: <CheckCircle size={18} />,
   },
 ];
 
@@ -58,7 +65,7 @@ export default function HistoryPage() {
     <div>
       <div className="page-header-banner">
         <img
-          src="https://images.unsplash.com/photo-1513593771513-7b58b6c4af38?w=1400&q=80"
+          src="/images/club/primera-2.jpg"
           alt="Historia del Club"
           className="page-header-bg"
         />
@@ -68,7 +75,7 @@ export default function HistoryPage() {
             <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Institucional
           </div>
           <h1 className="page-header-title">Nuestra Historia</h1>
-          <p className="page-header-subtitle">Más de 65 años de pasión verde y blanca</p>
+          <p className="page-header-subtitle">Pasión rojinegra con historia, identidad y gloria</p>
         </div>
       </div>
 
@@ -85,7 +92,7 @@ export default function HistoryPage() {
 
           <div className="history-intro">
             <div className="history-crest">
-              <img src="/escudo.jpg" alt="C.A.N.V." />
+              <img src="/escudo.png" alt="C.A.N.V." />
             </div>
             <div className="history-intro-text">
               <p>
@@ -122,7 +129,7 @@ export default function HistoryPage() {
                 <div className="history-stat">
                   <Calendar size={20} />
                   <span>
-                    <strong>6</strong> Disciplinas
+                    <strong>3</strong> Categorías
                   </span>
                 </div>
               </div>
@@ -182,7 +189,7 @@ export default function HistoryPage() {
             }}
           >
             Cada nuevo socio es un capítulo más en la historia del C.A.N.V. Sumate y formá parte de
-            esta gran familia verde y blanca.
+            esta gran familia rojinegra.
           </p>
           <Link to="/asociarse" className="btn btn-primary btn-lg">
             <Star size={18} /> Hacete Socio <ArrowRight size={18} />

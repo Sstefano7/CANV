@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { ExternalLink, Trophy } from '../../icons';
+import { ExternalLink, Trophy, Users } from '../../icons';
 import './SponsorsPage.css';
 
 const TIER_CONFIG = {
-  oro: { label: 'Patrocinadores Oficiales', color: '#eab308', icon: '🥇' },
-  plata: { label: 'Sponsors', color: '#94a3b8', icon: '🥈' },
-  bronce: { label: 'Colaboradores', color: '#d97706', icon: '🥉' },
+  oro: { label: 'Patrocinadores Oficiales', color: '#eab308' },
+  plata: { label: 'Sponsors Principales', color: '#94a3b8' },
+  bronce: { label: 'Colaboradores', color: '#d97706' },
 };
 
 interface Sponsor {
@@ -47,7 +47,7 @@ export default function SponsorsPage() {
     <div>
       <div className="page-header-banner">
         <img
-          src="https://images.unsplash.com/photo-1553729459-afe8f2e8ed85?w=1400&q=80"
+          src="/images/club/reserva-3.jpg"
           alt="Sponsors"
           className="page-header-bg"
         />
@@ -80,8 +80,8 @@ export default function SponsorsPage() {
             </div>
           ) : sponsors.length === 0 ? (
             <div className="admin-empty">
-              <div className="admin-empty-icon" style={{ fontSize: '3rem' }}>
-                🤝
+              <div className="admin-empty-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                <Users size={36} />
               </div>
               <p className="admin-empty-text">Pronto estaremos anunciando nuestros sponsors.</p>
             </div>
@@ -91,9 +91,17 @@ export default function SponsorsPage() {
               return (
                 <div key={tier} className="sponsors-tier-section">
                   <div className="sponsors-tier-header">
-                    <span className="sponsors-tier-icon">{config.icon}</span>
-                    <h3 className="sponsors-tier-title" style={{ color: config.color }}>
-                      {config.label}
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: '50%',
+                        background: config?.color || 'var(--color-primary)',
+                        display: 'inline-block',
+                      }}
+                    />
+                    <h3 className="sponsors-tier-title" style={{ color: config?.color }}>
+                      {config?.label}
                     </h3>
                     <span className="sponsors-tier-count">{items.length}</span>
                   </div>
@@ -107,7 +115,30 @@ export default function SponsorsPage() {
                         className="sponsor-card"
                       >
                         <div className="sponsor-card-img">
-                          <img src={sponsor.logo_url} alt={sponsor.name} />
+                          {sponsor.logo_url ? (
+                            <img
+                              src={sponsor.logo_url}
+                              alt={sponsor.name}
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.style.display = 'none';
+                                const parent = target.parentElement;
+                                if (parent && !parent.querySelector('.sponsor-fallback-name')) {
+                                  const span = document.createElement('span');
+                                  span.className = 'sponsor-fallback-name';
+                                  span.textContent = sponsor.name;
+                                  span.style.fontWeight = '700';
+                                  span.style.fontSize = 'var(--text-sm)';
+                                  span.style.color = 'var(--color-text)';
+                                  parent.appendChild(span);
+                                }
+                              }}
+                            />
+                          ) : (
+                            <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+                              {sponsor.name}
+                            </span>
+                          )}
                         </div>
                         <div className="sponsor-card-body">
                           <h4 className="sponsor-card-name">{sponsor.name}</h4>

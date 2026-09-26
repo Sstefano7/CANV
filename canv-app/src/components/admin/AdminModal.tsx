@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from '../../icons';
 
 interface AdminModalProps {
   isOpen: boolean;
@@ -77,15 +78,16 @@ export default function AdminModal({
             style={{
               background: 'none',
               border: 'none',
-              fontSize: '1.5rem',
               cursor: 'pointer',
-              lineHeight: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               padding: 'var(--space-1)',
               color: 'var(--color-text-muted)',
             }}
             aria-label="Cerrar"
           >
-            ✕
+            <X size={20} />
           </button>
         </div>
         {children}

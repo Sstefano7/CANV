@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { logAdminError } from '../../lib/adminUtils';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import { Image, Trash2 } from '../../icons';
 import './Admin.css';
 
 interface GaleriaItem {
@@ -97,7 +98,7 @@ export default function GaleriaAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">📸 Gestión de Galería</h1>
+          <h1 className="admin-page-title">Gestión de Galería</h1>
           <p className="admin-page-subtitle">Subí, editá y eliminá fotos del club</p>
         </div>
       </div>
@@ -114,7 +115,7 @@ export default function GaleriaAdminPage() {
       {/* Upload form */}
       <div className="admin-card" style={{ marginBottom: 'var(--space-6)' }}>
         <div className="admin-card-header">
-          <h2 className="admin-card-title">➕ Agregar foto</h2>
+          <h2 className="admin-card-title">Agregar foto</h2>
         </div>
         <div className="admin-card-body">
           <div className="admin-form-row">
@@ -186,7 +187,7 @@ export default function GaleriaAdminPage() {
             style={{ marginTop: 'var(--space-4)' }}
             onClick={handleAdd}
           >
-            📸 Agregar a galería
+            Agregar a galería
           </button>
         </div>
       </div>
@@ -194,7 +195,7 @@ export default function GaleriaAdminPage() {
       {/* Grid de fotos */}
       <div className="admin-card">
         <div className="admin-card-header">
-          <h2 className="admin-card-title">🖼️ Fotos ({fotos.length})</h2>
+          <h2 className="admin-card-title">Fotos ({fotos.length})</h2>
         </div>
         {loading ? (
           <div style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
@@ -202,7 +203,7 @@ export default function GaleriaAdminPage() {
           </div>
         ) : fotos.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">📸</div>
+            <div className="admin-empty-icon"><Image size={40} /></div>
             <p className="admin-empty-text">No hay fotos en la galería</p>
           </div>
         ) : (
@@ -259,9 +260,10 @@ export default function GaleriaAdminPage() {
                         cursor: 'pointer',
                         background: foto.is_featured ? '#fef3c7' : '#f1f5f9',
                         color: foto.is_featured ? '#92400e' : '#475569',
+                        fontWeight: 600,
                       }}
                     >
-                      {foto.is_featured ? '⭐ Destacada' : '☆ Destacar'}
+                      {foto.is_featured ? 'Destacada' : 'Destacar'}
                     </button>
                     <button
                       onClick={() => setConfirmDelete(foto.id)}
@@ -274,9 +276,12 @@ export default function GaleriaAdminPage() {
                         cursor: 'pointer',
                         background: '#fee2e2',
                         color: '#7f1d1d',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      🗑️
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>

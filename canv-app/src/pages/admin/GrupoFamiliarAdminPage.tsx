@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { logAdminError } from '../../lib/adminUtils';
 import AdminModal from '../../components/admin/AdminModal';
+import { Users, AlertCircle } from '../../icons';
 import './Admin.css';
 
 interface MiembroRow {
@@ -222,13 +223,13 @@ export default function GrupoFamiliarAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">👨‍👩‍👧‍👦 Grupos Familiares</h1>
+          <h1 className="admin-page-title">Grupos Familiares</h1>
           <p className="admin-page-subtitle">
             Creá grupos con nombre y agregá socios: el titular paga y cubre a los integrantes
           </p>
         </div>
         <button className="btn btn-primary" onClick={openCrearGrupo}>
-          ➕ Crear grupo
+          Crear grupo
         </button>
       </div>
 
@@ -241,7 +242,7 @@ export default function GrupoFamiliarAdminPage() {
         }}
       >
         <div className="admin-card-body" style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'flex-start' }}>
-          <span style={{ fontSize: '2rem' }}>💡</span>
+          <AlertCircle size={24} style={{ color: '#9333ea', flexShrink: 0, marginTop: 2 }} />
           <div>
             <strong>¿Cómo funciona?</strong>
             <p style={{ margin: '4px 0 0', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
@@ -292,7 +293,7 @@ export default function GrupoFamiliarAdminPage() {
             {savingCrear ? (
               <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
             ) : (
-              '✅ Crear grupo'
+              'Crear grupo'
             )}
           </button>
           <button className="btn btn-outline" onClick={() => setModalCrear(false)}>
@@ -331,7 +332,7 @@ export default function GrupoFamiliarAdminPage() {
             {saving ? (
               <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
             ) : (
-              '➕ Agregar al grupo'
+              'Agregar al grupo'
             )}
           </button>
           <button className="btn btn-outline" onClick={() => setModalAgregar(null)}>
@@ -346,7 +347,7 @@ export default function GrupoFamiliarAdminPage() {
         </div>
       ) : grupos.length === 0 ? (
         <div className="admin-empty">
-          <div className="admin-empty-icon">👨‍👩‍👧</div>
+          <div className="admin-empty-icon"><Users size={40} /></div>
           <p className="admin-empty-text">
             No hay grupos familiares todavía.
             <br />
@@ -372,7 +373,7 @@ export default function GrupoFamiliarAdminPage() {
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
                       {titular ? (
                         <>
-                          👑 Titular: {titular.full_name} · Nº {titular.numero_socio}
+                          Titular: {titular.full_name} · Nº {titular.numero_socio}
                         </>
                       ) : (
                         <>Sin titular asignado</>
@@ -383,7 +384,7 @@ export default function GrupoFamiliarAdminPage() {
                     className="btn btn-sm btn-outline"
                     onClick={() => openAgregarIntegrante(grupo)}
                   >
-                    ➕ Agregar
+                    Agregar
                   </button>
                 </div>
 
@@ -428,7 +429,7 @@ export default function GrupoFamiliarAdminPage() {
                         >
                           <div>
                             <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>
-                              👤 {integrante.full_name}
+                              {integrante.full_name}
                             </div>
                             <div
                               style={{
@@ -445,7 +446,7 @@ export default function GrupoFamiliarAdminPage() {
                             onClick={() => handleQuitarIntegrante(grupo.id, integrante.profile_id)}
                             disabled={processing === integrante.profile_id}
                           >
-                            {processing === integrante.profile_id ? '...' : '✕ Quitar'}
+                            {processing === integrante.profile_id ? '...' : 'Quitar'}
                           </button>
                         </div>
                       ))}
@@ -459,7 +460,7 @@ export default function GrupoFamiliarAdminPage() {
                       onClick={() => handleEliminarGrupo(grupo)}
                       disabled={processing === grupo.id}
                     >
-                      {processing === grupo.id ? '...' : '🗑 Eliminar grupo'}
+                      {processing === grupo.id ? '...' : 'Eliminar grupo'}
                     </button>
                   </div>
                 </div>

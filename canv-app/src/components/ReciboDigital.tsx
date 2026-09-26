@@ -160,7 +160,7 @@ export const ReciboDigital = forwardRef<HTMLDivElement, ReciboDigitalProps>(
               }}
             >
               <img
-                src="/escudo.jpg"
+                src="/escudo.png"
                 alt="CANV"
                 style={{ width: '80px', height: '80px', objectFit: 'contain' }}
               />

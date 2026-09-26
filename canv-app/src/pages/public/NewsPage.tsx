@@ -1,82 +1,89 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
-import { Search, ArrowRight, Calendar } from '../../icons';
+import { Search, ArrowRight, Calendar, Newspaper } from '../../icons';
 import { formatRelativeDate } from '../../utils/dateUtils';
 import type { NewsArticle } from '../../types';
+import { mockNews } from '../../data/mockData';
 import './NewsPage.css';
 
 export default function NewsPage() {
-  const [news, setNews] = useState<NewsArticle[]>([]);
-  const [categories, setCategories] = useState<string[]>(['Todas']);
+  const [news, setNews] = useState<NewsArticle[]>(mockNews);
+  const [categories, setCategories] = useState<string[]>(['Todas', 'Fútbol', 'Institucional']);
   const [activeCategory, setActiveCategory] = useState('Todas');
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const fetchNews = async () => {
-      const { data } = await supabase
-        .from('noticias')
-        .select('*')
-        .eq('is_published', true)
-        .order('published_at', { ascending: false });
+      try {
+        const { data } = await supabase
+          .from('noticias')
+          .select('*, autor:profiles(full_name)')
+          .eq('is_published', true)
+          .order('published_at', { ascending: false });
 
-      if (data) {
-        setNews(data);
-        const cats = Array.from(new Set(data.map((n) => n.category).filter(Boolean))) as string[];
-        setCategories(['Todas', ...cats]);
+        if (data && data.length > 0) {
+          setNews(data as NewsArticle[]);
+          const cats = [
+            'Todas',
+            ...Array.from(new Set((data as NewsArticle[]).map((n) => n.category).filter(Boolean))),
+          ];
+          setCategories(cats);
+        } else {
+          setNews(mockNews);
+          setCategories(['Todas', 'Fútbol', 'Institucional']);
+        }
+      } catch {
+        setNews(mockNews);
+        setCategories(['Todas', 'Fútbol', 'Institucional']);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
+
     fetchNews();
   }, []);
 
-  const filtered = news.filter((article) => {
-    const matchCat = activeCategory === 'Todas' || article.category === activeCategory;
+  const filtered = news.filter((item) => {
+    const matchCat = activeCategory === 'Todas' || item.category === activeCategory;
     const matchSearch =
-      article.title.toLowerCase().includes(search.toLowerCase()) ||
-      (article.excerpt || '').toLowerCase().includes(search.toLowerCase());
+      !search ||
+      item.title.toLowerCase().includes(search.toLowerCase()) ||
+      (item.excerpt ?? item.content)?.toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
   });
 
   return (
-    <div className="news-page">
-      {/* Page Header */}
-      <div className="page-header-banner">
-        <div className="page-header-overlay" />
-        <img
-          src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1400&q=80"
-          alt="Noticias"
-          className="page-header-bg"
-        />
-        <div className="container page-header-content">
-          <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
-            <span style={{ background: 'rgba(255,255,255,0.4)' }} /> C.A.N.V.
-          </div>
-          <h1 className="page-header-title">Noticias</h1>
-          <p className="page-header-subtitle">Toda la actualidad del Club Atlético Nueva Vizcaya</p>
+    <div>
+      <div className="page-header">
+        <div className="container">
+          <div className="badge badge-primary">Prensa y Comunicación</div>
+          <h1>Noticias del C.A.N.V.</h1>
+          <p>Toda la actualidad deportiva e institucional de la entidad rojinegra.</p>
         </div>
       </div>
 
-      <div className="section bg-white">
+      <div className="section">
         <div className="container">
-          {/* Filters */}
-          <div className="news-filters">
+          {/* Controls */}
+          <div className="news-controls">
             <div className="tabs">
-              {categories.map((cat) => (
+              {categories.map((c) => (
                 <button
-                  key={cat}
-                  className={`tab ${activeCategory === cat ? 'active' : ''}`}
-                  onClick={() => setActiveCategory(cat)}
+                  key={c}
+                  className={`tab ${activeCategory === c ? 'active' : ''}`}
+                  onClick={() => setActiveCategory(c)}
                 >
-                  {cat}
+                  {c}
                 </button>
               ))}
             </div>
-            <div className="news-search">
-              <Search size={16} />
+
+            <div className="news-search-box">
+              <Search size={16} color="var(--color-text-muted)" />
               <input
-                type="search"
+                type="text"
                 placeholder="Buscar noticias..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -85,32 +92,45 @@ export default function NewsPage() {
             </div>
           </div>
 
-          {/* Results Grid */}
           {loading ? (
-            <div style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
+            <div style={{ textAlign: 'center', padding: 'var(--space-16)' }}>
               <span className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
             </div>
           ) : filtered.length > 0 ? (
-            <div className="news-full-grid stagger">
-              {filtered.map((article) => (
-                <Link
-                  key={article.id}
-                  to={`/noticias/${article.slug}`}
-                  className="news-full-card animate-fade-in-up"
-                >
-                  <div className="news-full-card-img">
-                    <img src={article.image_url} alt={article.title} />
-                    <span className="badge badge-primary news-cat-badge">{article.category}</span>
+            <div className="news-grid">
+              {filtered.map((item) => (
+                <Link to={`/noticias/${item.slug || item.id}`} key={item.id} className="news-card">
+                  <div className="news-card-image-wrap">
+                    {item.image_url ? (
+                      <img
+                        src={item.image_url}
+                        alt={item.title}
+                        className="news-card-image"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="news-card-placeholder">
+                        <img src="/escudo.png" alt="CANV" style={{ width: 60, height: 60, opacity: 0.6 }} />
+                      </div>
+                    )}
+                    {item.category && <span className="news-card-badge">{item.category}</span>}
                   </div>
-                  <div className="news-full-card-body">
-                    <div className="news-full-card-date">
-                      <Calendar size={12} />
-                      {formatRelativeDate(article.published_at || article.created_at)}
+                  <div className="news-card-body">
+                    <div className="news-card-meta">
+                      <span className="news-card-date">
+                        <Calendar size={13} />
+                        {formatRelativeDate(item.published_at || item.created_at)}
+                      </span>
+                      {item.author?.full_name && (
+                        <span className="news-card-author">{item.author.full_name}</span>
+                      )}
                     </div>
-                    <h3 className="news-full-card-title">{article.title}</h3>
-                    <p className="news-full-card-excerpt">{article.excerpt}</p>
-                    <span className="news-read-more">
-                      Leer más <ArrowRight size={14} />
+                    <h3 className="news-card-title">{item.title}</h3>
+                    {(item.excerpt || item.content) && (
+                      <p className="news-card-summary">{item.excerpt || item.content.slice(0, 120) + '...'}</p>
+                    )}
+                    <span className="news-card-link">
+                      Leer noticia completa <ArrowRight size={14} />
                     </span>
                   </div>
                 </Link>
@@ -118,7 +138,9 @@ export default function NewsPage() {
             </div>
           ) : (
             <div className="empty-state">
-              <div className="empty-state-icon">📰</div>
+              <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                <Newspaper size={36} />
+              </div>
               <p className="empty-state-title">No se encontraron noticias</p>
               <p className="empty-state-text">Intentá con otra categoría o término de búsqueda.</p>
             </div>

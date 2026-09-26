@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Eye, LogIn, Star } from '../../icons';
+import { Eye, LogIn, Star, AlertCircle } from '../../icons';
 import './AuthPages.css';
 
 export default function LoginPage() {
@@ -13,33 +13,57 @@ export default function LoginPage() {
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPass, setShowPass] = useState(false);
-  const [error, setError] = useState('');
-  const [isRejected, setIsRejected] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isRejected, setIsRejected] = useState(false);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    if (error) setError(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setIsRejected(false);
-    setLoading(true);
-
-    const result = await signIn(form.email.trim(), form.password);
-
-    setLoading(false);
-
-    if (result.error) {
-      setError(result.error);
-      if (result.status === 'rechazado') setIsRejected(true);
+    if (!form.email || !form.password) {
+      setError('Por favor completá todos los campos.');
       return;
     }
-
-    // Redirigir según status devuelto por signIn
-    if (result.status === 'pendiente') {
-      navigate('/cuenta-pendiente', { replace: true });
-    } else if (result.status === 'superadmin' || result.status === 'admin') {
-      navigate('/admin', { replace: true });
-    } else {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await signIn(form.email, form.password);
+      if (res.error) {
+        setError(res.error);
+        return;
+      }
+      if (res.status === 'rechazado') {
+        setIsRejected(true);
+        navigate('/cuenta-rechazada', { replace: true });
+        return;
+      }
+      if (res.status === 'pendiente') {
+        navigate('/pendiente', { replace: true });
+        return;
+      }
+      if (res.status === 'admin' || res.status === 'superadmin') {
+        navigate('/admin', { replace: true });
+        return;
+      }
       navigate(from, { replace: true });
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Credenciales inválidas. Por favor intentá de nuevo.';
+      if (
+        msg.includes('Invalid login credentials') ||
+        msg.includes('invalid_credentials') ||
+        msg.includes('Email not confirmed')
+      ) {
+        setError('Email o contraseña incorrectos.');
+      } else {
+        setError(msg);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -47,7 +71,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="auth-bg">
         <img
-          src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&q=80"
+          src="/images/club/primera.jpg"
           alt="Fondo CANV"
         />
         <div className="auth-bg-overlay" />
@@ -55,17 +79,16 @@ export default function LoginPage() {
 
       <div className="auth-card-wrap">
         <div className="auth-card">
-          {/* Logo */}
           <div className="auth-logo">
-            <img src="/escudo.jpg" alt="C.A.N.V." />
+            <img src="/escudo.png" alt="C.A.N.V." />
             <div>
               <div className="auth-logo-name">C.A.N.V.</div>
-              <div className="auth-logo-sub">Área de Socios</div>
+              <div className="auth-logo-sub">Portal de Socios</div>
             </div>
           </div>
 
-          <h1 className="auth-title">Iniciá sesión</h1>
-          <p className="auth-subtitle">Accedé a tu panel de socio</p>
+          <h1 className="auth-title">Iniciar Sesión</h1>
+          <p className="auth-subtitle">Accedé a tu cuenta para ver tu carnet y beneficios</p>
 
           {error && (
             <div
@@ -77,7 +100,9 @@ export default function LoginPage() {
                   : {}
               }
             >
-              {isRejected ? '🚫' : '⚠️'} {error}
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <AlertCircle size={16} /> <span>{error}</span>
+              </div>
               {isRejected && (
                 <div style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-sm)' }}>
                   <strong>Dirigite a las oficinas del club para más información.</strong>

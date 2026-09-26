@@ -4,6 +4,7 @@ import { logAdminError } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import { ShoppingBag, Settings, X, Check } from '../../icons';
 import './Admin.css';
 
 interface Producto {
@@ -116,7 +117,7 @@ export default function TiendaAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">🛙️ Gestión de Tienda</h1>
+          <h1 className="admin-page-title">Gestión de Tienda</h1>
           <p className="admin-page-subtitle">Administrá los productos del club</p>
         </div>
         <button
@@ -164,7 +165,7 @@ export default function TiendaAdminPage() {
             }}
           >
             <h2 style={{ fontWeight: 800, marginBottom: 'var(--space-5)' }}>
-              {editing ? '✏️ Editar producto' : '➕ Nuevo producto'}
+              {editing ? 'Editar producto' : 'Nuevo producto'}
             </h2>
             <div className="admin-form-row">
               <div>
@@ -258,7 +259,7 @@ export default function TiendaAdminPage() {
                 {saving ? (
                   <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
                 ) : (
-                  '💾 Guardar'
+                  'Guardar'
                 )}
               </button>
               <button className="btn btn-outline" onClick={() => setShowForm(false)}>
@@ -325,7 +326,7 @@ export default function TiendaAdminPage() {
                       <span
                         className={`status-badge ${p.is_available ? 'status-badge--aprobado' : 'status-badge--rechazado'}`}
                       >
-                        {p.is_available ? '✅ Disponible' : '❌ No disponible'}
+                        {p.is_available ? 'Disponible' : 'No disponible'}
                       </span>
                     </td>
                     <td>
@@ -346,8 +347,9 @@ export default function TiendaAdminPage() {
                             setEditing(p.id);
                             setShowForm(true);
                           }}
+                          title="Editar"
                         >
-                          ✏️
+                          <Settings size={14} />
                         </button>
                         <button
                           onClick={() => toggleAvailable(p)}
@@ -362,10 +364,10 @@ export default function TiendaAdminPage() {
                             fontWeight: 700,
                           }}
                         >
-                          {p.is_available ? '⬇️ Pausar' : '⬆️ Activar'}
+                          {p.is_available ? 'Pausar' : 'Activar'}
                         </button>
-                        <button className="btn-delete" onClick={() => setConfirmDelete(p.id)}>
-                          🗑️
+                        <button className="btn-delete" onClick={() => setConfirmDelete(p.id)} title="Eliminar">
+                          <X size={14} />
                         </button>
                       </div>
                     </td>

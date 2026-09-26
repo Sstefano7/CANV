@@ -94,7 +94,7 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
                 fontWeight: 600,
               }}
             >
-              ❌ Link de imagen inválido o sin permisos. <br />
+              Link de imagen inválido o sin permisos. <br />
               (Asegurate de que sea un link directo a la imagen)
             </div>
           )}
