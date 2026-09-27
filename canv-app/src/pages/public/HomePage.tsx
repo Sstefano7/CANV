@@ -81,7 +81,11 @@ export default function HomePage() {
             .eq('is_published', true)
             .order('published_at', { ascending: false })
             .limit(4),
-          supabase.from('sponsors').select('*').eq('is_active', true),
+          supabase
+            .from('sponsors')
+            .select('*')
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true }),
           supabase
             .from('logros')
             .select('*, disciplina:disciplinas(name)')
@@ -549,35 +553,40 @@ export default function HomePage() {
       </section>
 
       {/* ======= SPONSORS ======= */}
-      <section className="sponsors-section">
-        <div className="container">
-          <div className="sponsors-header">
-            <div
-              className="section-label"
-              style={{ color: 'var(--color-text-muted)', justifyContent: 'center' }}
-            >
-              <span style={{ background: 'var(--color-text-muted)' }} />
-              Nuestros Sponsors
+      {activeSponsors.length > 0 && (
+        <section className="sponsors-section">
+          <div className="container">
+            <div className="sponsors-header">
+              <div
+                className="section-label"
+                style={{ color: 'var(--color-text-muted)', justifyContent: 'center' }}
+              >
+                <span style={{ background: 'var(--color-text-muted)' }} />
+                Nuestros Sponsors
+              </div>
+            </div>
+            <div className="sponsors-track-wrapper">
+              <div className="sponsors-track">
+                {(activeSponsors.length < 5
+                  ? [...activeSponsors, ...activeSponsors, ...activeSponsors, ...activeSponsors]
+                  : [...activeSponsors, ...activeSponsors]
+                ).map((sponsor, i) => (
+                  <a
+                    key={`${sponsor.id}-${i}`}
+                    href={sponsor.website_url || '#'}
+                    target={sponsor.website_url ? '_blank' : undefined}
+                    rel={sponsor.website_url ? 'noopener noreferrer' : undefined}
+                    className="sponsor-item"
+                    title={sponsor.name}
+                  >
+                    <img src={sponsor.logo_url} alt={sponsor.name} loading="lazy" />
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
-          <div className="sponsors-track-wrapper">
-            <div className="sponsors-track">
-              {[...activeSponsors, ...activeSponsors].map((sponsor, i) => (
-                <a
-                  key={`${sponsor.id}-${i}`}
-                  href={sponsor.website_url || '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sponsor-item"
-                  title={sponsor.name}
-                >
-                  <img src={sponsor.logo_url} alt={sponsor.name} loading="lazy" />
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

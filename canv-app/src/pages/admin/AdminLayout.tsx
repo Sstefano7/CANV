@@ -15,11 +15,12 @@ import {
   ShoppingBag,
   Target,
   ExternalLink,
-  LogIn,
+  LogOut,
   Sun,
   Moon,
   Calendar,
   Menu,
+  Handshake,
 } from '../../icons';
 import { useTheme } from '../../context/ThemeContext';
 import './Admin.css';
@@ -47,6 +48,7 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Cuerpo Técnico / DT', href: '/admin/cuerpo-tecnico', icon: <Users2 size={iconSize} /> },
   { label: 'Logros y Títulos', href: '/admin/logros', icon: <Trophy size={iconSize} /> },
   { label: 'Tienda', href: '/admin/tienda', icon: <ShoppingBag size={iconSize} /> },
+  { label: 'Sponsors', href: '/admin/sponsors', icon: <Handshake size={iconSize} /> },
 ];
 
 export default function AdminLayout() {
@@ -105,20 +107,20 @@ export default function AdminLayout() {
               </div>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+          <div className="admin-sidebar-footer-buttons">
             <Link
               to="/"
-              className="btn btn-outline btn-sm"
-              style={{ flex: 1, justifyContent: 'center', gap: 'var(--space-1)' }}
+              className="btn btn-sm btn-sidebar-footer"
+              title="Ir al sitio público"
             >
               <ExternalLink size={14} /> Sitio
             </Link>
             <button
               onClick={handleSignOut}
-              className="btn btn-outline btn-sm"
-              style={{ flex: 1, justifyContent: 'center', gap: 'var(--space-1)' }}
+              className="btn btn-sm btn-sidebar-footer btn-sidebar-logout"
+              title="Cerrar sesión"
             >
-              <LogIn size={14} style={{ transform: 'scaleX(-1)' }} /> Salir
+              <LogOut size={14} /> Salir
             </button>
           </div>
         </div>
@@ -136,17 +138,27 @@ export default function AdminLayout() {
             <Menu size={20} />
           </button>
           <span className="admin-topbar-title">Panel de Administración — C.A.N.V.</span>
-          <button
-            onClick={toggleTheme}
-            className="nav-theme-toggle"
-            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
-          >
-            {theme === 'dark' ? <Sun size={16} className="theme-sun-icon" /> : <Moon size={16} className="theme-moon-icon" />}
-          </button>
-          <Link to="/" className="btn btn-ghost btn-sm" style={{ gap: 'var(--space-1)' }}>
-            <ExternalLink size={14} /> Ver sitio
-          </Link>
+          <div className="admin-topbar-actions">
+            <button
+              onClick={toggleTheme}
+              className="nav-theme-toggle"
+              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            >
+              {theme === 'dark' ? <Sun size={16} className="theme-sun-icon" /> : <Moon size={16} className="theme-moon-icon" />}
+            </button>
+            <Link to="/" className="btn btn-ghost btn-sm" style={{ gap: 'var(--space-1)' }} title="Ver sitio público">
+              <ExternalLink size={14} /> Ver sitio
+            </Link>
+            <button
+              onClick={handleSignOut}
+              className="admin-topbar-logout"
+              title="Cerrar sesión"
+            >
+              <LogOut size={14} />
+              <span>Salir</span>
+            </button>
+          </div>
         </header>
 
         {/* Page content */}

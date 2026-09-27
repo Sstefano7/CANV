@@ -357,6 +357,25 @@ export const LogIn: FC<IconProps> = ({ size = 24, ...p }) => (
   </svg>
 );
 
+export const LogOut: FC<IconProps> = ({ size = 24, ...p }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...p}
+  >
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </svg>
+);
+
 export const User: FC<IconProps> = ({ size = 24, ...p }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -496,6 +515,26 @@ export const Eye: FC<IconProps> = ({ size = 24, ...p }) => (
   >
     <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
     <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+export const EyeOff: FC<IconProps> = ({ size = 24, ...p }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...p}
+  >
+    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+    <line x1="2" y1="2" x2="22" y2="22" />
   </svg>
 );
 
@@ -903,6 +942,28 @@ export const Plus: FC<IconProps> = ({ size = 24, ...p }) => (
     <line x1="5" y1="12" x2="19" y2="12" />
   </svg>
 );
+
+export const Handshake: FC<IconProps> = ({ size = 24, ...p }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...p}
+  >
+    <path d="m11 17 2 2a1 1 0 0 0 1.4 0l4.3-4.3a1 1 0 0 0 0-1.4l-3-3" />
+    <path d="m14 14 2.5 2.5a1 1 0 0 0 1.4 0l2.8-2.8a1 1 0 0 0 0-1.4L18 9.6" />
+    <path d="m18 10 2.2 2.2a1 1 0 0 0 1.4 0l.4-.4" />
+    <path d="m3 14 5.3 5.3a1 1 0 0 0 1.4 0l2-2" />
+    <path d="m3 14 3.7-3.7a1 1 0 0 1 1.4 0l1.4 1.4a1 1 0 0 0 1.4 0l3.8-3.8a1 1 0 0 0 0-1.4L11.4 3.6a1 1 0 0 0-1.4 0L2.7 11a1 1 0 0 0 0 1.4z" />
+  </svg>
+);
+
 
 
 

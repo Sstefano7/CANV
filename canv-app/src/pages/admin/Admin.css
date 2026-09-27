@@ -22,10 +22,11 @@
   top: 0;
   left: 0;
   bottom: 0;
+  height: 100vh;
   z-index: 200;
   transform: translateX(0);
   transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .admin-sidebar-header {
@@ -63,6 +64,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .admin-nav-item {
@@ -122,6 +125,44 @@
 .admin-sidebar-footer {
   padding: var(--space-4);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+  background: var(--color-primary-deeper);
+}
+
+.admin-sidebar-footer-buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.admin-sidebar-footer .btn-sidebar-footer {
+  flex: 1;
+  justify-content: center;
+  gap: var(--space-1);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  padding: 0.4rem 0.6rem;
+  transition: all var(--transition-fast);
+}
+
+.admin-sidebar-footer .btn-sidebar-footer:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.admin-sidebar-footer .btn-sidebar-logout {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.admin-sidebar-footer .btn-sidebar-logout:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
 }
 
 .admin-user {
@@ -199,6 +240,46 @@
   color: var(--color-text);
   font-family: var(--font-heading);
   flex: 1;
+}
+
+.admin-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-topbar-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.35rem 0.75rem;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: var(--radius-md);
+  border: 1.5px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+  color: #ef4444;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.admin-topbar-logout:hover {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #ef4444;
+}
+
+[data-theme='dark'] .admin-topbar-logout {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+[data-theme='dark'] .admin-topbar-logout:hover {
+  background: #ef4444;
+  color: #ffffff;
 }
 
 .admin-content {
