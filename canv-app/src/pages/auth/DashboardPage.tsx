@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabaseClient';
-import { User, Users, Check, X, Clock, CreditCard, Shield, FileText } from '../../icons';
+import { User, Users, Check, X, Clock, CreditCard, Shield, FileText, LogOut } from '../../icons';
 import { ReciboDigital } from '../../components/ReciboDigital';
 import './AuthPages.css';
 import './DashboardPage.css';
@@ -26,7 +26,7 @@ const TIPO_SOCIO_LABEL: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const { profile, socio, isJugador, cuotasConfig } = useAuth();
+  const { profile, socio, isJugador, cuotasConfig, signOut } = useAuth();
   const [pagos, setPagos] = useState<PagoMes[]>([]);
   const [loadingPagos, setLoadingPagos] = useState(true);
   const [misDisciplinas, setMisDisciplinas] = useState<{ name: string; monto: number }[]>([]);
@@ -282,6 +282,13 @@ export default function DashboardPage() {
                 <p className="dashboard-email">{profile?.email}</p>
               </div>
             </div>
+            <button
+              onClick={signOut}
+              className="btn btn-outline-white btn-sm"
+              title="Cerrar sesión"
+            >
+              <LogOut size={15} /> Cerrar Sesión
+            </button>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabaseClient';
-import { LogIn, User, Check, X, Clock, CreditCard, FileText, AlertCircle } from '../../icons';
+import { LogOut, User, Check, X, Clock, CreditCard, FileText, AlertCircle } from '../../icons';
 import './AuthPages.css';
 import './DashboardPage.css';
 
@@ -89,8 +89,8 @@ export default function ProfesorDashboardPage() {
                 <p className="dashboard-email">{profile?.email}</p>
               </div>
             </div>
-            <button onClick={signOut} className="btn btn-outline btn-sm">
-              <LogIn size={15} /> Cerrar Sesión
+            <button onClick={signOut} className="btn btn-outline-white btn-sm" title="Cerrar sesión">
+              <LogOut size={15} /> Cerrar Sesión
             </button>
           </div>
         </div>

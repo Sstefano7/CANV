@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown, LogIn, Star, User, Settings, Sun, Moon, Users, Calendar, Trophy, Image, FileText, Users2 } from '../../icons';
+import { Menu, X, ChevronDown, LogIn, LogOut, Star, User, Settings, Sun, Moon, Users, Calendar, Trophy, Image, FileText, Users2 } from '../../icons';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -314,10 +314,11 @@ function HeaderInner() {
                   </Link>
                   <button
                     onClick={signOut}
-                    className="btn btn-outline btn-sm"
+                    className="btn btn-outline-white btn-sm nav-btn-logout"
                     style={{ padding: '0 var(--space-3)' }}
+                    title="Cerrar sesión"
                   >
-                    <LogIn size={14} /> Salir
+                    <LogOut size={14} /> Salir
                   </button>
                 </>
               ) : (
@@ -380,11 +381,14 @@ function HeaderInner() {
                     <User size={16} /> Mi Cuenta
                   </Link>
                   <button
-                    onClick={signOut}
-                    className="btn btn-outline btn-lg"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      signOut();
+                    }}
+                    className="btn btn-outline-white btn-lg"
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    <LogIn size={16} /> Cerrar Sesión
+                    <LogOut size={16} /> Cerrar Sesión
                   </button>
                 </>
               ) : (
