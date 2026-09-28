@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import AdminModal from '../../components/admin/AdminModal';
 import ImageUpload from '../../components/admin/ImageUpload';
@@ -57,7 +57,7 @@ export default function DisciplinasAdminPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('disciplinas').select('*').order('sort_order');
+    const { data, error } = await db.from('disciplinas').select('*').order('sort_order');
     logAdminError('cargar disciplinas', error);
     if (data) setDisciplinas(data as DisciplinaRow[]);
     setLoading(false);
@@ -149,7 +149,7 @@ export default function DisciplinasAdminPage() {
     };
 
     if (editing) {
-      const { error } = await supabase.from('disciplinas').update(payload).eq('id', editing);
+      const { error } = await db.from('disciplinas').update(payload).eq('id', editing);
       logAdminError('actualizar disciplina', error);
       if (error) {
         toast('Error al guardar: ' + error.message, 'error');
@@ -157,7 +157,7 @@ export default function DisciplinasAdminPage() {
         return;
       }
     } else {
-      const { error } = await supabase.from('disciplinas').insert({ ...payload, is_active: true });
+      const { error } = await db.from('disciplinas').insert({ ...payload, is_active: true });
       logAdminError('crear disciplina', error);
       if (error) {
         toast('Error al guardar: ' + error.message, 'error');
@@ -173,7 +173,7 @@ export default function DisciplinasAdminPage() {
 
   const handleToggle = async (id: string, current: boolean) => {
     setSaving(`toggle_${id}`);
-    const { error } = await supabase
+    const { error } = await db
       .from('disciplinas')
       .update({ is_active: !current })
       .eq('id', id);
@@ -197,8 +197,8 @@ export default function DisciplinasAdminPage() {
 
     setSaving(`reorder_${id}`);
     await Promise.all([
-      supabase.from('disciplinas').update({ sort_order: swap.sort_order }).eq('id', current.id),
-      supabase.from('disciplinas').update({ sort_order: tmp }).eq('id', swap.id),
+      db.from('disciplinas').update({ sort_order: swap.sort_order }).eq('id', current.id),
+      db.from('disciplinas').update({ sort_order: tmp }).eq('id', swap.id),
     ]);
     await fetchData();
     setSaving(null);

@@ -18,7 +18,7 @@ import {
   FileText,
   Users2,
 } from '../../icons';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { formatRibbonMatch } from '../../utils/dateUtils';
@@ -39,9 +39,7 @@ interface NavItem {
 }
 
 export default function Header() {
-  const location = useLocation();
-
-  return <HeaderInner key={location.pathname} />;
+  return <HeaderInner />;
 }
 
 function useDisciplines() {
@@ -49,7 +47,7 @@ function useDisciplines() {
   useEffect(() => {
     const fetchDisciplines = async () => {
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('disciplinas')
           .select('*')
           .eq('is_active', true)
@@ -72,7 +70,7 @@ function useNextMatch() {
     const fetchNextMatch = async () => {
       try {
         const now = new Date().toISOString();
-        const { data } = await supabase
+        const { data } = await db
           .from('partidos')
           .select('*')
           .gte('match_date', now)
@@ -165,6 +163,14 @@ function HeaderInner() {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [hoveredSub, setHoveredSub] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const location = useLocation();
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setOpenDropdown(null);
+    setHoveredSub(null);
+  }, [location.pathname]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 40);

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import { useDebounce } from '../../lib/useDebounce';
 import Pagination from '../../components/admin/Pagination';
@@ -47,7 +47,7 @@ export default function UsersPage() {
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
-    let query = supabase.from('profiles').select('*').order('created_at', { ascending: false });
+    let query = db.from('profiles').select('*').order('created_at', { ascending: false });
 
     if (filter !== 'todos') {
       query = query.eq('account_status', filter);
@@ -55,7 +55,7 @@ export default function UsersPage() {
 
     const [{ data, error }, { data: configData }] = await Promise.all([
       query,
-      supabase.from('cuotas_config').select('tipo, monto'),
+      db.from('cuotas_config').select('tipo, monto'),
     ]);
     logAdminError('cargar usuarios', error);
     if (data) setUsers(data as UserRow[]);
@@ -82,7 +82,7 @@ export default function UsersPage() {
     const role = editRoles[user.id] ?? 'socio';
     const tipo = editTipos[user.id] ?? user.tipo_socio ?? 'activo';
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await db
       .from('profiles')
       .update({
         account_status: 'aprobado',
@@ -95,7 +95,7 @@ export default function UsersPage() {
 
     // Si no tiene número de socio todavía, crear entrada en socios
     let socioId: string | null = null;
-    const { data: existing, error: searchError } = await supabase
+    const { data: existing, error: searchError } = await db
       .from('socios')
       .select('id')
       .eq('profile_id', user.id)
@@ -103,7 +103,7 @@ export default function UsersPage() {
     logAdminError('buscar socio existente', searchError);
 
     if (!existing) {
-      const { data: newSocio, error: insertError } = await supabase
+      const { data: newSocio, error: insertError } = await db
         .from('socios')
         .insert({
           profile_id: user.id,
@@ -121,8 +121,8 @@ export default function UsersPage() {
 
     if (socioId) {
       // Generar cuotas retroactivas desde el mes de alta
-      const { error: cuotasError } = await supabase.rpc('generar_cuotas_desde_alta', {
-        p_socio_id: socioId,
+      const { error: cuotasError } = await db.rpc('generar_cuotas_desde_alta', {
+        p_profile: user.id,
       });
       logAdminError('generar cuotas desde alta', cuotasError);
     }
@@ -134,7 +134,7 @@ export default function UsersPage() {
 
   const handleReject = async (userId: string) => {
     setProcessing(userId);
-    const { error } = await supabase
+    const { error } = await db
       .from('profiles')
       .update({
         account_status: 'rechazado',
@@ -151,7 +151,7 @@ export default function UsersPage() {
 
   const handleRestore = async (userId: string) => {
     setProcessing(userId);
-    const { error } = await supabase
+    const { error } = await db
       .from('profiles')
       .update({
         account_status: 'pendiente',
@@ -167,7 +167,7 @@ export default function UsersPage() {
     const role = editRoles[user.id] ?? user.role;
     const tipo = editTipos[user.id] ?? user.tipo_socio;
 
-    const { error: profileError } = await supabase
+    const { error: profileError } = await db
       .from('profiles')
       .update({
         role,
@@ -177,7 +177,7 @@ export default function UsersPage() {
     logAdminError('actualizar perfil', profileError);
 
     // Actualizar también la tabla de socios con el monto desde cuotas_config
-    const { error: socioError } = await supabase
+    const { error: socioError } = await db
       .from('socios')
       .update({
         tipo_socio: tipo,

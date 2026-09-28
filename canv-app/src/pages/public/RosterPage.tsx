@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { Calendar, Users } from '../../icons';
 import type { Discipline } from '../../types';
 import { mockDisciplines, mockPlayers, mockStaff } from '../../data/mockData';
@@ -67,12 +67,12 @@ export default function RosterPage() {
     const fetchAll = async () => {
       try {
         const [{ data: discs }, { data: jugs }, { data: staffData }] = await Promise.all([
-          supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
-          supabase
+          db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+          db
             .from('jugadores')
             .select('*, disciplinas(name, category, positions)')
             .eq('is_archived', false),
-          supabase
+          db
             .from('cuerpo_tecnico')
             .select('*, disciplinas(name, category)')
             .eq('is_archived', false),

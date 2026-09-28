@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -25,7 +25,7 @@ export default function GaleriaAdminPage() {
 
   const fetchFotos = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('galeria')
       .select('*')
       .order('created_at', { ascending: false });
@@ -44,13 +44,13 @@ export default function GaleriaAdminPage() {
     setUploading(true);
     const ext = file.name.split('.').pop();
     const path = `galeria/${Date.now()}.${ext}`;
-    const { data, error } = await supabase.storage
+    const { data, error } = await db.storage
       .from('galeria')
       .upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
     if (!error && data) {
       const publicUrl =
-        data.publicUrl || supabase.storage.from('galeria').getPublicUrl(path).data?.publicUrl;
+        data.publicUrl || db.storage.from('galeria').getPublicUrl(path).data?.publicUrl;
       if (publicUrl) {
         setForm((f) => ({ ...f, image_url: publicUrl }));
         toast('Foto cargada con éxito', 'success');
@@ -64,7 +64,7 @@ export default function GaleriaAdminPage() {
       toast('Subí una imagen o ingresá una URL.', 'error');
       return;
     }
-    const { error } = await supabase.from('galeria').insert({
+    const { error } = await db.from('galeria').insert({
       image_url: form.image_url,
       title: form.title || null,
       event_name: form.event_name || null,
@@ -78,7 +78,7 @@ export default function GaleriaAdminPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from('galeria').delete().eq('id', id);
+    const { error } = await db.from('galeria').delete().eq('id', id);
     logAdminError('eliminar foto', error);
     if (error) toast('Error al eliminar la foto.', 'error');
     else toast('Foto eliminada.', 'success');
@@ -87,7 +87,7 @@ export default function GaleriaAdminPage() {
   };
 
   const toggleFeatured = async (foto: GaleriaItem) => {
-    const { error } = await supabase
+    const { error } = await db
       .from('galeria')
       .update({ is_featured: !foto.is_featured })
       .eq('id', foto.id);

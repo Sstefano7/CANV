@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS matches (
 -- ============================================================
 CREATE TABLE IF NOT EXISTS noticias (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    author_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
     title VARCHAR(255) NOT NULL,
     slug VARCHAR(255) UNIQUE NOT NULL,
     excerpt TEXT,
@@ -153,6 +154,9 @@ CREATE TABLE IF NOT EXISTS noticias (
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
+
+ALTER TABLE noticias ADD COLUMN IF NOT EXISTS author_id UUID REFERENCES profiles(id) ON DELETE SET NULL;
+
 
 -- ============================================================
 -- 9. LOGROS Y PALMARÉS (logros)
@@ -414,6 +418,27 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Overload para compatibilidad si se llama con titular_socio_id + periodo
+CREATE OR REPLACE FUNCTION propagar_pago_familiar(p_titular_socio_id UUID, p_mes INT, p_anio INT) RETURNS VOID AS $$
+DECLARE
+  v_grupo UUID;
+  v_profile UUID;
+BEGIN
+  SELECT profile_id INTO v_profile FROM socios WHERE id = p_titular_socio_id LIMIT 1;
+  IF v_profile IS NULL THEN v_profile := p_titular_socio_id; END IF;
+  SELECT m.grupo_id INTO v_grupo
+  FROM grupo_familiar_miembros m
+  WHERE m.profile_id = v_profile AND m.es_titular = true
+  LIMIT 1;
+  IF v_grupo IS NULL THEN RETURN; END IF;
+  INSERT INTO pagos (profile_id, tipo_pago, periodo_mes, periodo_anio, monto, estado)
+  SELECT m.profile_id, 'societaria', p_mes, p_anio, 0, 'aprobado'
+  FROM grupo_familiar_miembros m
+  WHERE m.grupo_id = v_grupo AND m.es_titular = false
+  ON CONFLICT DO NOTHING;
+END;
+$$ LANGUAGE plpgsql;
+
 -- RPC: cuotas retroactivas desde el alta del socio
 CREATE OR REPLACE FUNCTION generar_cuotas_desde_alta(p_profile UUID) RETURNS INT AS $$
 DECLARE
@@ -432,6 +457,18 @@ BEGIN
   RETURN v_count;
 END;
 $$ LANGUAGE plpgsql;
+
+-- Overload para compatibilidad si se llama con p_socio_id
+CREATE OR REPLACE FUNCTION generar_cuotas_desde_alta(p_socio_id UUID, p_is_socio_id BOOLEAN DEFAULT true) RETURNS INT AS $$
+DECLARE
+  v_profile UUID;
+BEGIN
+  SELECT profile_id INTO v_profile FROM socios WHERE id = p_socio_id LIMIT 1;
+  IF v_profile IS NULL THEN v_profile := p_socio_id; END IF;
+  RETURN generar_cuotas_desde_alta(v_profile);
+END;
+$$ LANGUAGE plpgsql;
+
 
 CREATE OR REPLACE FUNCTION contar_socios_sin_cuota(p_mes INT, p_anio INT) RETURNS INT AS $$
 BEGIN

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { Calendar, ArrowLeft, Newspaper } from '../../icons';
 import { formatDate } from '../../utils/dateUtils';
 import type { NewsArticle } from '../../types';
@@ -21,7 +21,7 @@ export default function NewsDetailPage() {
     let active = true;
     const fetchArticle = async () => {
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('noticias')
           .select('*, autor:profiles(full_name)')
           .eq('slug', slug)

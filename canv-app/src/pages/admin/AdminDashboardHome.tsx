@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import {
   Users,
@@ -34,17 +34,17 @@ export default function AdminDashboardHome() {
   useEffect(() => {
     const fetchStats = async () => {
       const [resTotal, resPendientes, resSocios, resMorosos] = await Promise.all([
-        supabase.from('profiles').select('id', { count: 'exact', head: true }),
-        supabase
+        db.from('profiles').select('id', { count: 'exact', head: true }),
+        db
           .from('profiles')
           .select('id', { count: 'exact', head: true })
           .eq('account_status', 'pendiente'),
-        supabase
+        db
           .from('socios')
           .select('id', { count: 'exact', head: true })
           .neq('estado', 'inactivo')
           .neq('estado', 'moroso'),
-        supabase.from('socios').select('id', { count: 'exact', head: true }).eq('estado', 'moroso'),
+        db.from('socios').select('id', { count: 'exact', head: true }).eq('estado', 'moroso'),
       ]);
 
       logAdminError('cargar total usuarios', resTotal.error);

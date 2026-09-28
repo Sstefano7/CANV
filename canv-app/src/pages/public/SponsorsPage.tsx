@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { ExternalLink, Trophy, Users } from '../../icons';
 import './SponsorsPage.css';
 
@@ -28,7 +28,7 @@ export default function SponsorsPage() {
 
   useEffect(() => {
     const fetchSponsors = async () => {
-      const { data } = await supabase
+      const { data } = await db
         .from('sponsors')
         .select('*')
         .eq('is_active', true)

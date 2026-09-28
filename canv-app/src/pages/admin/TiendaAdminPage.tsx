@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
@@ -44,7 +44,7 @@ export default function TiendaAdminPage() {
 
   const fetchProductos = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('productos')
       .select('*')
       .order('sort_order')
@@ -80,9 +80,9 @@ export default function TiendaAdminPage() {
     };
     let error;
     if (editing) {
-      ({ error } = await supabase.from('productos').update(payload).eq('id', editing));
+      ({ error } = await db.from('productos').update(payload).eq('id', editing));
     } else {
-      ({ error } = await supabase.from('productos').insert(payload));
+      ({ error } = await db.from('productos').insert(payload));
     }
     logAdminError('guardar producto', error);
     if (error) toast('Error al guardar el producto.', 'error');
@@ -95,7 +95,7 @@ export default function TiendaAdminPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from('productos').delete().eq('id', id);
+    const { error } = await db.from('productos').delete().eq('id', id);
     logAdminError('eliminar producto', error);
     if (error) toast('Error al eliminar el producto.', 'error');
     else toast('Producto eliminado.', 'success');
@@ -104,7 +104,7 @@ export default function TiendaAdminPage() {
   };
 
   const toggleAvailable = async (p: Producto) => {
-    const { error } = await supabase
+    const { error } = await db
       .from('productos')
       .update({ is_available: !p.is_available })
       .eq('id', p.id);
@@ -158,11 +158,14 @@ export default function TiendaAdminPage() {
         >
           <div
             style={{
-              background: 'white',
+              background: 'var(--color-surface, #ffffff)',
+              color: 'var(--color-text-primary, #0f172a)',
               borderRadius: 'var(--radius-xl)',
               width: '100%',
               maxWidth: '560px',
               padding: 'var(--space-6)',
+              border: '1px solid var(--color-border, #e2e8f0)',
+              boxShadow: 'var(--shadow-xl)',
             }}
           >
             <h2 style={{ fontWeight: 800, marginBottom: 'var(--space-5)' }}>

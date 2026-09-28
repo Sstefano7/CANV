@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import { useDebounce } from '../../lib/useDebounce';
 import Pagination from '../../components/admin/Pagination';
@@ -81,7 +81,7 @@ export default function CuotasAdminPage() {
 
   const fetchPagos = useCallback(async () => {
     setLoading(true);
-    let query = supabase
+    let query = db
       .from('pagos')
       .select(
         `
@@ -101,12 +101,12 @@ export default function CuotasAdminPage() {
       { data: configData, error: configError },
     ] = await Promise.all([
       query,
-      supabase
+      db
         .from('socios')
         .select('id, numero_socio, profile_id, profiles(id, full_name, role, tipo_socio)')
         .eq('estado', 'activo')
         .order('numero_socio'),
-      supabase.from('cuotas_config').select('tipo, monto'),
+      db.from('cuotas_config').select('tipo, monto'),
     ]);
 
     logAdminError('cargar pagos', error);
@@ -129,7 +129,7 @@ export default function CuotasAdminPage() {
     const now = new Date();
     const mes = now.getMonth() + 1;
     const anio = now.getFullYear();
-    const { data, error } = await supabase.rpc('contar_socios_sin_cuota', {
+    const { data, error } = await db.rpc('contar_socios_sin_cuota', {
       p_mes: mes,
       p_anio: anio,
     });
@@ -155,7 +155,7 @@ export default function CuotasAdminPage() {
 
     let depoFee = 0;
     if (socio.profiles.role === 'jugador') {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from('jugadores')
         .select('disciplinas(monto_mensual)')
         .eq('profile_id', socio.profile_id)
@@ -179,29 +179,17 @@ export default function CuotasAdminPage() {
     setProcessing(id);
     const update: Record<string, unknown> = { estado: nuevoEstado };
     if (nuevoEstado === 'aprobado') update.fecha_pago = new Date().toISOString();
-    const { error } = await supabase.from('pagos').update(update).eq('id', id);
+    const { error } = await db.from('pagos').update(update).eq('id', id);
     logAdminError('cambiar estado pago', error);
 
     // Si se aprobó una cuota SOCIETARIA, propagar el pago a los integrantes del grupo (si aplica)
     if (nuevoEstado === 'aprobado' && !error) {
       const pago = pagos.find((p) => p.id === id);
       if (pago && pago.tipo_pago !== 'deportiva') {
-        // Obtener el socio_id del titular para la RPC
-        const { data: socioData } = await supabase
-          .from('socios')
-          .select('id')
-          .eq('numero_socio', pago.socios?.numero_socio)
-          .single();
-
-        if (socioData) {
-          const { error: propError } = await supabase.rpc('propagar_pago_familiar', {
-            p_titular_socio_id: socioData.id,
-            p_mes: pago.periodo_mes,
-            p_anio: pago.periodo_anio,
-            p_fecha_pago: new Date().toISOString(),
-          });
-          logAdminError('propagar pago familiar', propError);
-        }
+        const { error: propError } = await db.rpc('propagar_pago_familiar', {
+          p_pago_id: id,
+        });
+        logAdminError('propagar pago familiar', propError);
       }
     }
 
@@ -212,7 +200,7 @@ export default function CuotasAdminPage() {
   const handleSavePago = async () => {
     if (!form.socio_id || !form.monto) return alert('Completa todos los campos obligatorios');
     setSaving(true);
-    const { error } = await supabase.from('pagos').insert({
+    const { error } = await db.from('pagos').insert({
       socio_id: form.socio_id,
       periodo_mes: form.periodo_mes,
       periodo_anio: form.periodo_anio,
@@ -238,7 +226,7 @@ export default function CuotasAdminPage() {
     setGenerando(true);
     setGenResult(null);
 
-    const { data, error } = await supabase.rpc('generar_cuotas_mes', { p_mes: mes, p_anio: anio });
+    const { data, error } = await db.rpc('generar_cuotas_mes', { p_mes: mes, p_anio: anio });
     logAdminError('generar cuotas', error);
     if (data) setGenResult(data as typeof genResult);
     await fetchPagos();

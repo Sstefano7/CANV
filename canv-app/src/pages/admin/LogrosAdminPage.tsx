@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -45,8 +45,8 @@ export default function LogrosAdminPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     const [{ data: l, error: lError }, { data: d, error: dError }] = await Promise.all([
-      supabase.from('palmares').select('*, disciplinas(name)').order('year', { ascending: false }),
-      supabase.from('disciplinas').select('id, name, category').order('sort_order'),
+      db.from('palmares').select('*, disciplinas(name)').order('year', { ascending: false }),
+      db.from('disciplinas').select('id, name, category').order('sort_order'),
     ]);
     logAdminError('cargar logros', lError);
     logAdminError('cargar disciplinas', dError);
@@ -74,9 +74,9 @@ export default function LogrosAdminPage() {
     };
     let error;
     if (editing) {
-      ({ error } = await supabase.from('palmares').update(payload).eq('id', editing));
+      ({ error } = await db.from('palmares').update(payload).eq('id', editing));
     } else {
-      ({ error } = await supabase.from('palmares').insert(payload));
+      ({ error } = await db.from('palmares').insert(payload));
     }
     logAdminError('guardar logro', error);
     if (error) toast('Error al guardar el logro.', 'error');
@@ -89,7 +89,7 @@ export default function LogrosAdminPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from('palmares').delete().eq('id', id);
+    const { error } = await db.from('palmares').delete().eq('id', id);
     logAdminError('eliminar logro', error);
     if (error) toast('Error al eliminar el logro.', 'error');
     else toast('Logro eliminado.', 'success');
@@ -142,11 +142,14 @@ export default function LogrosAdminPage() {
         >
           <div
             style={{
-              background: 'white',
+              background: 'var(--color-surface, #ffffff)',
+              color: 'var(--color-text-primary, #0f172a)',
               borderRadius: 'var(--radius-xl)',
               width: '100%',
               maxWidth: '540px',
               padding: 'var(--space-6)',
+              border: '1px solid var(--color-border, #e2e8f0)',
+              boxShadow: 'var(--shadow-xl)',
             }}
           >
             <h2 style={{ fontWeight: 800, marginBottom: 'var(--space-5)' }}>

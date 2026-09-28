@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import './Admin.css';
 
@@ -29,8 +29,8 @@ export default function CuotasConfigPage() {
   const fetchConfig = useCallback(async () => {
     const [{ data: cuotasData, error: cuotasError }, { data: discData, error: discError }] =
       await Promise.all([
-        supabase.from('cuotas_config').select('*').neq('tipo', 'deportiva').order('tipo'),
-        supabase
+        db.from('cuotas_config').select('*').neq('tipo', 'deportiva').order('tipo'),
+        db
           .from('disciplinas')
           .select('id, name, category, monto_mensual')
           .eq('is_active', true)
@@ -66,12 +66,12 @@ export default function CuotasConfigPage() {
     let error;
     if (tipo.startsWith('disc_')) {
       const id = tipo.replace('disc_', '');
-      ({ error } = await supabase
+      ({ error } = await db
         .from('disciplinas')
         .update({ monto_mensual: valores[tipo] })
         .eq('id', id));
     } else {
-      ({ error } = await supabase
+      ({ error } = await db
         .from('cuotas_config')
         .update({ monto: valores[tipo], updated_at: new Date().toISOString() })
         .eq('tipo', tipo));

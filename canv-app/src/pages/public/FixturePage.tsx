@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Calendar, MapPin, ChevronRight, Trophy } from '../../icons';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { formatMatchDate, isPast } from '../../utils/dateUtils';
 import { mockMatches, mockDisciplines } from '../../data/mockData';
 import './FixturePage.css';
@@ -36,11 +36,11 @@ export default function FixturePage() {
     const fetchData = async () => {
       try {
         const [{ data: mData }, { data: dData }] = await Promise.all([
-          supabase
+          db
             .from('partidos')
             .select('*, disciplina:disciplinas(name, category)')
             .order('match_date', { ascending: true }),
-          supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+          db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
         ]);
         if (mData && mData.length > 0) setMatches(mData);
         if (dData && dData.length > 0) setDbDisciplines(dData);

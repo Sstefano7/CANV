@@ -42,7 +42,7 @@ CI (`.github/workflows/ci.yml`): `lint → typecheck → format → test → bui
 - `src/pages/public/` (12), `src/pages/auth/` (6), `src/pages/admin/` (15, lazy)
 - `src/lib/neonHandler.ts` — capa SQL Neon con allowlist de tablas + RPCs permitidos
 - `src/lib/neonClient.ts` — cliente estilo query-builder (`from/auth/storage/channel/rpc`)
-- `src/lib/supabaseClient.ts` — alias histórico: exporta el cliente Neon como `supabase` para no tocar las 30+ páginas que lo importan
+- `src/lib/db.ts` — exporta el cliente canonical `db` para todas las páginas de la aplicación
 - `src/context/AuthContext.tsx` — sesión Neon (`password_hash` con `crypt`, localStorage `canv_neon_session`)
 - `src/types/neon.ts` — tipos locales (`User`, `Session`, `PostgrestError`)
 

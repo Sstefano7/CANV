@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import AdminModal from '../../components/admin/AdminModal';
 import { useToast } from '../../components/admin/AdminToast';
@@ -48,11 +48,11 @@ export default function FixtureAdminPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     const [{ data: mData, error: mError }, { data: dData }] = await Promise.all([
-      supabase
+      db
         .from('partidos')
         .select('*, disciplina:disciplinas(name, category)')
         .order('match_date', { ascending: false }),
-      supabase
+      db
         .from('disciplinas')
         .select('id, name, category')
         .eq('is_active', true)
@@ -113,14 +113,14 @@ export default function FixtureAdminPage() {
     };
 
     if (editing) {
-      const { error } = await supabase.from('partidos').update(payload).eq('id', editing);
+      const { error } = await db.from('partidos').update(payload).eq('id', editing);
       if (error) {
         toast('Error al guardar: ' + error.message, 'error');
         setSaving(null);
         return;
       }
     } else {
-      const { error } = await supabase.from('partidos').insert(payload);
+      const { error } = await db.from('partidos').insert(payload);
       if (error) {
         toast('Error al guardar: ' + error.message, 'error');
         setSaving(null);
@@ -136,7 +136,7 @@ export default function FixtureAdminPage() {
 
   const handleDelete = async (id: string) => {
     setSaving(`delete_${id}`);
-    const { error } = await supabase.from('partidos').delete().eq('id', id);
+    const { error } = await db.from('partidos').delete().eq('id', id);
     if (error) toast('Error al eliminar.', 'error');
     else toast('Partido eliminado.', 'success');
     await fetchData();

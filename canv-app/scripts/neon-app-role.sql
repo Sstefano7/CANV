@@ -41,4 +41,7 @@ GRANT EXECUTE ON FUNCTION generar_cuotas_mes(INT, INT) TO canv_app;
 GRANT EXECUTE ON FUNCTION contar_socios_sin_cuota(INT, INT) TO canv_app;
 GRANT EXECUTE ON FUNCTION resumen_cuotas_socio(UUID) TO canv_app;
 GRANT EXECUTE ON FUNCTION propagar_pago_familiar(UUID) TO canv_app;
+GRANT EXECUTE ON FUNCTION propagar_pago_familiar(UUID, INT, INT) TO canv_app;
 GRANT EXECUTE ON FUNCTION generar_cuotas_desde_alta(UUID) TO canv_app;
+GRANT EXECUTE ON FUNCTION generar_cuotas_desde_alta(UUID, BOOLEAN) TO canv_app;
+

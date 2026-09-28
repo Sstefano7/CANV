@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { User, Users, Check, X, Clock, CreditCard, Shield, LogOut } from '../../icons';
 import { ReciboDigital } from '../../components/ReciboDigital';
 import './AuthPages.css';
@@ -59,7 +59,7 @@ export default function DashboardPage() {
       return;
     }
     const fetchPagos = async () => {
-      const { data } = await supabase
+      const { data } = await db
         .from('pagos')
         .select(
           'id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, tipo_pago, cuota_tipo',
@@ -77,7 +77,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!profile || !isJugador) return;
     const fetchDisciplinas = async () => {
-      const { data } = await supabase
+      const { data } = await db
         .from('jugadores')
         .select('disciplinas(name, monto_mensual)')
         .eq('profile_id', profile.id)
@@ -99,86 +99,95 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!profile) return;
     const fetchGrupo = async () => {
-      // Mapa profile_id -> numero_socio (evita embeds indirectos sin FK)
-      const { data: sociosData } = await supabase.from('socios').select('profile_id, numero_socio');
-      const numeroMap: Record<string, string> = {};
-      if (sociosData) {
-        for (const s of sociosData) numeroMap[s.profile_id] = s.numero_socio;
-      }
-
-      // Verificar si es titular
-      const { data: esTitularData } = await supabase
+      // 1. Verificar si pertenece a algún grupo (sea titular o integrante)
+      const { data: miembroData } = await db
         .from('grupo_familiar_miembros')
-        .select('grupo_id')
+        .select('grupo_id, es_titular')
         .eq('profile_id', profile.id)
-        .eq('es_titular', true)
-        .single();
+        .maybeSingle();
 
-      if (esTitularData) {
-        const grupoId = (esTitularData as { grupo_id: string }).grupo_id;
+      if (!miembroData) return;
 
-        // Traer nombre del grupo
-        const { data: grupoRow } = await supabase
-          .from('grupos_familiares')
-          .select('nombre')
-          .eq('id', grupoId)
-          .single();
+      const grupoId = (miembroData as { grupo_id: string; es_titular: boolean }).grupo_id;
+      const esTitular = (miembroData as { grupo_id: string; es_titular: boolean }).es_titular;
 
+      // Traer nombre del grupo
+      const { data: grupoRow } = await db
+        .from('grupos_familiares')
+        .select('nombre')
+        .eq('id', grupoId)
+        .maybeSingle();
+
+      if (esTitular) {
         // Traer integrantes (no titulares)
-        const { data: integrantesData } = await supabase
+        const { data: integrantesData } = await db
           .from('grupo_familiar_miembros')
           .select('profile_id, perfil:profiles(full_name)')
           .eq('grupo_id', grupoId)
           .eq('es_titular', false);
 
-        if (integrantesData) {
-          const integrantes = (
-            integrantesData as unknown as {
-              profile_id: string;
-              perfil: { full_name: string };
-            }[]
-          ).map((r) => ({
-            full_name: r.perfil?.full_name ?? '—',
-            numero_socio: numeroMap[r.profile_id] ?? '—',
-          }));
-          setGrupoInfo({ esTitular: true, grupoNombre: grupoRow?.nombre, integrantes });
-          return;
+        const groupProfileIds = (
+          (integrantesData as unknown as { profile_id: string }[]) || []
+        ).map((m) => m.profile_id);
+        const numeroMap: Record<string, string> = {};
+        if (groupProfileIds.length > 0) {
+          const { data: groupSocios } = await db
+            .from('socios')
+            .select('profile_id, numero_socio')
+            .in('profile_id', groupProfileIds);
+          (
+            (groupSocios as unknown as { profile_id: string; numero_socio: string }[]) || []
+          ).forEach((s) => {
+            numeroMap[s.profile_id] = s.numero_socio;
+          });
         }
-      }
 
-      // Verificar si es integrante (no titular)
-      const { data: esIntegranteData } = await supabase
-        .from('grupo_familiar_miembros')
-        .select('grupo_id')
-        .eq('profile_id', profile.id)
-        .eq('es_titular', false)
-        .single();
+        const integrantes = (
+          (integrantesData as unknown as {
+            profile_id: string;
+            perfil?: { full_name: string };
+          }[]) || []
+        ).map((r) => ({
+          full_name: r.perfil?.full_name ?? '—',
+          numero_socio: numeroMap[r.profile_id] ?? '—',
+        }));
 
-      if (esIntegranteData) {
-        const grupoId = (esIntegranteData as { grupo_id: string }).grupo_id;
-
-        const { data: grupoRow } = await supabase
-          .from('grupos_familiares')
-          .select('nombre')
-          .eq('id', grupoId)
-          .single();
-
-        const { data: titularRow } = await supabase
+        setGrupoInfo({
+          esTitular: true,
+          grupoNombre: (grupoRow as { nombre?: string })?.nombre,
+          integrantes,
+        });
+      } else {
+        // Es integrante: traer al titular
+        const { data: titularRow } = await db
           .from('grupo_familiar_miembros')
           .select('profile_id, perfil:profiles(full_name)')
           .eq('grupo_id', grupoId)
           .eq('es_titular', true)
-          .single();
+          .maybeSingle();
 
         const titular = titularRow as unknown as {
           profile_id: string;
-          perfil: { full_name: string };
+          perfil?: { full_name: string };
         } | null;
+
+        let titularNum = '—';
+        if (titular?.profile_id) {
+          const { data: titularSocio } = await db
+            .from('socios')
+            .select('numero_socio')
+            .eq('profile_id', titular.profile_id)
+            .maybeSingle();
+          if ((titularSocio as { numero_socio?: string })?.numero_socio) {
+            titularNum = (titularSocio as { numero_socio: string }).numero_socio;
+          }
+        }
+
         setGrupoInfo({
           esTitular: false,
-          grupoNombre: grupoRow?.nombre,
+          grupoNombre: (grupoRow as { nombre?: string })?.nombre,
           titularNombre: titular?.perfil?.full_name ?? '—',
-          titularNumero: titular ? (numeroMap[titular.profile_id] ?? '—') : '—',
+          titularNumero: titularNum,
         });
       }
     };

@@ -778,3 +778,73 @@
     padding: var(--space-4);
   }
 }
+
+/* ============================================================
+   Dark Mode Support for Admin Panel
+   ============================================================ */
+[data-theme='dark'] .admin-layout {
+  background: var(--color-bg-page, #0a0a0c);
+  color: var(--color-text-primary, #f4f4f5);
+}
+
+[data-theme='dark'] .admin-topbar {
+  background: var(--color-surface, #141418);
+  border-bottom-color: var(--color-border, #27272e);
+}
+
+[data-theme='dark'] .admin-topbar-title {
+  color: var(--color-text-primary, #f4f4f5);
+}
+
+[data-theme='dark'] .admin-card,
+[data-theme='dark'] .admin-stat {
+  background: var(--color-surface, #141418);
+  border-color: var(--color-border, #27272e);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='dark'] .admin-card-header,
+[data-theme='dark'] .admin-filters {
+  border-bottom-color: var(--color-border, #27272e);
+}
+
+[data-theme='dark'] .admin-card-title,
+[data-theme='dark'] .admin-page-title {
+  color: var(--color-text-primary, #f4f4f5);
+}
+
+[data-theme='dark'] .admin-table {
+  background: var(--color-surface, #141418);
+}
+
+[data-theme='dark'] .admin-table th {
+  background: var(--color-surface-2, #1c1c22);
+  color: var(--color-text-secondary, #a1a1aa);
+  border-bottom-color: var(--color-border, #27272e);
+}
+
+[data-theme='dark'] .admin-table td {
+  color: var(--color-text-primary, #f4f4f5);
+  border-bottom-color: var(--color-border, #27272e);
+}
+
+[data-theme='dark'] .admin-table tr:hover td {
+  background: var(--color-surface-2, #1c1c22);
+}
+
+[data-theme='dark'] .admin-input,
+[data-theme='dark'] .admin-select {
+  background: var(--color-surface-2, #1c1c22);
+  border-color: var(--color-border, #27272e);
+  color: var(--color-text-primary, #f4f4f5);
+}
+
+[data-theme='dark'] .admin-input:focus,
+[data-theme='dark'] .admin-select:focus {
+  border-color: var(--color-primary);
+}
+
+[data-theme='dark'] .admin-empty {
+  color: var(--color-text-muted);
+}
+

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { MessageCircle, ShoppingBag } from '../../icons';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import type { Product, ProductCategory } from '../../types';
 import './ShopPage.css';
 
@@ -18,7 +18,7 @@ export default function ShopPage() {
 
   useEffect(() => {
     const fetchProducts = async () => {
-      const { data } = await supabase
+      const { data } = await db
         .from('productos')
         .select('*')
         .order('sort_order', { ascending: true })
@@ -146,7 +146,7 @@ export default function ShopPage() {
               </p>
             </div>
             <a
-              href="https://wa.me/5493000000000?text=Hola!+Quiero+consultar+sobre+indumentaria+del+CANV"
+              href={`https://wa.me/${import.meta.env.VITE_CLUB_WHATSAPP || '5493454000000'}?text=Hola!+Quiero+consultar+sobre+indumentaria+del+CANV`}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary"

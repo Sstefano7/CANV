@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Trophy } from '../../icons';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { mockPalmares } from '../../data/mockData';
 
 interface Logro {
@@ -19,7 +19,7 @@ export default function PalmaresPage() {
   useEffect(() => {
     const fetchLogros = async () => {
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('logros')
           .select('*, disciplina:disciplinas(name)')
           .order('year', { ascending: false });

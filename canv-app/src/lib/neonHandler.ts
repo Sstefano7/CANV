@@ -75,6 +75,159 @@ function mapFilterColumn(table: string, col: string, val: any): { column: string
   return { column: col, value: val };
 }
 
+async function hydrateRelations(sql: any, actualTable: string, rows: any[], selectStr?: string) {
+  if (!rows || rows.length === 0 || !selectStr) return;
+  const sel = selectStr.toLowerCase();
+
+  const inClause = (arr: any[]) => {
+    const ph = arr.map((_, i) => `$${i + 1}`).join(', ');
+    return { clause: `(${ph})`, values: arr };
+  };
+
+  try {
+    // 1. Disciplinas en partidos/matches, logros, cuerpo_tecnico, jugadores
+    if (
+      (actualTable === 'matches' ||
+        actualTable === 'partidos' ||
+        actualTable === 'logros' ||
+        actualTable === 'cuerpo_tecnico' ||
+        actualTable === 'jugadores') &&
+      (sel.includes('disciplina') || sel.includes('disciplinas'))
+    ) {
+      const discIds = Array.from(
+        new Set(rows.map((r) => r.disciplina_id || r.discipline_id).filter(Boolean)),
+      );
+      if (discIds.length > 0) {
+        const { clause, values } = inClause(discIds);
+        const discs = await sql.query(
+          `SELECT id, name, category, positions, monto_mensual FROM disciplinas WHERE id IN ${clause}`,
+          values,
+        );
+        const map = new Map<string, any>(discs.map((d: any) => [d.id, d]));
+        rows.forEach((r) => {
+          const id = r.disciplina_id || r.discipline_id;
+          const d = map.get(id) || null;
+          r.disciplina = d;
+          r.disciplinas = d;
+        });
+      }
+    }
+
+    // 2. Profiles en socios
+    if (actualTable === 'socios' && sel.includes('profiles')) {
+      const profIds = Array.from(new Set(rows.map((r) => r.profile_id).filter(Boolean)));
+      if (profIds.length > 0) {
+        const { clause, values } = inClause(profIds);
+        const profs = await sql.query(
+          `SELECT id, full_name, email, role, tipo_socio, avatar_url, dni FROM profiles WHERE id IN ${clause}`,
+          values,
+        );
+        const map = new Map<string, any>(profs.map((p: any) => [p.id, p]));
+        rows.forEach((r) => {
+          r.profiles = map.get(r.profile_id) || { full_name: '—', email: '', role: 'socio', tipo_socio: 'activo' };
+        });
+      }
+    }
+
+    // 3. Profiles en jugadores
+    if (actualTable === 'jugadores' && sel.includes('profiles')) {
+      const profIds = Array.from(new Set(rows.map((r) => r.profile_id).filter(Boolean)));
+      if (profIds.length > 0) {
+        const { clause, values } = inClause(profIds);
+        const profs = await sql.query(
+          `SELECT id, full_name, email FROM profiles WHERE id IN ${clause}`,
+          values,
+        );
+        const map = new Map<string, any>(profs.map((p: any) => [p.id, p]));
+        rows.forEach((r) => {
+          r.profiles = map.get(r.profile_id) || null;
+        });
+      }
+    }
+
+    // 4. Socios y perfiles en pagos
+    if (actualTable === 'pagos' && sel.includes('socios')) {
+      const socioIds = Array.from(new Set(rows.map((r) => r.socio_id).filter(Boolean)));
+      if (socioIds.length > 0) {
+        const { clause, values } = inClause(socioIds);
+        const socios = await sql.query(
+          `SELECT id, numero_socio, profile_id FROM socios WHERE id IN ${clause}`,
+          values,
+        );
+        const profIds = Array.from(new Set(socios.map((s: any) => s.profile_id).filter(Boolean)));
+        let profMap = new Map<string, any>();
+        if (profIds.length > 0) {
+          const { clause: pClause, values: pValues } = inClause(profIds);
+          const profs = await sql.query(
+            `SELECT id, full_name, email FROM profiles WHERE id IN ${pClause}`,
+            pValues,
+          );
+          profMap = new Map(profs.map((p: any) => [p.id, p]));
+        }
+        const socioMap = new Map<string, any>(
+          socios.map((s: any) => [
+            s.id,
+            {
+              ...s,
+              profiles: profMap.get(s.profile_id) || { full_name: '—', email: '' },
+            },
+          ]),
+        );
+        rows.forEach((r) => {
+          r.socios = socioMap.get(r.socio_id) || { numero_socio: '—', profiles: { full_name: '—', email: '' } };
+        });
+      }
+    }
+
+    // 5. Perfil en grupo_familiar_miembros
+    if (
+      actualTable === 'grupo_familiar_miembros' &&
+      (sel.includes('perfil') || sel.includes('profiles'))
+    ) {
+      const profIds = Array.from(new Set(rows.map((r) => r.profile_id).filter(Boolean)));
+      if (profIds.length > 0) {
+        const { clause, values } = inClause(profIds);
+        const profs = await sql.query(
+          `SELECT id, full_name, email FROM profiles WHERE id IN ${clause}`,
+          values,
+        );
+        const map = new Map<string, any>(profs.map((p: any) => [p.id, p]));
+        rows.forEach((r) => {
+          const p = map.get(r.profile_id);
+          r.perfil = p || { full_name: '—' };
+          r.profiles = p || null;
+        });
+      }
+    }
+
+    // 6. Creador / Titular en grupos_familiares
+    if (
+      actualTable === 'grupos_familiares' &&
+      (sel.includes('creador') || sel.includes('titular') || sel.includes('profiles'))
+    ) {
+      const titIds = Array.from(
+        new Set(rows.map((r) => r.titular_id || r.created_by).filter(Boolean)),
+      );
+      if (titIds.length > 0) {
+        const { clause, values } = inClause(titIds);
+        const profs = await sql.query(
+          `SELECT id, full_name, email FROM profiles WHERE id IN ${clause}`,
+          values,
+        );
+        const map = new Map<string, any>(profs.map((p: any) => [p.id, p]));
+        rows.forEach((r) => {
+          const id = r.titular_id || r.created_by;
+          const p = map.get(id);
+          r.creador = p || { full_name: '—' };
+          r.titular = p || null;
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[NeonHandler] Error al hidratar relaciones:', err);
+  }
+}
+
 export async function handleQuery(req: QueryRequest) {
   const sql = getSql();
   const { table, action, filters = [], order, limit, data, single } = req;
@@ -180,6 +333,9 @@ export async function handleQuery(req: QueryRequest) {
     }
 
     const rows = await sql.query(query, values);
+    if (req.select) {
+      await hydrateRelations(sql, actualTable, rows, req.select);
+    }
     return single ? rows[0] || null : rows;
   }
 

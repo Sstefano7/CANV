@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import { useToast } from './AdminToast';
 
@@ -25,7 +25,7 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
     setImgError(false);
     const ext = file.name.split('.').pop() || 'jpg';
     const path = `${Date.now()}.${ext}`;
-    const { data, error } = await supabase.storage
+    const { data, error } = await db.storage
       .from(bucket)
       .upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
@@ -34,7 +34,7 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
       toast('Error al subir imagen: ' + error.message, 'error');
     } else if (data) {
       const publicUrl =
-        data.publicUrl || supabase.storage.from(bucket).getPublicUrl(path).data?.publicUrl;
+        data.publicUrl || db.storage.from(bucket).getPublicUrl(path).data?.publicUrl;
       if (publicUrl) {
         setImgError(false);
         onChange(publicUrl);

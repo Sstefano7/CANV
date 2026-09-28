@@ -246,6 +246,8 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route path="/mi-cuenta/cuotas" element={<Navigate to="/mi-cuenta" replace />} />
+                <Route path="/mi-cuenta/carnet" element={<Navigate to="/mi-cuenta" replace />} />
 
                 {/* Panel del profesor */}
                 <Route

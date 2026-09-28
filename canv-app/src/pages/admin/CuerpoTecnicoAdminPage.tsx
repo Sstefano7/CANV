@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError, getErrorMessage } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -62,11 +62,11 @@ export default function CuerpoTecnicoAdminPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     const [{ data: sData, error: sErr }, { data: dData, error: dErr }] = await Promise.all([
-      supabase
+      db
         .from('cuerpo_tecnico')
         .select('*, disciplinas(id, name, category)')
         .order('created_at', { ascending: false }),
-      supabase
+      db
         .from('disciplinas')
         .select('id, name, category')
         .eq('is_active', true)
@@ -124,9 +124,9 @@ export default function CuerpoTecnicoAdminPage() {
 
       let res;
       if (editing) {
-        res = await supabase.from('cuerpo_tecnico').update(payload).eq('id', editing);
+        res = await db.from('cuerpo_tecnico').update(payload).eq('id', editing);
       } else {
-        res = await supabase.from('cuerpo_tecnico').insert(payload);
+        res = await db.from('cuerpo_tecnico').insert(payload);
       }
       logAdminError('guardar cuerpo técnico', res.error);
 
@@ -152,7 +152,7 @@ export default function CuerpoTecnicoAdminPage() {
 
   const handleToggleArchive = async (id: string, current: boolean) => {
     try {
-      const { error } = await supabase
+      const { error } = await db
         .from('cuerpo_tecnico')
         .update({ is_archived: !current })
         .eq('id', id);
@@ -249,12 +249,14 @@ export default function CuerpoTecnicoAdminPage() {
         >
           <div
             style={{
-              background: 'white',
+              background: 'var(--color-surface, #ffffff)',
+              color: 'var(--color-text-primary, #0f172a)',
               borderRadius: 'var(--radius-xl)',
               width: '100%',
               maxWidth: '620px',
               padding: 'var(--space-6)',
               boxShadow: 'var(--shadow-xl)',
+              border: '1px solid var(--color-border, #e2e8f0)',
             }}
           >
             <h2

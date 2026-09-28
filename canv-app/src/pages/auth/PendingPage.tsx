@@ -1,12 +1,21 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Clock, Mail, Phone } from '../../icons';
+import { Clock, Mail, Phone, RefreshCw } from '../../icons';
 import './AuthPages.css';
 
 export default function PendingPage() {
-  const { profile, signOut, accountStatus } = useAuth();
+  const { profile, signOut, accountStatus, refreshProfile } = useAuth();
+  const [checking, setChecking] = useState(false);
   const navigate = useNavigate();
+
+  // Polling cada 8 segundos para detectar si el admin aprobó sin requerir F5
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refreshProfile();
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [refreshProfile]);
 
   // Cuando el admin aprueba al usuario (detectado vía refresh de perfil),
   // redirigir automáticamente al dashboard sin necesidad de cerrar sesión.
@@ -17,6 +26,15 @@ export default function PendingPage() {
       navigate('/cuenta-rechazada', { replace: true });
     }
   }, [accountStatus, navigate]);
+
+  const handleManualCheck = async () => {
+    setChecking(true);
+    try {
+      await refreshProfile();
+    } finally {
+      setChecking(false);
+    }
+  };
 
   return (
     <div className="auth-page">
@@ -83,6 +101,24 @@ export default function PendingPage() {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            <button
+              onClick={handleManualCheck}
+              disabled={checking}
+              className="btn btn-secondary btn-lg"
+              style={{ justifyContent: 'center', gap: '8px' }}
+            >
+              {checking ? (
+                <>
+                  <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
+                  Verificando...
+                </>
+              ) : (
+                <>
+                  <RefreshCw size={16} />
+                  Comprobar aprobación ahora
+                </>
+              )}
+            </button>
             <Link to="/" className="btn btn-primary btn-lg" style={{ justifyContent: 'center' }}>
               Volver al sitio del club
             </Link>

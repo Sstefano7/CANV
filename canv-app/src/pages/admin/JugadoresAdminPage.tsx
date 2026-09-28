@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError, getErrorMessage } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
@@ -96,17 +96,17 @@ export default function JugadoresAdminPage() {
       { data: discs, error: discsError },
       { data: profs, error: profsError },
     ] = await Promise.all([
-      supabase
+      db
         .from('jugadores')
         .select('*, disciplinas(name, category)')
         .eq('is_archived', false)
         .order('full_name'),
-      supabase
+      db
         .from('disciplinas')
         .select('id, name, category')
         .eq('is_active', true)
         .order('sort_order'),
-      supabase
+      db
         .from('profiles')
         .select('id, full_name, email')
         .eq('account_status', 'aprobado')
@@ -146,7 +146,7 @@ export default function JugadoresAdminPage() {
     });
     setEditing(j.id);
     setShowForm(true);
-    supabase
+    db
       .from('disciplinas')
       .select('positions')
       .eq('id', j.disciplina_id)
@@ -163,7 +163,7 @@ export default function JugadoresAdminPage() {
       setDisciplinePositions([]);
       return;
     }
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('disciplinas')
       .select('positions')
       .eq('id', disciplinaId)
@@ -195,9 +195,9 @@ export default function JugadoresAdminPage() {
 
       let res;
       if (editing) {
-        res = await supabase.from('jugadores').update(payload).eq('id', editing);
+        res = await db.from('jugadores').update(payload).eq('id', editing);
       } else {
-        res = await supabase.from('jugadores').insert(payload);
+        res = await db.from('jugadores').insert(payload);
       }
       logAdminError('guardar jugador', res.error);
 
@@ -208,7 +208,7 @@ export default function JugadoresAdminPage() {
 
       // Actualizar el rol del usuario a 'jugador' si se vinculó una cuenta
       if (form.profile_id) {
-        const { error: roleError } = await supabase
+        const { error: roleError } = await db
           .from('profiles')
           .update({ role: 'jugador' })
           .eq('id', form.profile_id);
@@ -228,7 +228,7 @@ export default function JugadoresAdminPage() {
   };
 
   const handleArchive = async (id: string) => {
-    const { error } = await supabase.from('jugadores').update({ is_archived: true }).eq('id', id);
+    const { error } = await db.from('jugadores').update({ is_archived: true }).eq('id', id);
     logAdminError('archivar jugador', error);
     if (error) toast('Error al archivar el jugador.', 'error');
     else toast('Jugador archivado. Ya no aparece en el roster público.', 'success');
@@ -280,11 +280,14 @@ export default function JugadoresAdminPage() {
         >
           <div
             style={{
-              background: 'white',
+              background: 'var(--color-surface, #ffffff)',
+              color: 'var(--color-text-primary, #0f172a)',
               borderRadius: 'var(--radius-xl)',
               width: '100%',
               maxWidth: '640px',
               padding: 'var(--space-6)',
+              border: '1px solid var(--color-border, #e2e8f0)',
+              boxShadow: 'var(--shadow-xl)',
             }}
           >
             <h2

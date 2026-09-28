@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { Instagram, Facebook, Youtube, MapPin, Phone, Mail } from '../../icons';
 import './Footer.css';
 
@@ -12,10 +12,10 @@ const staticLinks = {
     { label: 'Sponsors', href: '/sponsors' },
   ],
   socios: [
-    { label: 'Hacete Socio', href: '/registro' },
+    { label: 'Hacete Socio', href: '/asociarse' },
     { label: 'Panel del Socio', href: '/mi-cuenta' },
-    { label: 'Estado de Cuota', href: '/mi-cuenta/cuotas' },
-    { label: 'Carnet Digital', href: '/mi-cuenta/carnet' },
+    { label: 'Estado de Cuota', href: '/mi-cuenta#cuotas' },
+    { label: 'Carnet Digital', href: '/mi-cuenta#carnet' },
   ],
 };
 
@@ -62,7 +62,7 @@ export default function Footer() {
   useEffect(() => {
     const fetchDisciplines = async () => {
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('disciplinas')
           .select('id, name, category')
           .eq('is_active', true)
@@ -154,7 +154,7 @@ export default function Footer() {
               <h4 className="footer-col-title">Socios</h4>
               <ul className="footer-link-list">
                 {staticLinks.socios.map((l) => (
-                  <li key={l.href}>
+                  <li key={`${l.href}-${l.label}`}>
                     <Link to={l.href} className="footer-link">
                       {l.label}
                     </Link>

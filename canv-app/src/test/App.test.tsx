@@ -16,8 +16,8 @@ const createQueryChain = () => {
   return chain;
 };
 
-vi.mock('../lib/supabaseClient', () => ({
-  supabase: {
+vi.mock('../lib/db', () => ({
+  db: {
     auth: {
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       getSession: vi.fn(() => Promise.resolve({ data: { session: null }, error: null })),

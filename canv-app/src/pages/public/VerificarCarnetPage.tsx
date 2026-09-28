@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { CheckCircle, AlertCircle, Shield, ArrowLeft } from '../../icons';
 import './VerificarCarnetPage.css';
 
@@ -34,7 +34,7 @@ export default function VerificarCarnetPage() {
 
       try {
         // Buscar en tabla socios
-        const { data: sociosList } = await supabase
+        const { data: sociosList } = await db
           .from('socios')
           .select('*')
           .eq('numero_socio', cleanNum);
@@ -45,7 +45,7 @@ export default function VerificarCarnetPage() {
           // Buscar perfil
           let perfilData = null;
           if (socioData.profile_id) {
-            const { data: profilesList } = await supabase
+            const { data: profilesList } = await db
               .from('profiles')
               .select('*')
               .eq('id', socioData.profile_id);
@@ -135,7 +135,11 @@ export default function VerificarCarnetPage() {
                 {socio.perfil?.dni && (
                   <div className="verificar-info-item">
                     <span className="info-label">DNI</span>
-                    <span className="info-val">{socio.perfil.dni}</span>
+                    <span className="info-val">
+                      {socio.perfil.dni.length > 4
+                        ? `••• ••• ${socio.perfil.dni.slice(-3)}`
+                        : '••••'}
+                    </span>
                   </div>
                 )}
                 {socio.fecha_alta && (

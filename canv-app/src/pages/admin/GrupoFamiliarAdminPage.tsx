@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import AdminModal from '../../components/admin/AdminModal';
 import { Users, AlertCircle } from '../../icons';
@@ -51,16 +51,14 @@ export default function GrupoFamiliarAdminPage() {
       { data: miembrosData, error: miembrosError },
       { data: sociosData, error: sociosError },
     ] = await Promise.all([
-      supabase
+      db
         .from('grupos_familiares')
-        .select(
-          'id, nombre, created_by, creador:profiles!grupos_familiares_created_by_fkey(full_name)',
-        )
+        .select('id, nombre, titular_id, creador:profiles(full_name)')
         .order('created_at', { ascending: true }),
-      supabase
+      db
         .from('grupo_familiar_miembros')
         .select('grupo_id, profile_id, es_titular, perfil:profiles(full_name)'),
-      supabase.from('socios').select('profile_id, numero_socio'),
+      db.from('socios').select('profile_id, numero_socio'),
     ]);
 
     logAdminError('cargar grupos familiares', gruposError);
@@ -96,8 +94,8 @@ export default function GrupoFamiliarAdminPage() {
         gruposData as unknown as {
           id: string;
           nombre: string;
-          created_by: string;
-          creador: { full_name: string } | null;
+          titular_id?: string;
+          creador?: { full_name: string } | null;
         }[]
       ).map((g) => ({
         id: g.id,
@@ -114,7 +112,7 @@ export default function GrupoFamiliarAdminPage() {
   }, [fetchGrupos]);
 
   const cargarSociosDisponibles = async (excluirMiembros: string[]) => {
-    const { data } = await supabase
+    const { data } = await db
       .from('socios')
       .select('profile_id, numero_socio, profiles(full_name, tipo_socio)')
       .eq('estado', 'activo');
@@ -150,15 +148,15 @@ export default function GrupoFamiliarAdminPage() {
     if (!nuevoNombre.trim() || !nuevoTitularId) return;
     setSavingCrear(true);
 
-    const { data: nuevoGrupo, error } = await supabase
+    const { data: nuevoGrupo, error } = await db
       .from('grupos_familiares')
-      .insert({ nombre: nuevoNombre.trim() })
+      .insert({ nombre: nuevoNombre.trim(), titular_id: nuevoTitularId })
       .select('id')
       .single();
     logAdminError('crear grupo', error);
 
     if (nuevoGrupo) {
-      const { error: titularError } = await supabase.from('grupo_familiar_miembros').insert({
+      const { error: titularError } = await db.from('grupo_familiar_miembros').insert({
         grupo_id: nuevoGrupo.id,
         profile_id: nuevoTitularId,
         es_titular: true,
@@ -182,7 +180,7 @@ export default function GrupoFamiliarAdminPage() {
     if (!modalAgregar || !nuevoIntegranteId) return;
     setSaving(true);
 
-    const { error } = await supabase.from('grupo_familiar_miembros').insert({
+    const { error } = await db.from('grupo_familiar_miembros').insert({
       grupo_id: modalAgregar.id,
       profile_id: nuevoIntegranteId,
       es_titular: false,
@@ -198,7 +196,7 @@ export default function GrupoFamiliarAdminPage() {
     if (!confirm('¿Quitar a este integrante del grupo familiar?')) return;
     setProcessing(integranteId);
 
-    const { error } = await supabase
+    const { error } = await db
       .from('grupo_familiar_miembros')
       .delete()
       .eq('grupo_id', grupoId)
@@ -218,13 +216,13 @@ export default function GrupoFamiliarAdminPage() {
       return;
     setProcessing(grupo.id);
 
-    const { error: miembrosError } = await supabase
+    const { error: miembrosError } = await db
       .from('grupo_familiar_miembros')
       .delete()
       .eq('grupo_id', grupo.id);
     logAdminError('quitar miembros del grupo', miembrosError);
 
-    const { error } = await supabase.from('grupos_familiares').delete().eq('id', grupo.id);
+    const { error } = await db.from('grupos_familiares').delete().eq('id', grupo.id);
     logAdminError('eliminar grupo', error);
 
     setProcessing(null);

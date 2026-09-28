@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { User, Session } from '../types/neon';
-import { supabase } from '../lib/supabaseClient';
+import { db } from '../lib/db';
 
 import type { UserRole, AccountStatus, TipoSocio, Profile, Socio, CuotasConfig } from '../types';
 
@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Empieza en true hasta que obtengamos la sesión inicial
   const [loading, setLoading] = useState(true);
   // Referencia al canal Realtime activo (para poder cancelarlo al hacer logout)
-  const realtimeChannelRef = { current: null as ReturnType<typeof supabase.channel> | null };
+  const realtimeChannelRef = { current: null as ReturnType<typeof db.channel> | null };
 
   const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
   const isSuperAdmin = profile?.role === 'superadmin';
@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ── Helpers internos ──────────────────────────────────────
   const fetchProfile = async (userId: string): Promise<Profile | null> => {
     try {
-      const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+      const { data, error } = await db.from('profiles').select('*').eq('id', userId).single();
       if (error || !data) return null;
       return data as Profile;
     } catch {
@@ -74,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchSocio = async (userId: string) => {
     try {
-      const { data } = await supabase
+      const { data } = await db
         .from('socios')
         .select('*')
         .eq('profile_id', userId)
@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchCuotasConfig = async () => {
     try {
-      const { data } = await supabase.from('cuotas_config').select('tipo, monto');
+      const { data } = await db.from('cuotas_config').select('tipo, monto');
       if (data && data.length > 0) {
         const config: Partial<CuotasConfig> = {};
         data.forEach((row: { tipo: string; monto: number }) => {
@@ -127,10 +127,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // getSession() pero es el único lugar correcto para inicializar el estado.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, newSession) => {
+    } = db.auth.onAuthStateChange((event, newSession) => {
       // Limpiar canal Realtime anterior al hacer logout
       if (event === 'SIGNED_OUT' && realtimeChannelRef.current) {
-        supabase.removeChannel(realtimeChannelRef.current);
+        db.removeChannel(realtimeChannelRef.current);
         realtimeChannelRef.current = null;
       }
 
@@ -142,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Suscribir Realtime al perfil del usuario recién logueado
         if (newSession?.user && !realtimeChannelRef.current) {
           const userId = newSession.user.id;
-          const channel = supabase
+          const channel = db
             .channel(`profile-updates-${userId}`)
             .on(
               'postgres_changes',
@@ -165,7 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       subscription.unsubscribe();
       if (realtimeChannelRef.current) {
-        supabase.removeChannel(realtimeChannelRef.current);
+        db.removeChannel(realtimeChannelRef.current);
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,7 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ── Acciones de Auth ──────────────────────────────────────
   const signIn = async (email: string, password: string) => {
     try {
-      const { error, data } = await supabase.auth.signInWithPassword({ email, password });
+      const { error, data } = await db.auth.signInWithPassword({ email, password });
 
       if (error) {
         return { error: translateAuthError(error.message) };
@@ -189,7 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const p = await fetchProfile(data.user.id);
 
       if (p?.account_status === 'rechazado') {
-        await supabase.auth.signOut();
+        await db.auth.signOut();
         return {
           error:
             'Tu solicitud fue rechazada por la administración del club. Dirigite a las oficinas del club.',
@@ -220,7 +220,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = async (data: SignUpData) => {
     const { email, password, full_name, phone, birth_date, dni, tipo_socio } = data;
-    const { error } = await supabase.auth.signUp({
+    const { error } = await db.auth.signUp({
       email,
       password,
       options: {
@@ -232,7 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await db.auth.signOut();
     // El onAuthStateChange se encargará de limpiar el estado vía applySession(null)
   };
 

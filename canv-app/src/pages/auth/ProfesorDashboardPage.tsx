@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { LogOut, User, Check, X, Clock, CreditCard, FileText, AlertCircle } from '../../icons';
 import './AuthPages.css';
 import './DashboardPage.css';
@@ -54,7 +54,7 @@ export default function ProfesorDashboardPage() {
     if (!profile) return;
     const fetchPagos = async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data } = await db
         .from('pagos_profesores')
         .select('*')
         .eq('profile_id', profile.id)

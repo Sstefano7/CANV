@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { ArrowRight, Calendar, MapPin, Trophy, Star, Users, Newspaper, Check } from '../../icons';
 import { formatMatchDate, formatRelativeDate } from '../../utils/dateUtils';
 import type { NewsArticle, Sponsor, PalmaresEntry, Discipline } from '../../types';
@@ -64,36 +64,36 @@ export default function HomePage() {
           { data: palmaresData },
           { data: disciplinesData },
         ] = await Promise.all([
-          supabase
+          db
             .from('partidos')
             .select('*, disciplina:disciplinas(name, category)')
             .gte('match_date', nowIso)
             .order('match_date', { ascending: true })
             .limit(3),
-          supabase
+          db
             .from('partidos')
             .select('*, disciplina:disciplinas(name, category)')
             .lt('match_date', nowIso)
             .neq('result', 'Pendiente')
             .order('match_date', { ascending: false })
             .limit(3),
-          supabase
+          db
             .from('noticias')
             .select('*')
             .eq('is_published', true)
             .order('published_at', { ascending: false })
             .limit(4),
-          supabase
+          db
             .from('sponsors')
             .select('*')
             .eq('is_active', true)
             .order('sort_order', { ascending: true }),
-          supabase
+          db
             .from('logros')
             .select('*, disciplina:disciplinas(name)')
             .order('year', { ascending: false })
             .limit(4),
-          supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+          db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
         ]);
 
         if (upcomingData && upcomingData.length > 0)

@@ -56,12 +56,15 @@ export default function AdminModal({
     >
       <div
         style={{
-          background: 'white',
+          background: 'var(--color-surface, #ffffff)',
+          color: 'var(--color-text-primary, #0f172a)',
           borderRadius: 'var(--radius-xl)',
           width: '100%',
           maxWidth: sizeMap[size],
           padding: 'var(--space-6)',
           position: 'relative',
+          border: '1px solid var(--color-border, #e2e8f0)',
+          boxShadow: 'var(--shadow-xl)',
         }}
       >
         <div

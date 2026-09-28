@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import {
   Star,
   Users,
@@ -68,7 +68,7 @@ export default function AsociatePage() {
 
   useEffect(() => {
     const fetchCuotas = async () => {
-      const { data } = await supabase
+      const { data } = await db
         .from('cuotas_config')
         .select('tipo, monto, descripcion')
         .order('tipo', { ascending: true });

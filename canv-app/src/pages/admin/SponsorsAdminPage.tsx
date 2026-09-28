@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
@@ -83,7 +83,7 @@ export default function SponsorsAdminPage() {
 
   const fetchSponsors = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('sponsors')
       .select('*')
       .order('sort_order', { ascending: true })
@@ -144,9 +144,9 @@ export default function SponsorsAdminPage() {
 
     let error;
     if (editingId) {
-      ({ error } = await supabase.from('sponsors').update(payload).eq('id', editingId));
+      ({ error } = await db.from('sponsors').update(payload).eq('id', editingId));
     } else {
-      ({ error } = await supabase.from('sponsors').insert(payload));
+      ({ error } = await db.from('sponsors').insert(payload));
     }
 
     logAdminError('guardar sponsor', error);
@@ -164,7 +164,7 @@ export default function SponsorsAdminPage() {
 
   const handleToggleActive = async (sponsor: Sponsor) => {
     const newStatus = !sponsor.is_active;
-    const { error } = await supabase
+    const { error } = await db
       .from('sponsors')
       .update({ is_active: newStatus })
       .eq('id', sponsor.id);
@@ -181,7 +181,7 @@ export default function SponsorsAdminPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from('sponsors').delete().eq('id', id);
+    const { error } = await db.from('sponsors').delete().eq('id', id);
     logAdminError('eliminar sponsor', error);
     if (error) {
       toast('Error al eliminar el sponsor.', 'error');
@@ -196,7 +196,7 @@ export default function SponsorsAdminPage() {
     setLoading(true);
     try {
       for (const s of DEFAULT_SPONSORS_SEEDS) {
-        await supabase.from('sponsors').insert({
+        await db.from('sponsors').insert({
           name: s.name,
           logo_url: s.logo_url,
           website_url: s.website_url || null,

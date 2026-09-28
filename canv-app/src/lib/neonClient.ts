@@ -479,3 +479,6 @@ export const neonClient = {
     return ch;
   },
 };
+
+export const db = neonClient;
+export default db;

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X } from '../../icons';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import type { GalleryImage } from '../../types';
 import { mockGallery } from '../../data/mockData';
 
@@ -12,7 +12,7 @@ export default function GalleryPage() {
   useEffect(() => {
     const fetchImages = async () => {
       try {
-        const { data } = await supabase
+        const { data } = await db
           .from('galeria')
           .select('*, disciplina:disciplinas(name)')
           .order('created_at', { ascending: false });

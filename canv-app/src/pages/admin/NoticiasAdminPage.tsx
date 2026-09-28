@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '../../lib/supabaseClient';
+import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import { useAuth } from '../../context/AuthContext';
 import ImageUpload from '../../components/admin/ImageUpload';
@@ -48,7 +48,7 @@ export default function NoticiasAdminPage() {
 
   const fetchNoticias = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('noticias')
       .select('*')
       .order('created_at', { ascending: false });
@@ -98,15 +98,15 @@ export default function NoticiasAdminPage() {
       category: form.category ?? 'Institucional',
       is_published: form.is_published ?? false,
       is_featured: form.is_featured ?? false,
-      author_id: profile?.id,
+      author_id: profile?.id || null,
       published_at: form.is_published ? new Date().toISOString() : null,
     };
 
     let error;
     if (editing) {
-      ({ error } = await supabase.from('noticias').update(payload).eq('id', editing));
+      ({ error } = await db.from('noticias').update(payload).eq('id', editing));
     } else {
-      ({ error } = await supabase.from('noticias').insert(payload));
+      ({ error } = await db.from('noticias').insert(payload));
     }
     logAdminError('guardar noticia', error);
     if (error) {
@@ -124,7 +124,7 @@ export default function NoticiasAdminPage() {
   };
 
   const togglePublish = async (n: Noticia) => {
-    const { error } = await supabase
+    const { error } = await db
       .from('noticias')
       .update({
         is_published: !n.is_published,
@@ -136,7 +136,7 @@ export default function NoticiasAdminPage() {
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from('noticias').delete().eq('id', id);
+    const { error } = await db.from('noticias').delete().eq('id', id);
     logAdminError('eliminar noticia', error);
     if (error) toast('Error al eliminar la noticia.', 'error');
     else toast('Noticia eliminada.', 'success');
@@ -173,12 +173,15 @@ export default function NoticiasAdminPage() {
         >
           <div
             style={{
-              background: 'white',
+              background: 'var(--color-surface, #ffffff)',
+              color: 'var(--color-text-primary, #0f172a)',
               borderRadius: 'var(--radius-xl)',
               width: '100%',
               maxWidth: '700px',
               padding: 'var(--space-6)',
               position: 'relative',
+              border: '1px solid var(--color-border, #e2e8f0)',
+              boxShadow: 'var(--shadow-xl)',
             }}
           >
             <h2
