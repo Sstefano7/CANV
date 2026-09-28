@@ -115,15 +115,19 @@ export default function RegisterPage() {
     return (
       <div className="auth-page">
         <div className="auth-bg">
-          <img
-            src="/images/club/primera.jpg"
-            alt=""
-          />
+          <img src="/images/club/primera.jpg" alt="" />
           <div className="auth-bg-overlay" />
         </div>
         <div className="auth-card-wrap">
           <div className="auth-card auth-success-card" style={{ textAlign: 'center' }}>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-4)', color: 'var(--color-primary)' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                marginBottom: 'var(--space-4)',
+                color: 'var(--color-primary)',
+              }}
+            >
               <CheckCircle size={56} />
             </div>
             <h2 className="auth-title">¡Solicitud enviada!</h2>
@@ -148,7 +152,9 @@ export default function RegisterPage() {
               }}
             >
               <Mail size={16} />
-              <span>Se te notificará en: <strong>{form.email}</strong></span>
+              <span>
+                Se te notificará en: <strong>{form.email}</strong>
+              </span>
             </div>
             <Link
               to="/"
@@ -175,10 +181,7 @@ export default function RegisterPage() {
   return (
     <div className="auth-page">
       <div className="auth-bg">
-        <img
-          src="/images/club/primera.jpg"
-          alt="Fondo CANV"
-        />
+        <img src="/images/club/primera.jpg" alt="Fondo CANV" />
         <div className="auth-bg-overlay" />
       </div>
 
@@ -197,7 +200,11 @@ export default function RegisterPage() {
           <p className="auth-subtitle">Completá tus datos para asociarte</p>
 
           {error && (
-            <div className="auth-error" role="alert" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <div
+              className="auth-error"
+              role="alert"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+            >
               <AlertCircle size={16} /> <span>{error}</span>
             </div>
           )}

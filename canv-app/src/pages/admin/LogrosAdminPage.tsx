@@ -55,7 +55,6 @@ export default function LogrosAdminPage() {
     setLoading(false);
   }, []);
 
-   
   useEffect(() => {
     fetchData();
   }, [fetchData]);
@@ -122,7 +121,9 @@ export default function LogrosAdminPage() {
         title="Eliminar logro"
         message="¿Estás seguro? Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (confirmDelete) handleDelete(confirmDelete); }}
+        onConfirm={() => {
+          if (confirmDelete) handleDelete(confirmDelete);
+        }}
         onCancel={() => setConfirmDelete(null)}
       />
 

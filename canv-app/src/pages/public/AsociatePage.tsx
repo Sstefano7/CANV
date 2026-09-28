@@ -1,7 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
-import { Star, Users, ArrowRight, Check, CreditCard, ShoppingBag, Ticket, Newspaper, User, ChevronDown } from '../../icons';
+import {
+  Star,
+  Users,
+  ArrowRight,
+  Check,
+  CreditCard,
+  ShoppingBag,
+  Ticket,
+  Newspaper,
+  User,
+  ChevronDown,
+} from '../../icons';
 import './AsociatePage.css';
 
 interface CuotaConfig {
@@ -107,9 +118,9 @@ export default function AsociatePage() {
                 generaciones tengan un lugar donde crecer, jugar y soñar.
               </p>
               <p>
-                Con tu aporte mensual, ayudás a sostener los planteles de fútbol en todas sus categorías,
-                las instalaciones del predio y los proyectos del club. Además, accedés a beneficios exclusivos
-                que solo nuestros socios tienen.
+                Con tu aporte mensual, ayudás a sostener los planteles de fútbol en todas sus
+                categorías, las instalaciones del predio y los proyectos del club. Además, accedés a
+                beneficios exclusivos que solo nuestros socios tienen.
               </p>
               <Link
                 to="/registro"
@@ -280,8 +291,14 @@ export default function AsociatePage() {
               margin: '0 auto',
             }}
           >
-            <div style={{ marginBottom: 'var(--space-4)', display: 'flex', justifyContent: 'center' }}>
-              <img src="/escudo.png" alt="C.A.N.V." style={{ width: 64, height: 64, objectFit: 'contain' }} />
+            <div
+              style={{ marginBottom: 'var(--space-4)', display: 'flex', justifyContent: 'center' }}
+            >
+              <img
+                src="/escudo.png"
+                alt="C.A.N.V."
+                style={{ width: 64, height: 64, objectFit: 'contain' }}
+              />
             </div>
             <h2
               style={{

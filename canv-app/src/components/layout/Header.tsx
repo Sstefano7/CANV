@@ -1,6 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown, LogIn, LogOut, Star, User, Settings, Sun, Moon, Users, Calendar, Trophy, Image, FileText, Users2 } from '../../icons';
+import {
+  Menu,
+  X,
+  ChevronDown,
+  LogIn,
+  LogOut,
+  Star,
+  User,
+  Settings,
+  Sun,
+  Moon,
+  Users,
+  Calendar,
+  Trophy,
+  Image,
+  FileText,
+  Users2,
+} from '../../icons';
 import { supabase } from '../../lib/supabaseClient';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -87,7 +104,12 @@ function buildNavItems(disciplines: Discipline[]): NavItem[] {
   const futbolCategories = disciplines.filter(
     (d) => d.name.toLowerCase().includes('fútbol') || d.name.toLowerCase().includes('futbol'),
   );
-  const cats = futbolCategories.length > 0 ? futbolCategories : disciplines.length > 0 ? disciplines : mockDisciplines;
+  const cats =
+    futbolCategories.length > 0
+      ? futbolCategories
+      : disciplines.length > 0
+        ? disciplines
+        : mockDisciplines;
 
   const seenSlugs = new Set<string>();
   const futbolChildren: NavItem['children'] = [];
@@ -242,7 +264,9 @@ function HeaderInner() {
                               >
                                 {child.icon && <span className="dropdown-icon">{child.icon}</span>}
                                 {child.label}
-                                <span style={{ float: 'right', marginLeft: 'var(--space-2)' }}>▶</span>
+                                <span style={{ float: 'right', marginLeft: 'var(--space-2)' }}>
+                                  ▶
+                                </span>
                                 {hoveredSub === child.label && (
                                   <div
                                     className="nav-subdropdown"
@@ -260,7 +284,9 @@ function HeaderInner() {
                                   >
                                     {child.children.map((sub) => (
                                       <Link key={sub.href} to={sub.href} className="dropdown-item">
-                                        {sub.icon && <span className="dropdown-icon">{sub.icon}</span>}
+                                        {sub.icon && (
+                                          <span className="dropdown-icon">{sub.icon}</span>
+                                        )}
                                         {sub.label}
                                       </Link>
                                     ))}
@@ -272,7 +298,7 @@ function HeaderInner() {
                                 {child.icon && <span className="dropdown-icon">{child.icon}</span>}
                                 {child.label}
                               </Link>
-                            )
+                            ),
                           )}
                         </div>
                       )}
@@ -296,7 +322,11 @@ function HeaderInner() {
               aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
             >
-              {theme === 'dark' ? <Sun size={18} className="theme-sun-icon" /> : <Moon size={18} className="theme-moon-icon" />}
+              {theme === 'dark' ? (
+                <Sun size={18} className="theme-sun-icon" />
+              ) : (
+                <Moon size={18} className="theme-moon-icon" />
+              )}
             </button>
 
             {/* CTA Buttons — dinámico según estado de sesión */}
@@ -341,7 +371,11 @@ function HeaderInner() {
                 aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
                 title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
               >
-                {theme === 'dark' ? <Sun size={18} className="theme-sun-icon" /> : <Moon size={18} className="theme-moon-icon" />}
+                {theme === 'dark' ? (
+                  <Sun size={18} className="theme-sun-icon" />
+                ) : (
+                  <Moon size={18} className="theme-moon-icon" />
+                )}
               </button>
               <button
                 className="nav-hamburger"
@@ -445,7 +479,10 @@ function MobileNav({ items }: { items: NavItem[] }) {
                             onClick={() => setSubOpen(subOpen === child.label ? null : child.label)}
                           >
                             {child.icon} {child.label}
-                            <ChevronDown size={14} className={subOpen === child.label ? 'rotated' : ''} />
+                            <ChevronDown
+                              size={14}
+                              className={subOpen === child.label ? 'rotated' : ''}
+                            />
                           </button>
                           {subOpen === child.label && (
                             <ul style={{ paddingLeft: 'var(--space-6)' }}>
@@ -460,7 +497,11 @@ function MobileNav({ items }: { items: NavItem[] }) {
                           )}
                         </>
                       ) : (
-                        <Link to={child.href ?? '#'} className="mobile-nav-link" style={{ paddingLeft: 'var(--space-4)' }}>
+                        <Link
+                          to={child.href ?? '#'}
+                          className="mobile-nav-link"
+                          style={{ paddingLeft: 'var(--space-4)' }}
+                        >
                           {child.icon} {child.label}
                         </Link>
                       )}

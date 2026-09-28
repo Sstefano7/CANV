@@ -25,11 +25,41 @@ const TIER_LABELS: Record<string, { label: string; badgeClass: string }> = {
 };
 
 const DEFAULT_SPONSORS_SEEDS = [
-  { name: 'Aeroposta Rural', logo_url: '/images/sponsors/1.jpg', website_url: '', tier: 'principal', sort_order: 1 },
-  { name: 'Hasan Disco', logo_url: '/images/sponsors/2.png', website_url: '', tier: 'principal', sort_order: 2 },
-  { name: 'Maxikioscos en Red', logo_url: '/images/sponsors/3.png', website_url: '', tier: 'oficial', sort_order: 3 },
-  { name: 'Tienda El Recuerdo', logo_url: '/images/sponsors/4.png', website_url: '', tier: 'oficial', sort_order: 4 },
-  { name: 'Carnicería El Moncho', logo_url: '/images/sponsors/5.png', website_url: '', tier: 'colaborador', sort_order: 5 },
+  {
+    name: 'Aeroposta Rural',
+    logo_url: '/images/sponsors/1.jpg',
+    website_url: '',
+    tier: 'principal',
+    sort_order: 1,
+  },
+  {
+    name: 'Hasan Disco',
+    logo_url: '/images/sponsors/2.png',
+    website_url: '',
+    tier: 'principal',
+    sort_order: 2,
+  },
+  {
+    name: 'Maxikioscos en Red',
+    logo_url: '/images/sponsors/3.png',
+    website_url: '',
+    tier: 'oficial',
+    sort_order: 3,
+  },
+  {
+    name: 'Tienda El Recuerdo',
+    logo_url: '/images/sponsors/4.png',
+    website_url: '',
+    tier: 'oficial',
+    sort_order: 4,
+  },
+  {
+    name: 'Carnicería El Moncho',
+    logo_url: '/images/sponsors/5.png',
+    website_url: '',
+    tier: 'colaborador',
+    sort_order: 5,
+  },
 ];
 
 const EMPTY_FORM = {
@@ -71,7 +101,8 @@ export default function SponsorsAdminPage() {
   }, [fetchSponsors]);
 
   const handleOpenCreate = () => {
-    const nextOrder = sponsors.length > 0 ? Math.max(...sponsors.map((s) => s.sort_order || 0)) + 1 : 1;
+    const nextOrder =
+      sponsors.length > 0 ? Math.max(...sponsors.map((s) => s.sort_order || 0)) + 1 : 1;
     setForm({ ...EMPTY_FORM, sort_order: nextOrder });
     setEditingId(null);
     setShowForm(true);
@@ -144,7 +175,7 @@ export default function SponsorsAdminPage() {
     } else {
       toast(`Sponsor ${newStatus ? 'activado' : 'pausado'}.`, 'success');
       setSponsors((prev) =>
-        prev.map((s) => (s.id === sponsor.id ? { ...s, is_active: newStatus } : s))
+        prev.map((s) => (s.id === sponsor.id ? { ...s, is_active: newStatus } : s)),
       );
     }
   };
@@ -190,11 +221,15 @@ export default function SponsorsAdminPage() {
       {/* Header */}
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <h1
+            className="admin-page-title"
+            style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+          >
             <Handshake size={28} /> Sponsors y Patrocinadores
           </h1>
           <p className="admin-page-subtitle">
-            Subí y gestioná los logos de los sponsors que se muestran en el carrusel animado del inicio y en la sección institucional.
+            Subí y gestioná los logos de los sponsors que se muestran en el carrusel animado del
+            inicio y en la sección institucional.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
@@ -224,10 +259,25 @@ export default function SponsorsAdminPage() {
           boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 'var(--space-3)',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <Eye size={16} style={{ color: 'var(--color-primary-light, #4ade80)' }} />
-            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'rgba(255,255,255,0.8)' }}>
+            <span
+              style={{
+                fontSize: 'var(--text-xs)',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                color: 'rgba(255,255,255,0.8)',
+              }}
+            >
               Vista previa en vivo del carrusel de inicio
             </span>
           </div>
@@ -237,7 +287,14 @@ export default function SponsorsAdminPage() {
         </div>
 
         {activeSponsors.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 'var(--space-4)', color: 'rgba(255,255,255,0.5)', fontSize: 'var(--text-sm)' }}>
+          <div
+            style={{
+              textAlign: 'center',
+              padding: 'var(--space-4)',
+              color: 'rgba(255,255,255,0.5)',
+              fontSize: 'var(--text-sm)',
+            }}
+          >
             No hay sponsors activos para mostrar en el carrusel. Creá uno o activá alguno existente.
           </div>
         ) : (
@@ -291,11 +348,16 @@ export default function SponsorsAdminPage() {
         {loading ? (
           <div style={{ textAlign: 'center', padding: 'var(--space-8)' }}>
             <span className="spinner" style={{ width: 32, height: 32, borderWidth: 3 }} />
-            <p style={{ marginTop: 'var(--space-2)', color: 'var(--color-text-muted)' }}>Cargando sponsors...</p>
+            <p style={{ marginTop: 'var(--space-2)', color: 'var(--color-text-muted)' }}>
+              Cargando sponsors...
+            </p>
           </div>
         ) : sponsors.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
-            <Handshake size={48} style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-3)' }} />
+            <Handshake
+              size={48}
+              style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-3)' }}
+            />
             <h3>No hay sponsors registrados</h3>
             <p style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-4)' }}>
               Comenzá agregando los sponsors que apoyan al Club Atlético Nicolás Viola.
@@ -320,7 +382,10 @@ export default function SponsorsAdminPage() {
               </thead>
               <tbody>
                 {sponsors.map((sponsor) => {
-                  const tierInfo = TIER_LABELS[sponsor.tier] || { label: sponsor.tier, badgeClass: 'badge-neutral' };
+                  const tierInfo = TIER_LABELS[sponsor.tier] || {
+                    label: sponsor.tier,
+                    badgeClass: 'badge-neutral',
+                  };
                   return (
                     <tr key={sponsor.id} style={{ opacity: sponsor.is_active ? 1 : 0.6 }}>
                       <td style={{ textAlign: 'center', fontWeight: 700 }}>
@@ -358,9 +423,7 @@ export default function SponsorsAdminPage() {
                         <strong>{sponsor.name}</strong>
                       </td>
                       <td>
-                        <span className={`badge ${tierInfo.badgeClass}`}>
-                          {tierInfo.label}
-                        </span>
+                        <span className={`badge ${tierInfo.badgeClass}`}>{tierInfo.label}</span>
                       </td>
                       <td>
                         {sponsor.website_url ? (
@@ -381,7 +444,11 @@ export default function SponsorsAdminPage() {
                             {sponsor.website_url.length > 30 ? '...' : ''}
                           </a>
                         ) : (
-                          <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)' }}>—</span>
+                          <span
+                            style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-xs)' }}
+                          >
+                            —
+                          </span>
                         )}
                       </td>
                       <td style={{ textAlign: 'center' }}>
@@ -397,7 +464,9 @@ export default function SponsorsAdminPage() {
                             color: sponsor.is_active ? '#10b981' : 'var(--color-text-muted)',
                             borderColor: sponsor.is_active ? '#10b981' : 'var(--color-border)',
                           }}
-                          title={sponsor.is_active ? 'Hacé clic para pausar' : 'Hacé clic para activar'}
+                          title={
+                            sponsor.is_active ? 'Hacé clic para pausar' : 'Hacé clic para activar'
+                          }
                         >
                           {sponsor.is_active ? (
                             <>
@@ -411,7 +480,13 @@ export default function SponsorsAdminPage() {
                         </button>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: 'var(--space-1)', justifyContent: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: 'var(--space-1)',
+                            justifyContent: 'center',
+                          }}
+                        >
                           <button
                             onClick={() => handleOpenEdit(sponsor)}
                             className="btn btn-ghost btn-sm"
@@ -441,7 +516,10 @@ export default function SponsorsAdminPage() {
 
       {/* Modal Crear / Editar */}
       {showForm && (
-        <div className="admin-overlay" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div
+          className="admin-overlay"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
+        >
           <div
             className="admin-card"
             style={{
@@ -457,7 +535,16 @@ export default function SponsorsAdminPage() {
               margin: 'var(--space-4)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)', borderBottom: '1px solid var(--color-border)', paddingBottom: 'var(--space-3)' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 'var(--space-4)',
+                borderBottom: '1px solid var(--color-border)',
+                paddingBottom: 'var(--space-3)',
+              }}
+            >
               <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 800 }}>
                 {editingId ? 'Editar Sponsor' : 'Nuevo Sponsor'}
               </h2>
@@ -474,7 +561,10 @@ export default function SponsorsAdminPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            <form
+              onSubmit={handleSave}
+              style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+            >
               {/* Nombre */}
               <div>
                 <label className="form-label" style={{ fontWeight: 600 }}>
@@ -526,10 +616,24 @@ export default function SponsorsAdminPage() {
                     textAlign: 'center',
                   }}
                 >
-                  <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.6)', display: 'block', marginBottom: 6 }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255,255,255,0.6)',
+                      display: 'block',
+                      marginBottom: 6,
+                    }}
+                  >
                     Vista previa de visualización sobre fondo oscuro:
                   </span>
-                  <div style={{ height: 60, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div
+                    style={{
+                      height: 60,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
                     <img
                       src={form.logo_url}
                       alt="Preview"
@@ -557,7 +661,9 @@ export default function SponsorsAdminPage() {
               </div>
 
               {/* Nivel / Tier y Orden */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+              <div
+                style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}
+              >
                 <div>
                   <label className="form-label" style={{ fontWeight: 600 }}>
                     Nivel / Categoría
@@ -566,7 +672,10 @@ export default function SponsorsAdminPage() {
                     className="admin-select"
                     value={form.tier}
                     onChange={(e) =>
-                      setForm({ ...form, tier: e.target.value as 'principal' | 'oficial' | 'colaborador' })
+                      setForm({
+                        ...form,
+                        tier: e.target.value as 'principal' | 'oficial' | 'colaborador',
+                      })
                     }
                   >
                     <option value="principal">Sponsor Principal (Dorado)</option>
@@ -585,27 +694,51 @@ export default function SponsorsAdminPage() {
                     max={999}
                     className="admin-input"
                     value={form.sort_order}
-                    onChange={(e) => setForm({ ...form, sort_order: parseInt(e.target.value, 10) || 1 })}
+                    onChange={(e) =>
+                      setForm({ ...form, sort_order: parseInt(e.target.value, 10) || 1 })
+                    }
                   />
                 </div>
               </div>
 
               {/* Activo / Visible */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 'var(--space-2)',
+                  marginTop: 'var(--space-1)',
+                }}
+              >
                 <input
                   type="checkbox"
                   id="sponsor-is-active"
                   checked={form.is_active}
                   onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                  style={{ width: 18, height: 18, cursor: 'pointer', accentColor: 'var(--color-primary)' }}
+                  style={{
+                    width: 18,
+                    height: 18,
+                    cursor: 'pointer',
+                    accentColor: 'var(--color-primary)',
+                  }}
                 />
-                <label htmlFor="sponsor-is-active" style={{ fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer' }}>
+                <label
+                  htmlFor="sponsor-is-active"
+                  style={{ fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer' }}
+                >
                   Mostrar en el carrusel de inicio y en la web
                 </label>
               </div>
 
               {/* Botones modal */}
-              <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end', marginTop: 'var(--space-3)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 'var(--space-2)',
+                  justifyContent: 'flex-end',
+                  marginTop: 'var(--space-3)',
+                }}
+              >
                 <button
                   type="button"
                   onClick={() => {

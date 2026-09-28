@@ -117,7 +117,7 @@ export default function CuotasAdminPage() {
     if (sociosData) setSocios(sociosData as unknown as typeof socios);
     if (configData) {
       const b: Record<string, number> = {};
-      configData.forEach((c) => {
+      configData.forEach((c: { tipo: string; monto: number }) => {
         b[c.tipo] = c.monto;
       });
       setBaseConfigs(b);
@@ -209,7 +209,6 @@ export default function CuotasAdminPage() {
     setProcessing(null);
   };
 
-
   const handleSavePago = async () => {
     if (!form.socio_id || !form.monto) return alert('Completa todos los campos obligatorios');
     setSaving(true);
@@ -268,7 +267,6 @@ export default function CuotasAdminPage() {
   const safePage = Math.min(page, Math.max(totalPages, 1));
   const paginatedPagos = filteredPagos.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-   
   useEffect(() => {
     setPage(1);
   }, [filtroEstado, filtroAnio, filtroMes, debouncedSearch]);
@@ -362,21 +360,27 @@ export default function CuotasAdminPage() {
       {/* Stats rápidas */}
       <div className="admin-stats" style={{ marginBottom: 'var(--space-6)' }}>
         <div className="admin-stat" style={{ borderLeft: '4px solid #16a34a' }}>
-          <div className="admin-stat-icon"><CheckCircle size={20} style={{ color: '#16a34a' }} /></div>
+          <div className="admin-stat-icon">
+            <CheckCircle size={20} style={{ color: '#16a34a' }} />
+          </div>
           <div className="admin-stat-value" style={{ color: '#14532d' }}>
             ${totalAprobado.toLocaleString('es-AR')}
           </div>
           <div className="admin-stat-label">Recaudado {filtroAnio}</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #f59e0b' }}>
-          <div className="admin-stat-icon"><Clock size={20} style={{ color: '#d97706' }} /></div>
+          <div className="admin-stat-icon">
+            <Clock size={20} style={{ color: '#d97706' }} />
+          </div>
           <div className="admin-stat-value" style={{ color: '#92400e' }}>
             ${totalPendiente.toLocaleString('es-AR')}
           </div>
           <div className="admin-stat-label">Pendiente de cobro</div>
         </div>
         <div className="admin-stat">
-          <div className="admin-stat-icon"><FileText size={20} style={{ color: '#64748b' }} /></div>
+          <div className="admin-stat-icon">
+            <FileText size={20} style={{ color: '#64748b' }} />
+          </div>
           <div className="admin-stat-value">{filteredPagos.length}</div>
           <div className="admin-stat-label">Registros</div>
         </div>
@@ -515,11 +519,13 @@ export default function CuotasAdminPage() {
             value={filtroAnio}
             onChange={(e) => setFiltroAnio(Number(e.target.value))}
           >
-            {Array.from({ length: new Date().getFullYear() - 2024 + 2 }, (_, i) => 2024 + i).map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
+            {Array.from({ length: new Date().getFullYear() - 2024 + 2 }, (_, i) => 2024 + i).map(
+              (y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ),
+            )}
           </select>
           <select
             className="admin-select"
@@ -560,7 +566,9 @@ export default function CuotasAdminPage() {
           </div>
         ) : filteredPagos.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon"><DollarSign size={40} /></div>
+            <div className="admin-empty-icon">
+              <DollarSign size={40} />
+            </div>
             <p className="admin-empty-text">No hay pagos registrados con estos filtros</p>
           </div>
         ) : (

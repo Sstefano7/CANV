@@ -36,11 +36,7 @@ export default function ShopPage() {
   return (
     <div>
       <div className="page-header-banner">
-        <img
-          src="/images/club/primera.jpg"
-          alt="Tienda"
-          className="page-header-bg"
-        />
+        <img src="/images/club/primera.jpg" alt="Tienda" className="page-header-bg" />
         <div className="page-header-overlay" />
         <div className="container page-header-content">
           <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
@@ -124,7 +120,10 @@ export default function ShopPage() {
             </div>
           ) : (
             <div className="empty-state">
-              <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <div
+                className="empty-state-icon"
+                style={{ display: 'flex', justifyContent: 'center' }}
+              >
                 <ShoppingBag size={36} />
               </div>
               <p className="empty-state-title">No hay productos</p>
@@ -134,7 +133,10 @@ export default function ShopPage() {
 
           {/* WhatsApp CTA Banner */}
           <div className="shop-whatsapp-banner">
-            <div className="shop-whatsapp-banner-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div
+              className="shop-whatsapp-banner-icon"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
               <MessageCircle size={28} />
             </div>
             <div>

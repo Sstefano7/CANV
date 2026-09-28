@@ -19,7 +19,9 @@ const ToastContext = createContext<ToastContextValue>({ toast: () => {} });
 export const useToast = () => useContext(ToastContext);
 
 const iconMap: Record<ToastType, ReactNode> = {
-  success: <CheckCircle size={18} style={{ color: 'var(--color-success, #16a34a)', flexShrink: 0 }} />,
+  success: (
+    <CheckCircle size={18} style={{ color: 'var(--color-success, #16a34a)', flexShrink: 0 }} />
+  ),
   error: <AlertCircle size={18} style={{ color: 'var(--color-danger, #dc2626)', flexShrink: 0 }} />,
   info: <AlertCircle size={18} style={{ color: 'var(--color-primary, #2563eb)', flexShrink: 0 }} />,
 };

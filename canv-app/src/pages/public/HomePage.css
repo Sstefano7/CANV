@@ -27,18 +27,14 @@
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: 
+  background:
     linear-gradient(
       135deg,
       rgba(8, 8, 10, 0.95) 0%,
       rgba(14, 14, 18, 0.88) 45%,
       rgba(8, 8, 10, 0.96) 100%
     ),
-    radial-gradient(
-      circle at 85% 25%,
-      rgba(229, 37, 33, 0.25) 0%,
-      transparent 60%
-    );
+    radial-gradient(circle at 85% 25%, rgba(229, 37, 33, 0.25) 0%, transparent 60%);
 }
 
 .hero-content {

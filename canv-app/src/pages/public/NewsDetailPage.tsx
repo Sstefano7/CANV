@@ -9,9 +9,11 @@ import { mockNews } from '../../data/mockData';
 
 export default function NewsDetailPage() {
   const { slug } = useParams();
-  const [article, setArticle] = useState<NewsArticle | null>(() => mockNews.find((n) => n.slug === slug) || null);
-  const [related, setRelated] = useState<NewsArticle[]>(() =>
-    mockNews.filter((n) => n.slug !== slug).slice(0, 3)
+  const [article, setArticle] = useState<NewsArticle | null>(
+    () => mockNews.find((n) => n.slug === slug) || null,
+  );
+  const [related] = useState<NewsArticle[]>(() =>
+    mockNews.filter((n) => n.slug !== slug).slice(0, 3),
   );
   const [loading, setLoading] = useState(false);
 

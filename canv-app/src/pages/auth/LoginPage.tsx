@@ -17,11 +17,6 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isRejected, setIsRejected] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-    if (error) setError(null);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.email || !form.password) {
@@ -70,10 +65,7 @@ export default function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-bg">
-        <img
-          src="/images/club/primera.jpg"
-          alt="Fondo CANV"
-        />
+        <img src="/images/club/primera.jpg" alt="Fondo CANV" />
         <div className="auth-bg-overlay" />
       </div>
 
@@ -131,9 +123,12 @@ export default function LoginPage() {
             <div className="form-group">
               <label htmlFor="login-password" className="form-label">
                 Contraseña
-                <Link to="/recuperar-password" className="form-label-link">
-                  ¿La olvidaste?
-                </Link>
+                <span
+                  className="form-label-link"
+                  title="La recuperación la gestiona la secretaría del club"
+                >
+                  ¿La olvidaste? Contactá a secretaría
+                </span>
               </label>
               <div className="input-icon-wrap">
                 <input

@@ -2,12 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { Instagram, Facebook, Youtube, MapPin, Phone, Mail } from '../../icons';
-import type { Discipline } from '../../types';
 import './Footer.css';
-
-type DeporteSection =
-  | { type: 'link'; label: string; href: string }
-  | { type: 'group'; name: string; children: { label: string; href: string }[] };
 
 const staticLinks = {
   club: [
@@ -45,16 +40,23 @@ const socialLinks = [
 import { mockDisciplines } from '../../data/mockData';
 
 function toSlug(s: string) {
-  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '-')
+    .replace(/-+/g, '-');
 }
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [sections, setSections] = useState<{ label: string; href: string }[]>(() =>
-    mockDisciplines.map((d) => ({
-      label: d.category,
-      href: `/plantel?c=${toSlug(d.category)}`,
-    })).concat([{ label: 'Fixture & Resultados', href: '/fixture' }])
+    mockDisciplines
+      .map((d) => ({
+        label: d.category,
+        href: `/plantel?c=${toSlug(d.category)}`,
+      }))
+      .concat([{ label: 'Fixture & Resultados', href: '/fixture' }]),
   );
 
   useEffect(() => {
@@ -66,7 +68,10 @@ export default function Footer() {
           .eq('is_active', true)
           .order('sort_order');
         if (!data || data.length === 0) return;
-        const futbolDiscs = data.filter((d) => d.name.toLowerCase().includes('fútbol') || d.name.toLowerCase().includes('futbol'));
+        const futbolDiscs = data.filter(
+          (d: { name: string }) =>
+            d.name.toLowerCase().includes('fútbol') || d.name.toLowerCase().includes('futbol'),
+        );
         const list = futbolDiscs.length > 0 ? futbolDiscs : data;
         const seenHrefs = new Set<string>();
         const items: { label: string; href: string }[] = [];

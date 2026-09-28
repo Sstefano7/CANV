@@ -46,17 +46,22 @@ export default function GrupoFamiliarAdminPage() {
   const fetchGrupos = useCallback(async () => {
     setLoading(true);
 
-    const [{ data: gruposData, error: gruposError }, { data: miembrosData, error: miembrosError }, { data: sociosData, error: sociosError }] =
-      await Promise.all([
-        supabase
-          .from('grupos_familiares')
-          .select('id, nombre, created_by, creador:profiles!grupos_familiares_created_by_fkey(full_name)')
-          .order('created_at', { ascending: true }),
-        supabase
-          .from('grupo_familiar_miembros')
-          .select('grupo_id, profile_id, es_titular, perfil:profiles(full_name)'),
-        supabase.from('socios').select('profile_id, numero_socio'),
-      ]);
+    const [
+      { data: gruposData, error: gruposError },
+      { data: miembrosData, error: miembrosError },
+      { data: sociosData, error: sociosError },
+    ] = await Promise.all([
+      supabase
+        .from('grupos_familiares')
+        .select(
+          'id, nombre, created_by, creador:profiles!grupos_familiares_created_by_fkey(full_name)',
+        )
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('grupo_familiar_miembros')
+        .select('grupo_id, profile_id, es_titular, perfil:profiles(full_name)'),
+      supabase.from('socios').select('profile_id, numero_socio'),
+    ]);
 
     logAdminError('cargar grupos familiares', gruposError);
     logAdminError('cargar miembros', miembrosError);
@@ -87,12 +92,14 @@ export default function GrupoFamiliarAdminPage() {
     }
 
     setGrupos(
-      (gruposData as unknown as {
-        id: string;
-        nombre: string;
-        created_by: string;
-        creador: { full_name: string } | null;
-      }[]).map((g) => ({
+      (
+        gruposData as unknown as {
+          id: string;
+          nombre: string;
+          created_by: string;
+          creador: { full_name: string } | null;
+        }[]
+      ).map((g) => ({
         id: g.id,
         nombre: g.nombre,
         creador_nombre: g.creador?.full_name ?? '—',
@@ -203,7 +210,12 @@ export default function GrupoFamiliarAdminPage() {
   };
 
   const handleEliminarGrupo = async (grupo: GrupoFamiliar) => {
-    if (!confirm(`¿Eliminar el grupo "${grupo.nombre}"? Los miembros quedarán como socios individuales.`)) return;
+    if (
+      !confirm(
+        `¿Eliminar el grupo "${grupo.nombre}"? Los miembros quedarán como socios individuales.`,
+      )
+    )
+      return;
     setProcessing(grupo.id);
 
     const { error: miembrosError } = await supabase
@@ -241,11 +253,20 @@ export default function GrupoFamiliarAdminPage() {
           borderLeft: '4px solid #9333ea',
         }}
       >
-        <div className="admin-card-body" style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'flex-start' }}>
+        <div
+          className="admin-card-body"
+          style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'flex-start' }}
+        >
           <AlertCircle size={24} style={{ color: '#9333ea', flexShrink: 0, marginTop: 2 }} />
           <div>
             <strong>¿Cómo funciona?</strong>
-            <p style={{ margin: '4px 0 0', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
+            <p
+              style={{
+                margin: '4px 0 0',
+                color: 'var(--color-text-muted)',
+                fontSize: 'var(--text-sm)',
+              }}
+            >
               Cada grupo tiene un <strong>titular</strong> (quien paga la cuota societaria) y sus{' '}
               <strong>integrantes</strong> quedan con la societaria cubierta. Las{' '}
               <strong>cuotas deportivas</strong> son individuales: cada jugador paga la suya aunque
@@ -347,7 +368,9 @@ export default function GrupoFamiliarAdminPage() {
         </div>
       ) : grupos.length === 0 ? (
         <div className="admin-empty">
-          <div className="admin-empty-icon"><Users size={40} /></div>
+          <div className="admin-empty-icon">
+            <Users size={40} />
+          </div>
           <p className="admin-empty-text">
             No hay grupos familiares todavía.
             <br />
@@ -414,7 +437,9 @@ export default function GrupoFamiliarAdminPage() {
                       Sin integrantes. Usá "Agregar" para sumar miembros.
                     </p>
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                    <div
+                      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
+                    >
                       {integrantes.map((integrante) => (
                         <div
                           key={integrante.profile_id}

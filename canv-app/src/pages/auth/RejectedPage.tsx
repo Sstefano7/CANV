@@ -6,10 +6,7 @@ export default function RejectedPage() {
   return (
     <div className="auth-page">
       <div className="auth-bg">
-        <img
-          src="/images/club/primera.jpg"
-          alt="Fondo CANV"
-        />
+        <img src="/images/club/primera.jpg" alt="Fondo CANV" />
         <div className="auth-bg-overlay" />
       </div>
 
@@ -23,7 +20,9 @@ export default function RejectedPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-4)' }}>
+          <div
+            style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-4)' }}
+          >
             <AlertCircle size={56} color="#dc2626" />
           </div>
 
@@ -32,8 +31,8 @@ export default function RejectedPage() {
           </h1>
 
           <p className="auth-subtitle" style={{ lineHeight: 1.7, marginBottom: 'var(--space-6)' }}>
-            Tu solicitud de asociación al <strong>Club Atlético Nueva Vizcaya</strong> no fue admitida
-            por la administración del club.
+            Tu solicitud de asociación al <strong>Club Atlético Nueva Vizcaya</strong> no fue
+            admitida por la administración del club.
           </p>
 
           <div
@@ -47,8 +46,11 @@ export default function RejectedPage() {
           >
             <p style={{ fontSize: 'var(--text-sm)', color: '#991b1b', margin: 0, lineHeight: 1.6 }}>
               Si considerás que esto es un error o necesitás más información sobre los motivos,
-              <strong> dirigite personalmente a las oficinas del Club Atlético Nueva Vizcaya</strong>.
-              Nuestro equipo administrativo te atenderá y podrá brindarte todos los detalles.
+              <strong>
+                {' '}
+                dirigite personalmente a las oficinas del Club Atlético Nueva Vizcaya
+              </strong>
+              . Nuestro equipo administrativo te atenderá y podrá brindarte todos los detalles.
             </p>
           </div>
 

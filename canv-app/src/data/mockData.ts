@@ -576,7 +576,8 @@ export const mockProducts: Product[] = [
   {
     id: 'pr1',
     name: 'Camiseta Titular 2026',
-    description: 'Camiseta oficial del Club. Rojo y negro a franjas verticales con vivos blancos. Talle S a XXL.',
+    description:
+      'Camiseta oficial del Club. Rojo y negro a franjas verticales con vivos blancos. Talle S a XXL.',
     price: 18500,
     image_url: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=500&q=80',
     category: 'camisetas',

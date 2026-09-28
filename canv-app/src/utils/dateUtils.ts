@@ -36,7 +36,11 @@ export function formatRelativeDate(dateStr: string): string {
   return formatDate(dateStr);
 }
 
-export function formatRibbonMatch(dateStr: string): { weekday: string; dayMonth: string; time: string } {
+export function formatRibbonMatch(dateStr: string): {
+  weekday: string;
+  dayMonth: string;
+  time: string;
+} {
   const date = new Date(dateStr);
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');

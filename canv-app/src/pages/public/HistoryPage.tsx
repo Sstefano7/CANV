@@ -1,5 +1,14 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Trophy, Star, Users, Calendar, Award, FileText, CheckCircle } from '../../icons';
+import {
+  ArrowRight,
+  Trophy,
+  Star,
+  Users,
+  Calendar,
+  Award,
+  FileText,
+  CheckCircle,
+} from '../../icons';
 import './HistoryPage.css';
 
 interface Milestone {
@@ -64,11 +73,7 @@ export default function HistoryPage() {
   return (
     <div>
       <div className="page-header-banner">
-        <img
-          src="/images/club/primera-2.jpg"
-          alt="Historia del Club"
-          className="page-header-bg"
-        />
+        <img src="/images/club/primera-2.jpg" alt="Historia del Club" className="page-header-bg" />
         <div className="page-header-overlay" />
         <div className="container page-header-content">
           <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
@@ -96,10 +101,10 @@ export default function HistoryPage() {
             </div>
             <div className="history-intro-text">
               <p>
-                El <strong>Club Atlético Nueva Vizcaya</strong> nació en 1958 del sueño de un grupo de
-                vecinos que querían un espacio de encuentro, deporte y comunidad para su pueblo. Lo
-                que comenzó como una pequeña cancha de fútbol se convirtió en el corazón deportivo y
-                social de Nueva Vizcaya, Entre Ríos.
+                El <strong>Club Atlético Nueva Vizcaya</strong> nació en 1958 del sueño de un grupo
+                de vecinos que querían un espacio de encuentro, deporte y comunidad para su pueblo.
+                Lo que comenzó como una pequeña cancha de fútbol se convirtió en el corazón
+                deportivo y social de Nueva Vizcaya, Entre Ríos.
               </p>
               <p>
                 A lo largo de más de seis décadas, el club creció junto a su comunidad, sumando

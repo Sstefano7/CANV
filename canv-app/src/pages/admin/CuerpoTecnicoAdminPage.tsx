@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { logAdminError } from '../../lib/adminUtils';
+import { logAdminError, getErrorMessage } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import { useToast } from '../../components/admin/AdminToast';
@@ -54,7 +54,9 @@ export default function CuerpoTecnicoAdminPage() {
   const [saving, setSaving] = useState(false);
   const [filtroDisciplina, setFiltroDisciplina] = useState('');
   const [search, setSearch] = useState('');
-  const [confirmArchive, setConfirmArchive] = useState<{ id: string; current: boolean } | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState<{ id: string; current: boolean } | null>(
+    null,
+  );
   const { toast } = useToast();
 
   const fetchData = useCallback(async () => {
@@ -64,7 +66,11 @@ export default function CuerpoTecnicoAdminPage() {
         .from('cuerpo_tecnico')
         .select('*, disciplinas(id, name, category)')
         .order('created_at', { ascending: false }),
-      supabase.from('disciplinas').select('id, name, category').eq('is_active', true).order('sort_order'),
+      supabase
+        .from('disciplinas')
+        .select('id, name, category')
+        .eq('is_active', true)
+        .order('sort_order'),
     ]);
 
     logAdminError('cargar cuerpo técnico', sErr);
@@ -129,13 +135,16 @@ export default function CuerpoTecnicoAdminPage() {
         return;
       }
 
-      toast(editing ? 'Integrante actualizado con éxito' : 'Integrante agregado con éxito', 'success');
+      toast(
+        editing ? 'Integrante actualizado con éxito' : 'Integrante agregado con éxito',
+        'success',
+      );
       setShowForm(false);
       setEditing(null);
       await fetchData();
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error al guardar cuerpo técnico:', err);
-      toast('Error inesperado al guardar: ' + (err?.message || err), 'error');
+      toast('Error inesperado al guardar: ' + getErrorMessage(err), 'error');
     } finally {
       setSaving(false);
     }
@@ -152,7 +161,10 @@ export default function CuerpoTecnicoAdminPage() {
       if (error) {
         toast('Error al cambiar estado.', 'error');
       } else {
-        toast(current ? 'Integrante reactivado.' : 'Integrante archivado del plantel público.', 'success');
+        toast(
+          current ? 'Integrante reactivado.' : 'Integrante archivado del plantel público.',
+          'success',
+        );
         await fetchData();
       }
     } finally {
@@ -179,7 +191,8 @@ export default function CuerpoTecnicoAdminPage() {
         <div>
           <h1 className="admin-page-title">Cuerpo Técnico y DT</h1>
           <p className="admin-page-subtitle">
-            Administrá los Directores Técnicos, preparadores físicos y cuerpo médico de cada categoría
+            Administrá los Directores Técnicos, preparadores físicos y cuerpo médico de cada
+            categoría
           </p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
@@ -188,7 +201,15 @@ export default function CuerpoTecnicoAdminPage() {
       </div>
 
       {/* Filtros */}
-      <div className="admin-filters-bar" style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', marginBottom: 'var(--space-4)' }}>
+      <div
+        className="admin-filters-bar"
+        style={{
+          display: 'flex',
+          gap: 'var(--space-3)',
+          flexWrap: 'wrap',
+          marginBottom: 'var(--space-4)',
+        }}
+      >
         <input
           className="admin-input"
           placeholder="Buscar por nombre o rol..."
@@ -236,8 +257,16 @@ export default function CuerpoTecnicoAdminPage() {
               boxShadow: 'var(--shadow-xl)',
             }}
           >
-            <h2 style={{ fontWeight: 800, marginBottom: 'var(--space-5)', fontSize: 'var(--text-xl)' }}>
-              {editing ? 'Editar integrante del cuerpo técnico' : 'Nuevo integrante del cuerpo técnico'}
+            <h2
+              style={{
+                fontWeight: 800,
+                marginBottom: 'var(--space-5)',
+                fontSize: 'var(--text-xl)',
+              }}
+            >
+              {editing
+                ? 'Editar integrante del cuerpo técnico'
+                : 'Nuevo integrante del cuerpo técnico'}
             </h2>
 
             <div className="admin-form-row">
@@ -288,7 +317,9 @@ export default function CuerpoTecnicoAdminPage() {
                 >
                   <option value="">Seleccioná rol...</option>
                   {PREDEFINED_ROLES.map((r) => (
-                    <option key={r} value={r}>{r}</option>
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
                   ))}
                   <option value="__otro__">Otro (escribir personalizado)...</option>
                 </select>
@@ -305,8 +336,20 @@ export default function CuerpoTecnicoAdminPage() {
                 )}
 
                 {/* Accesos rápidos con un click */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'var(--space-2)' }}>
-                  {['Director Técnico (DT)', 'Directora Técnica (DT)', 'Ayudante de Campo (AC)', 'Preparador Físico (PF)'].map((quickRole) => (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '6px',
+                    marginTop: 'var(--space-2)',
+                  }}
+                >
+                  {[
+                    'Director Técnico (DT)',
+                    'Directora Técnica (DT)',
+                    'Ayudante de Campo (AC)',
+                    'Preparador Físico (PF)',
+                  ].map((quickRole) => (
                     <button
                       key={quickRole}
                       type="button"
@@ -315,7 +358,10 @@ export default function CuerpoTecnicoAdminPage() {
                         fontSize: '12px',
                         padding: '3px 8px',
                         borderRadius: 'var(--radius-full)',
-                        border: form.role === quickRole ? '1px solid var(--color-primary)' : '1px solid #cbd5e1',
+                        border:
+                          form.role === quickRole
+                            ? '1px solid var(--color-primary)'
+                            : '1px solid #cbd5e1',
                         background: form.role === quickRole ? 'var(--color-primary)' : '#f8fafc',
                         color: form.role === quickRole ? '#fff' : '#334155',
                         cursor: 'pointer',
@@ -353,11 +399,21 @@ export default function CuerpoTecnicoAdminPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-6)' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: 'var(--space-3)',
+                justifyContent: 'flex-end',
+                marginTop: 'var(--space-6)',
+              }}
+            >
               <button
                 type="button"
                 className="btn btn-outline"
-                onClick={() => { setShowForm(false); setEditing(null); }}
+                onClick={() => {
+                  setShowForm(false);
+                  setEditing(null);
+                }}
                 disabled={saving}
               >
                 Cancelar
@@ -368,7 +424,7 @@ export default function CuerpoTecnicoAdminPage() {
                 onClick={handleSave}
                 disabled={saving}
               >
-                {saving ? 'Guardando...' : (editing ? 'Actualizar' : 'Guardar integrante')}
+                {saving ? 'Guardando...' : editing ? 'Actualizar' : 'Guardar integrante'}
               </button>
             </div>
           </div>
@@ -398,8 +454,13 @@ export default function CuerpoTecnicoAdminPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div className="admin-card" style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
-          <Users size={48} style={{ color: 'var(--color-text-muted)', margin: '0 auto var(--space-3)' }} />
-          <h3 style={{ fontWeight: 700, marginBottom: 'var(--space-2)' }}>No hay integrantes registrados</h3>
+          <Users
+            size={48}
+            style={{ color: 'var(--color-text-muted)', margin: '0 auto var(--space-3)' }}
+          />
+          <h3 style={{ fontWeight: 700, marginBottom: 'var(--space-2)' }}>
+            No hay integrantes registrados
+          </h3>
           <p style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-4)' }}>
             Comenzá agregando al Director Técnico (DT) y al cuerpo técnico de cada división.
           </p>
@@ -458,7 +519,16 @@ export default function CuerpoTecnicoAdminPage() {
                   <td>
                     <div style={{ fontWeight: 700 }}>{item.full_name}</div>
                     {item.bio && (
-                      <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', maxWidth: 280, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--color-text-muted)',
+                          maxWidth: 280,
+                          textOverflow: 'ellipsis',
+                          overflow: 'hidden',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {item.bio}
                       </div>
                     )}
@@ -473,8 +543,14 @@ export default function CuerpoTecnicoAdminPage() {
                         borderRadius: 'var(--radius-full)',
                         fontSize: '12px',
                         fontWeight: 700,
-                        background: item.role.includes('Técnico') || item.role.includes('DT') ? 'rgba(178, 26, 34, 0.1)' : '#f1f5f9',
-                        color: item.role.includes('Técnico') || item.role.includes('DT') ? 'var(--color-primary)' : '#475569',
+                        background:
+                          item.role.includes('Técnico') || item.role.includes('DT')
+                            ? 'rgba(178, 26, 34, 0.1)'
+                            : '#f1f5f9',
+                        color:
+                          item.role.includes('Técnico') || item.role.includes('DT')
+                            ? 'var(--color-primary)'
+                            : '#475569',
                       }}
                     >
                       {item.role}
@@ -503,10 +579,17 @@ export default function CuerpoTecnicoAdminPage() {
                       </button>
                       <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => setConfirmArchive({ id: item.id, current: item.is_archived })}
-                        title={item.is_archived ? 'Reactivar en plantel público' : 'Archivar del plantel'}
+                        onClick={() =>
+                          setConfirmArchive({ id: item.id, current: item.is_archived })
+                        }
+                        title={
+                          item.is_archived ? 'Reactivar en plantel público' : 'Archivar del plantel'
+                        }
                       >
-                        <Trash2 size={16} style={{ color: item.is_archived ? 'var(--color-success)' : 'inherit' }} />
+                        <Trash2
+                          size={16}
+                          style={{ color: item.is_archived ? 'var(--color-success)' : 'inherit' }}
+                        />
                       </button>
                     </div>
                   </td>

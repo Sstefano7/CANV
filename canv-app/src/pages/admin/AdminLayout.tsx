@@ -37,7 +37,11 @@ const iconSize = 20;
 const sidebarItems: SidebarItem[] = [
   { label: 'Inicio', href: '/admin', icon: <Home size={iconSize} /> },
   { label: 'Usuarios', href: '/admin/usuarios', icon: <Users size={iconSize} /> },
-  { label: 'Grupos Familiares', href: '/admin/grupos-familiares', icon: <Users2 size={iconSize} /> },
+  {
+    label: 'Grupos Familiares',
+    href: '/admin/grupos-familiares',
+    icon: <Users2 size={iconSize} />,
+  },
   { label: 'Cuotas', href: '/admin/cuotas', icon: <DollarSign size={iconSize} /> },
   { label: 'Config. Cuotas', href: '/admin/cuotas-config', icon: <Settings size={iconSize} /> },
   { label: 'Noticias', href: '/admin/noticias', icon: <Newspaper size={iconSize} /> },
@@ -108,11 +112,7 @@ export default function AdminLayout() {
             </div>
           </div>
           <div className="admin-sidebar-footer-buttons">
-            <Link
-              to="/"
-              className="btn btn-sm btn-sidebar-footer"
-              title="Ir al sitio público"
-            >
+            <Link to="/" className="btn btn-sm btn-sidebar-footer" title="Ir al sitio público">
               <ExternalLink size={14} /> Sitio
             </Link>
             <button
@@ -145,16 +145,21 @@ export default function AdminLayout() {
               aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
             >
-              {theme === 'dark' ? <Sun size={16} className="theme-sun-icon" /> : <Moon size={16} className="theme-moon-icon" />}
+              {theme === 'dark' ? (
+                <Sun size={16} className="theme-sun-icon" />
+              ) : (
+                <Moon size={16} className="theme-moon-icon" />
+              )}
             </button>
-            <Link to="/" className="btn btn-ghost btn-sm" style={{ gap: 'var(--space-1)' }} title="Ver sitio público">
+            <Link
+              to="/"
+              className="btn btn-ghost btn-sm"
+              style={{ gap: 'var(--space-1)' }}
+              title="Ver sitio público"
+            >
               <ExternalLink size={14} /> Ver sitio
             </Link>
-            <button
-              onClick={handleSignOut}
-              className="admin-topbar-logout"
-              title="Cerrar sesión"
-            >
+            <button onClick={handleSignOut} className="admin-topbar-logout" title="Cerrar sesión">
               <LogOut size={14} />
               <span>Salir</span>
             </button>

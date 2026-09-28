@@ -68,8 +68,14 @@ export default function RosterPage() {
       try {
         const [{ data: discs }, { data: jugs }, { data: staffData }] = await Promise.all([
           supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
-          supabase.from('jugadores').select('*, disciplinas(name, category, positions)').eq('is_archived', false),
-          supabase.from('cuerpo_tecnico').select('*, disciplinas(name, category)').eq('is_archived', false),
+          supabase
+            .from('jugadores')
+            .select('*, disciplinas(name, category, positions)')
+            .eq('is_archived', false),
+          supabase
+            .from('cuerpo_tecnico')
+            .select('*, disciplinas(name, category)')
+            .eq('is_archived', false),
         ]);
         if (cancelled) return;
         if (discs && discs.length > 0) setDisciplines(discs as Discipline[]);
@@ -82,7 +88,9 @@ export default function RosterPage() {
       }
     };
     fetchAll();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const categories = useMemo(
@@ -103,10 +111,16 @@ export default function RosterPage() {
   const selectedDiscId = selectedDisc?.id;
 
   const filtered = players.filter((p) => {
-    if (selectedDiscId && (p.disciplina_id === selectedDiscId || (p as unknown as { discipline_id?: string }).discipline_id === selectedDiscId)) {
+    if (
+      selectedDiscId &&
+      (p.disciplina_id === selectedDiscId ||
+        (p as unknown as { discipline_id?: string }).discipline_id === selectedDiscId)
+    ) {
       return true;
     }
-    const cat = p.disciplinas?.category || (p as unknown as { discipline?: { category: string } }).discipline?.category;
+    const cat =
+      p.disciplinas?.category ||
+      (p as unknown as { discipline?: { category: string } }).discipline?.category;
     if (cat && (cat === activeCategory || normalizeSlug(cat) === normalizeSlug(activeCategory))) {
       return true;
     }
@@ -114,10 +128,16 @@ export default function RosterPage() {
   });
 
   const staffFiltered = staff.filter((s) => {
-    if (selectedDiscId && (s.disciplina_id === selectedDiscId || (s as unknown as { discipline_id?: string }).discipline_id === selectedDiscId)) {
+    if (
+      selectedDiscId &&
+      (s.disciplina_id === selectedDiscId ||
+        (s as unknown as { discipline_id?: string }).discipline_id === selectedDiscId)
+    ) {
       return true;
     }
-    const cat = s.disciplinas?.category || (s as unknown as { discipline?: { category: string } }).discipline?.category;
+    const cat =
+      s.disciplinas?.category ||
+      (s as unknown as { discipline?: { category: string } }).discipline?.category;
     if (cat && (cat === activeCategory || normalizeSlug(cat) === normalizeSlug(activeCategory))) {
       return true;
     }
@@ -240,7 +260,8 @@ export default function RosterPage() {
             <div
               style={{
                 padding: 'var(--space-4) var(--space-6)',
-                background: 'linear-gradient(90deg, rgba(18,18,22,0.98) 0%, rgba(227,6,19,0.15) 100%)',
+                background:
+                  'linear-gradient(90deg, rgba(18,18,22,0.98) 0%, rgba(227,6,19,0.15) 100%)',
                 borderTop: '1px solid rgba(255,255,255,0.08)',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -250,7 +271,14 @@ export default function RosterPage() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '4px', height: '32px', background: 'var(--color-primary)', borderRadius: '2px' }} />
+                <div
+                  style={{
+                    width: '4px',
+                    height: '32px',
+                    background: 'var(--color-primary)',
+                    borderRadius: '2px',
+                  }}
+                />
                 <div>
                   <div
                     style={{
@@ -319,7 +347,10 @@ export default function RosterPage() {
 
           {filtered.length === 0 && staffFiltered.length === 0 && (
             <div className="empty-state">
-              <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <div
+                className="empty-state-icon"
+                style={{ display: 'flex', justifyContent: 'center' }}
+              >
                 <Users size={36} />
               </div>
               <p className="empty-state-title">No hay miembros registrados</p>
@@ -329,8 +360,12 @@ export default function RosterPage() {
 
           {staffFiltered.length > 0 && (
             <div className="roster-position-section" style={{ marginTop: 'var(--space-12)' }}>
-              <div className="section-label" style={{ marginBottom: 'var(--space-2)' }}>Staff</div>
-              <h3 className="roster-position-title" style={{ fontSize: '1.75rem' }}>Cuerpo Técnico</h3>
+              <div className="section-label" style={{ marginBottom: 'var(--space-2)' }}>
+                Staff
+              </div>
+              <h3 className="roster-position-title" style={{ fontSize: '1.75rem' }}>
+                Cuerpo Técnico
+              </h3>
               <div className="roster-grid">
                 {staffFiltered.map((s) => (
                   <StaffCard key={s.id} staff={s} />
@@ -359,7 +394,10 @@ function PlayerCard({ player }: { player: PlayerRow }) {
             <div className="player-card-overlay-content">
               <p className="player-overlay-position">{player.position}</p>
               <p className="player-overlay-discipline">
-                {player.disciplinas?.name}{player.disciplinas?.category && player.disciplinas.category !== 'General' ? ` — ${player.disciplinas.category}` : ''}
+                {player.disciplinas?.name}
+                {player.disciplinas?.category && player.disciplinas.category !== 'General'
+                  ? ` — ${player.disciplinas.category}`
+                  : ''}
               </p>
             </div>
           </div>
@@ -387,14 +425,21 @@ function StaffCard({ staff }: { staff: StaffRow }) {
             <div className="player-card-overlay-content">
               <p className="player-overlay-position">{staff.role}</p>
               <p className="player-overlay-discipline">
-                {staff.disciplinas?.name}{staff.disciplinas?.category && staff.disciplinas.category !== 'General' ? ` — ${staff.disciplinas.category}` : ''}
+                {staff.disciplinas?.name}
+                {staff.disciplinas?.category && staff.disciplinas.category !== 'General'
+                  ? ` — ${staff.disciplinas.category}`
+                  : ''}
               </p>
             </div>
           </div>
         </div>
         <div className="player-card-info">
-          <h4 className="player-card-name" style={{ color: 'var(--color-primary)' }}>{staff.full_name}</h4>
-          <p className="player-card-position" style={{ fontWeight: 600 }}>{staff.role}</p>
+          <h4 className="player-card-name" style={{ color: 'var(--color-primary)' }}>
+            {staff.full_name}
+          </h4>
+          <p className="player-card-position" style={{ fontWeight: 600 }}>
+            {staff.role}
+          </p>
         </div>
       </div>
     </div>

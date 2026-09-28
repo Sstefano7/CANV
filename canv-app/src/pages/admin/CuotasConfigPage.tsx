@@ -49,7 +49,7 @@ export default function CuotasConfigPage() {
     }
     if (discData) {
       setDisciplinas(discData);
-      discData.forEach((d) => {
+      discData.forEach((d: { id: string; monto_mensual: number }) => {
         vals[`disc_${d.id}`] = d.monto_mensual;
       });
     }
@@ -57,7 +57,6 @@ export default function CuotasConfigPage() {
     setLoading(false);
   }, []);
 
-   
   useEffect(() => {
     fetchConfig();
   }, [fetchConfig]);
@@ -215,12 +214,22 @@ export default function CuotasConfigPage() {
         })}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 'var(--space-4)',
+        }}
+      >
         <h2 style={{ fontSize: 'var(--text-lg)', margin: 0 }}>
           Cuotas Deportivas (Por Disciplina)
         </h2>
         <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
-          Gestioná las disciplinas en <a href="/admin/disciplinas" style={{ color: 'var(--color-primary)' }}>Disciplinas</a>
+          Gestioná las disciplinas en{' '}
+          <a href="/admin/disciplinas" style={{ color: 'var(--color-primary)' }}>
+            Disciplinas
+          </a>
         </span>
       </div>
 
@@ -339,9 +348,7 @@ export default function CuotasConfigPage() {
               {configs.map((c) => (
                 <tr key={c.id}>
                   <td>
-                    <span style={{ fontWeight: 700 }}>
-                      {TIPO_INFO[c.tipo]?.label ?? c.tipo}
-                    </span>
+                    <span style={{ fontWeight: 700 }}>{TIPO_INFO[c.tipo]?.label ?? c.tipo}</span>
                   </td>
                   <td style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
                     {c.descripcion}
@@ -367,8 +374,9 @@ export default function CuotasConfigPage() {
             }}
           >
             <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#334155' }}>
-              <strong>Nota:</strong> Si un socio Activo participa en el plantel de Primera División o Reserva, su
-              cuota será la suma de la cuota Activa base + la cuota deportiva correspondiente.
+              <strong>Nota:</strong> Si un socio Activo participa en el plantel de Primera División
+              o Reserva, su cuota será la suma de la cuota Activa base + la cuota deportiva
+              correspondiente.
             </p>
           </div>
         </div>

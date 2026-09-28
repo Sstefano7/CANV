@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { logAdminError } from '../../lib/adminUtils';
+import { logAdminError, getErrorMessage } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -121,7 +121,6 @@ export default function JugadoresAdminPage() {
     setLoading(false);
   }, []);
 
-   
   useEffect(() => {
     fetchData();
   }, [fetchData]);
@@ -147,7 +146,11 @@ export default function JugadoresAdminPage() {
     });
     setEditing(j.id);
     setShowForm(true);
-    supabase.from('disciplinas').select('positions').eq('id', j.disciplina_id).single()
+    supabase
+      .from('disciplinas')
+      .select('positions')
+      .eq('id', j.disciplina_id)
+      .single()
       .then(({ data, error }) => {
         logAdminError('cargar posiciones', error);
         setDisciplinePositions(data?.positions ? (data.positions as string[]) : []);
@@ -156,7 +159,10 @@ export default function JugadoresAdminPage() {
 
   const handleDisciplinaChange = async (disciplinaId: string) => {
     setForm((f) => ({ ...f, disciplina_id: disciplinaId, position: '' }));
-    if (!disciplinaId) { setDisciplinePositions([]); return; }
+    if (!disciplinaId) {
+      setDisciplinePositions([]);
+      return;
+    }
     const { data, error } = await supabase
       .from('disciplinas')
       .select('positions')
@@ -213,9 +219,9 @@ export default function JugadoresAdminPage() {
       setShowForm(false);
       setEditing(null);
       await fetchData();
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error al guardar jugador:', err);
-      toast('Error inesperado al guardar jugador: ' + (err?.message || err), 'error');
+      toast('Error inesperado al guardar jugador: ' + getErrorMessage(err), 'error');
     } finally {
       setSaving(false);
     }
@@ -252,7 +258,9 @@ export default function JugadoresAdminPage() {
         title="Archivar jugador"
         message="¿Estás seguro? El jugador se ocultará del roster público. Podés volver a activarlo después."
         confirmLabel="Archivar"
-        onConfirm={() => { if (confirmArchive) handleArchive(confirmArchive); }}
+        onConfirm={() => {
+          if (confirmArchive) handleArchive(confirmArchive);
+        }}
         onCancel={() => setConfirmArchive(null)}
       />
 
@@ -324,11 +332,11 @@ export default function JugadoresAdminPage() {
             <div className="admin-form-row">
               <div style={{ gridColumn: '1 / -1' }}>
                 <label className="form-label">Disciplina *</label>
-                  <select
-                    className="admin-select"
-                    value={form.disciplina_id}
-                    onChange={(e) => handleDisciplinaChange(e.target.value)}
-                  >
+                <select
+                  className="admin-select"
+                  value={form.disciplina_id}
+                  onChange={(e) => handleDisciplinaChange(e.target.value)}
+                >
                   <option value="">Seleccioná...</option>
                   {disciplinas.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -343,8 +351,15 @@ export default function JugadoresAdminPage() {
                 <label className="form-label">Posición</label>
                 {(() => {
                   const selDisc = disciplinas.find((d) => d.id === form.disciplina_id);
-                  const isFem = selDisc?.name?.toLowerCase().includes('femenino') || selDisc?.category?.toLowerCase().includes('femenino');
-                  const posList = disciplinePositions.length > 0 ? disciplinePositions : (isFem ? POSITIONS_FEMENINO : POSITIONS_MASCULINO);
+                  const isFem =
+                    selDisc?.name?.toLowerCase().includes('femenino') ||
+                    selDisc?.category?.toLowerCase().includes('femenino');
+                  const posList =
+                    disciplinePositions.length > 0
+                      ? disciplinePositions
+                      : isFem
+                        ? POSITIONS_FEMENINO
+                        : POSITIONS_MASCULINO;
                   const isCustom = form.position && !posList.includes(form.position);
 
                   return (
@@ -363,7 +378,9 @@ export default function JugadoresAdminPage() {
                       >
                         <option value="">Seleccioná posición...</option>
                         {posList.map((p) => (
-                          <option key={p} value={p}>{p}</option>
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
                         ))}
                         <option value="__otra__">Otra (escribir manual)...</option>
                       </select>
@@ -380,9 +397,16 @@ export default function JugadoresAdminPage() {
                       )}
 
                       {/* Accesos rápidos con un click */}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'var(--space-2)' }}>
-                        {(isFem 
-                          ? ['Arquera', 'Defensora', 'Mediocampista', 'Delantera'] 
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '6px',
+                          marginTop: 'var(--space-2)',
+                        }}
+                      >
+                        {(isFem
+                          ? ['Arquera', 'Defensora', 'Mediocampista', 'Delantera']
                           : ['Arquero', 'Defensor', 'Mediocampista', 'Delantero']
                         ).map((quickPos) => (
                           <button
@@ -393,8 +417,12 @@ export default function JugadoresAdminPage() {
                               fontSize: '12px',
                               padding: '2px 8px',
                               borderRadius: 'var(--radius-full)',
-                              border: form.position === quickPos ? '1px solid var(--color-primary)' : '1px solid #cbd5e1',
-                              background: form.position === quickPos ? 'var(--color-primary)' : '#f8fafc',
+                              border:
+                                form.position === quickPos
+                                  ? '1px solid var(--color-primary)'
+                                  : '1px solid #cbd5e1',
+                              background:
+                                form.position === quickPos ? 'var(--color-primary)' : '#f8fafc',
                               color: form.position === quickPos ? '#fff' : '#334155',
                               cursor: 'pointer',
                               fontWeight: 600,
@@ -545,7 +573,15 @@ export default function JugadoresAdminPage() {
                         <div>
                           <div style={{ fontWeight: 700 }}>{j.full_name}</div>
                           {j.is_captain && (
-                            <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: 700 }}>Capitán (C)</span>
+                            <span
+                              style={{
+                                fontSize: '11px',
+                                color: 'var(--color-primary)',
+                                fontWeight: 700,
+                              }}
+                            >
+                              Capitán (C)
+                            </span>
                           )}
                         </div>
                       </div>

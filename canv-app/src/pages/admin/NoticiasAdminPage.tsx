@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
-import { Newspaper, Edit, Trash2, Plus } from '../../icons';
+import { Newspaper, Trash2 } from '../../icons';
 import './Admin.css';
 
 interface Noticia {
@@ -22,13 +22,7 @@ interface Noticia {
   created_at: string;
 }
 
-const CATEGORIAS = [
-  'Institucional',
-  'Primera División',
-  'Reserva Sub-25',
-  'Femenino',
-  'Social',
-];
+const CATEGORIAS = ['Institucional', 'Primera División', 'Reserva Sub-25', 'Femenino', 'Social'];
 
 const EMPTY: Partial<Noticia> = {
   title: '',
@@ -63,7 +57,6 @@ export default function NoticiasAdminPage() {
     setLoading(false);
   }, []);
 
-   
   useEffect(() => {
     fetchNoticias();
   }, [fetchNoticias]);
@@ -315,7 +308,9 @@ export default function NoticiasAdminPage() {
         title="Eliminar noticia"
         message="¿Estás seguro? Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (confirmDelete) handleDelete(confirmDelete); }}
+        onConfirm={() => {
+          if (confirmDelete) handleDelete(confirmDelete);
+        }}
         onCancel={() => setConfirmDelete(null)}
       />
 
@@ -326,7 +321,9 @@ export default function NoticiasAdminPage() {
           </div>
         ) : noticias.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon"><Newspaper size={40} /></div>
+            <div className="admin-empty-icon">
+              <Newspaper size={40} />
+            </div>
             <p className="admin-empty-text">No hay noticias todavía</p>
           </div>
         ) : (

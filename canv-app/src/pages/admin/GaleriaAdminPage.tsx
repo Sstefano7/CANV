@@ -34,7 +34,6 @@ export default function GaleriaAdminPage() {
     setLoading(false);
   }, []);
 
-   
   useEffect(() => {
     fetchFotos();
   }, [fetchFotos]);
@@ -50,7 +49,8 @@ export default function GaleriaAdminPage() {
       .upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
     if (!error && data) {
-      const publicUrl = (data as any).publicUrl || supabase.storage.from('galeria').getPublicUrl(path).data?.publicUrl;
+      const publicUrl =
+        data.publicUrl || supabase.storage.from('galeria').getPublicUrl(path).data?.publicUrl;
       if (publicUrl) {
         setForm((f) => ({ ...f, image_url: publicUrl }));
         toast('Foto cargada con éxito', 'success');
@@ -109,7 +109,9 @@ export default function GaleriaAdminPage() {
         title="Eliminar foto"
         message="¿Estás seguro? Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (confirmDelete) handleDelete(confirmDelete); }}
+        onConfirm={() => {
+          if (confirmDelete) handleDelete(confirmDelete);
+        }}
         onCancel={() => setConfirmDelete(null)}
       />
 
@@ -204,7 +206,9 @@ export default function GaleriaAdminPage() {
           </div>
         ) : fotos.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon"><Image size={40} /></div>
+            <div className="admin-empty-icon">
+              <Image size={40} />
+            </div>
             <p className="admin-empty-text">No hay fotos en la galería</p>
           </div>
         ) : (

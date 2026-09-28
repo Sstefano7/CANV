@@ -49,11 +49,7 @@ export default function SponsorsPage() {
   return (
     <div>
       <div className="page-header-banner">
-        <img
-          src="/images/club/reserva-3.jpg"
-          alt="Sponsors"
-          className="page-header-bg"
-        />
+        <img src="/images/club/reserva-3.jpg" alt="Sponsors" className="page-header-bg" />
         <div className="page-header-overlay" />
         <div className="container page-header-content">
           <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>
@@ -83,7 +79,10 @@ export default function SponsorsPage() {
             </div>
           ) : sponsors.length === 0 ? (
             <div className="admin-empty">
-              <div className="admin-empty-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <div
+                className="admin-empty-icon"
+                style={{ display: 'flex', justifyContent: 'center' }}
+              >
                 <Users size={36} />
               </div>
               <p className="admin-empty-text">Pronto estaremos anunciando nuestros sponsors.</p>
@@ -138,7 +137,13 @@ export default function SponsorsPage() {
                               }}
                             />
                           ) : (
-                            <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+                            <span
+                              style={{
+                                fontWeight: 700,
+                                fontSize: 'var(--text-sm)',
+                                color: 'var(--color-text)',
+                              }}
+                            >
                               {sponsor.name}
                             </span>
                           )}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
-import { CheckCircle, AlertCircle, Shield, ArrowLeft, User, Calendar } from '../../icons';
+import { CheckCircle, AlertCircle, Shield, ArrowLeft } from '../../icons';
 import './VerificarCarnetPage.css';
 
 interface SocioVerificado {
@@ -57,12 +57,14 @@ export default function VerificarCarnetPage() {
             estado: socioData.estado,
             tipo_socio: socioData.tipo_socio || 'activo',
             fecha_alta: socioData.fecha_alta,
-            perfil: perfilData ? {
-              full_name: perfilData.full_name,
-              dni: perfilData.dni,
-              role: perfilData.role,
-              avatar_url: perfilData.avatar_url,
-            } : undefined,
+            perfil: perfilData
+              ? {
+                  full_name: perfilData.full_name,
+                  dni: perfilData.dni,
+                  role: perfilData.role,
+                  avatar_url: perfilData.avatar_url,
+                }
+              : undefined,
           });
         }
       } catch (err) {
@@ -86,7 +88,9 @@ export default function VerificarCarnetPage() {
             <img src="/escudo.png" alt="Escudo C.A.N.V." className="verificar-escudo" />
             <div className="verificar-club-info">
               <h2 className="verificar-club-title">Club Atlético Nueva Vizcaya</h2>
-              <span className="verificar-club-subtitle">Verificación Oficial de Carnet Digital</span>
+              <span className="verificar-club-subtitle">
+                Verificación Oficial de Carnet Digital
+              </span>
             </div>
           </div>
 
@@ -149,7 +153,11 @@ export default function VerificarCarnetPage() {
                 <Shield size={18} />
                 <span>
                   Verificado en línea: {fechaConsulta.toLocaleDateString('es-AR')} a las{' '}
-                  {fechaConsulta.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} hs
+                  {fechaConsulta.toLocaleTimeString('es-AR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}{' '}
+                  hs
                 </span>
               </div>
             </div>

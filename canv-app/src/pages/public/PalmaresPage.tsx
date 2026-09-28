@@ -33,11 +33,13 @@ export default function PalmaresPage() {
     fetchLogros();
   }, []);
 
-  const disciplinas = ['Todos', ...Array.from(new Set(logros.map((l) => l.disciplina?.name).filter(Boolean)))];
+  const disciplinas = [
+    'Todos',
+    ...Array.from(new Set(logros.map((l) => l.disciplina?.name).filter(Boolean))),
+  ];
 
-  const filtered = active === 'Todos'
-    ? logros
-    : logros.filter((l) => l.disciplina?.name === active);
+  const filtered =
+    active === 'Todos' ? logros : logros.filter((l) => l.disciplina?.name === active);
 
   return (
     <div>
@@ -79,7 +81,10 @@ export default function PalmaresPage() {
             >
               {filtered.map((trophy) => (
                 <div key={trophy.id} className="trophy-card" style={{ textDecoration: 'none' }}>
-                  <div className="trophy-icon" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <div
+                    className="trophy-icon"
+                    style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                  >
                     <Trophy size={32} />
                   </div>
                   <div
@@ -122,7 +127,10 @@ export default function PalmaresPage() {
 
           {filtered.length === 0 && (
             <div className="empty-state">
-              <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <div
+                className="empty-state-icon"
+                style={{ display: 'flex', justifyContent: 'center' }}
+              >
                 <Trophy size={36} />
               </div>
               <p className="empty-state-title">No hay títulos registrados para esta disciplina</p>

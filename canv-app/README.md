@@ -1,73 +1,58 @@
-# React + TypeScript + Vite
+# CANV — Club Atlético Nueva Vizcaya (Neon-only)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Sitio institucional + gestión del club: socios, cuotas, plantel, fixture, tienda, noticias, galería, sponsors. SPA con React 19 + Vite 8 + TypeScript + React Router 7 + React Query 5. **Base de datos única: Neon Postgres** (`@neondatabase/serverless`). No se usa Supabase.
 
-Currently, two official plugins are available:
+## Requisitos
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 22+, npm
+- Proyecto en [Neon](https://neon.tech) con el esquema aplicado (ver `NEON_SETUP.md`)
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cd canv-app
+cp .env.example .env.local   # completar VITE_DATABASE_URL
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Aplicar el esquema en Neon SQL Editor: `scripts/neon-schema.sql` (tablas + seeds + secuencia `CANV-xxxx` + vistas `partidos`/`palmares` + RPCs de cuotas).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Crear el superadmin (todo por env, nada hardcodeado):
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+DATABASE_URL=... ADMIN_EMAIL=admin@canv.com ADMIN_PASSWORD=... node scripts/setup_admin_neon.mjs
 ```
+
+## Scripts
+
+| Script            | Qué hace                                      |
+| ----------------- | --------------------------------------------- |
+| `npm run dev`     | Vite dev                                      |
+| `npm run build`   | `tsc -b && vite build`                        |
+| `npm run typecheck` | `tsc -b --noEmit`                           |
+| `npm run lint`    | ESLint                                        |
+| `npm run format` / `format:fix` | Prettier check / write         |
+| `npm run test`    | Vitest (run)                                  |
+
+CI (`.github/workflows/ci.yml`): `lint → typecheck → format → test → build` en Node 22.
+
+## Estructura
+
+- `src/pages/public/` (12), `src/pages/auth/` (6), `src/pages/admin/` (15, lazy)
+- `src/lib/neonHandler.ts` — capa SQL Neon con allowlist de tablas + RPCs permitidos
+- `src/lib/neonClient.ts` — cliente estilo query-builder (`from/auth/storage/channel/rpc`)
+- `src/lib/supabaseClient.ts` — alias histórico: exporta el cliente Neon como `supabase` para no tocar las 30+ páginas que lo importan
+- `src/context/AuthContext.tsx` — sesión Neon (`password_hash` con `crypt`, localStorage `canv_neon_session`)
+- `src/types/neon.ts` — tipos locales (`User`, `Session`, `PostgrestError`)
+
+## Deploy (Vercel)
+
+- **Root Directory: `canv-app`** (el `package.json` de la raíz `CANV/` es legacy para otro esquema de deploy).
+- `vercel.json` = rewrite SPA a `/index.html`.
+- Variables: `VITE_DATABASE_URL` con **rol restringido de Neon** (nunca el owner).
+
+## Seguridad
+
+- Rotar la credencial `owner` que estuvo commiteada; usar rol de app con grants mínimos.
+- A futuro: mover las consultas a una API serverless (ver `NEON_SETUP.md` Opción A) en vez de Neon directo desde el browser.

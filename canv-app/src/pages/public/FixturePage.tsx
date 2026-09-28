@@ -27,7 +27,9 @@ interface DisciplineItem {
 export default function FixturePage() {
   const [activeCategory, setActiveCategory] = useState('Todas');
   const [matches, setMatches] = useState<FixtureMatch[]>(mockMatches as unknown as FixtureMatch[]);
-  const [dbDisciplines, setDbDisciplines] = useState<DisciplineItem[]>(mockDisciplines as unknown as DisciplineItem[]);
+  const [dbDisciplines, setDbDisciplines] = useState<DisciplineItem[]>(
+    mockDisciplines as unknown as DisciplineItem[],
+  );
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -223,11 +225,16 @@ export default function FixturePage() {
                   </div>
                 ) : (
                   <div className="empty-state">
-                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                    <div
+                      className="empty-state-icon"
+                      style={{ display: 'flex', justifyContent: 'center' }}
+                    >
                       <Calendar size={36} />
                     </div>
                     <p className="empty-state-title">Fixture a confirmar</p>
-                    <p className="empty-state-text">Los próximos partidos se publicarán próximamente.</p>
+                    <p className="empty-state-text">
+                      Los próximos partidos se publicarán próximamente.
+                    </p>
                   </div>
                 )}
               </div>
@@ -282,7 +289,10 @@ export default function FixturePage() {
                   </div>
                 ) : (
                   <div className="empty-state">
-                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                    <div
+                      className="empty-state-icon"
+                      style={{ display: 'flex', justifyContent: 'center' }}
+                    >
                       <Trophy size={36} />
                     </div>
                     <p className="empty-state-title">Aún no hay resultados disponibles</p>

@@ -44,10 +44,7 @@ export default function AdminDashboardHome() {
           .select('id', { count: 'exact', head: true })
           .neq('estado', 'inactivo')
           .neq('estado', 'moroso'),
-        supabase
-          .from('socios')
-          .select('id', { count: 'exact', head: true })
-          .eq('estado', 'moroso'),
+        supabase.from('socios').select('id', { count: 'exact', head: true }).eq('estado', 'moroso'),
       ]);
 
       logAdminError('cargar total usuarios', resTotal.error);
@@ -109,14 +106,25 @@ export default function AdminDashboardHome() {
       {/* Stats */}
       <div className="admin-stats">
         <div className="admin-stat">
-          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div
+            className="admin-stat-icon"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
             <User size={22} />
           </div>
           <div className="admin-stat-value">{loading ? '—' : stats.totalUsuarios}</div>
           <div className="admin-stat-label">Usuarios totales</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #f59e0b' }}>
-          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#92400e' }}>
+          <div
+            className="admin-stat-icon"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#92400e',
+            }}
+          >
             <Clock size={22} />
           </div>
           <div className="admin-stat-value" style={{ color: '#92400e' }}>
@@ -125,7 +133,15 @@ export default function AdminDashboardHome() {
           <div className="admin-stat-label">Solicitudes pendientes</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #16a34a' }}>
-          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a' }}>
+          <div
+            className="admin-stat-icon"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#16a34a',
+            }}
+          >
             <CheckCircle size={22} />
           </div>
           <div className="admin-stat-value" style={{ color: '#14532d' }}>
@@ -134,7 +150,15 @@ export default function AdminDashboardHome() {
           <div className="admin-stat-label">Socios activos</div>
         </div>
         <div className="admin-stat" style={{ borderLeft: '4px solid #dc2626' }}>
-          <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#dc2626' }}>
+          <div
+            className="admin-stat-icon"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#dc2626',
+            }}
+          >
             <AlertCircle size={22} />
           </div>
           <div className="admin-stat-value" style={{ color: '#7f1d1d' }}>
@@ -190,9 +214,7 @@ export default function AdminDashboardHome() {
                   {action.icon}
                 </div>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>
-                    {action.label}
-                  </div>
+                  <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{action.label}</div>
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
                     {action.desc}
                   </div>
@@ -232,7 +254,14 @@ export default function AdminDashboardHome() {
           <Link
             to="/admin/usuarios"
             className="btn btn-sm"
-            style={{ background: '#92400e', color: 'white', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+            style={{
+              background: '#92400e',
+              color: 'white',
+              whiteSpace: 'nowrap',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
           >
             Ver solicitudes <ArrowRight size={14} />
           </Link>

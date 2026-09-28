@@ -6,7 +6,7 @@ import Pagination from '../../components/admin/Pagination';
 import type { Profile, TipoSocio, UserRole } from '../../context/AuthContext';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
-import { User, Settings, X, Check } from '../../icons';
+import { User, Settings } from '../../icons';
 import './Admin.css';
 
 type Filter = 'todos' | 'pendiente' | 'aprobado' | 'rechazado';

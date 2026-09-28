@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabaseClient';
-import { User, Users, Check, X, Clock, CreditCard, Shield, FileText, LogOut } from '../../icons';
+import { User, Users, Check, X, Clock, CreditCard, Shield, LogOut } from '../../icons';
 import { ReciboDigital } from '../../components/ReciboDigital';
 import './AuthPages.css';
 import './DashboardPage.css';
@@ -61,7 +61,9 @@ export default function DashboardPage() {
     const fetchPagos = async () => {
       const { data } = await supabase
         .from('pagos')
-        .select('id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, tipo_pago, cuota_tipo')
+        .select(
+          'id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, tipo_pago, cuota_tipo',
+        )
         .eq('socio_id', socio.id)
         .eq('periodo_anio', currentYear)
         .order('periodo_mes', { ascending: true });
@@ -130,10 +132,12 @@ export default function DashboardPage() {
           .eq('es_titular', false);
 
         if (integrantesData) {
-          const integrantes = (integrantesData as unknown as {
-            profile_id: string;
-            perfil: { full_name: string };
-          }[]).map((r) => ({
+          const integrantes = (
+            integrantesData as unknown as {
+              profile_id: string;
+              perfil: { full_name: string };
+            }[]
+          ).map((r) => ({
             full_name: r.perfil?.full_name ?? '—',
             numero_socio: numeroMap[r.profile_id] ?? '—',
           }));
@@ -174,13 +178,12 @@ export default function DashboardPage() {
           esTitular: false,
           grupoNombre: grupoRow?.nombre,
           titularNombre: titular?.perfil?.full_name ?? '—',
-          titularNumero: titular ? numeroMap[titular.profile_id] ?? '—' : '—',
+          titularNumero: titular ? (numeroMap[titular.profile_id] ?? '—') : '—',
         });
       }
     };
     fetchGrupo();
   }, [profile]);
-
 
   // Descarga imperativa super robusta
   const downloadFile = (blob: Blob, fileName: string) => {
@@ -253,7 +256,7 @@ export default function DashboardPage() {
     if (!cuotasConfig || !profile?.tipo_socio) return null;
     // Integrante de grupo familiar: la societaria la cubre el titular
     const esIntegrante = grupoInfo?.esTitular === false;
-    const societaria = esIntegrante ? 0 : cuotasConfig[profile.tipo_socio] ?? 0;
+    const societaria = esIntegrante ? 0 : (cuotasConfig[profile.tipo_socio] ?? 0);
     const deportiva = misDisciplinas.reduce((acc, curr) => acc + curr.monto, 0);
     return { societaria, deportiva, total: societaria + deportiva };
   };
@@ -389,7 +392,10 @@ export default function DashboardPage() {
         {/* === CUOTAS === */}
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2
+              className="dashboard-section-title"
+              style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            >
               <CreditCard size={20} /> Estado de Cuotas {currentYear}
             </h2>
           </div>
@@ -438,7 +444,8 @@ export default function DashboardPage() {
             <div className="cuotas-grid">
               {MESES.map((mes, idx) => {
                 const pagosMes = getPagosMes(idx + 1);
-                const todosAprobados = pagosMes.length > 0 && pagosMes.every((p) => p.estado === 'aprobado');
+                const todosAprobados =
+                  pagosMes.length > 0 && pagosMes.every((p) => p.estado === 'aprobado');
                 const algunPendiente = pagosMes.some(
                   (p) => p.estado === 'pendiente' || p.estado === 'rechazado',
                 );
@@ -460,7 +467,13 @@ export default function DashboardPage() {
                       }`}
                       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
-                      {todosAprobados ? <Check size={16} /> : esPasado && pagosMes.length === 0 ? <X size={16} /> : <Clock size={16} />}
+                      {todosAprobados ? (
+                        <Check size={16} />
+                      ) : esPasado && pagosMes.length === 0 ? (
+                        <X size={16} />
+                      ) : (
+                        <Clock size={16} />
+                      )}
                     </div>
                     <div
                       className="cuota-mes-label"
@@ -490,7 +503,9 @@ export default function DashboardPage() {
                           style={{ padding: '2px 8px', fontSize: '10px', marginTop: '2px' }}
                           disabled={downloadingRecibo}
                         >
-                          {downloadingRecibo && selectedPago?.id === reciboPago.id ? 'Descargando...' : 'Recibo'}
+                          {downloadingRecibo && selectedPago?.id === reciboPago.id
+                            ? 'Descargando...'
+                            : 'Recibo'}
                         </button>
                       )}
                     </div>
@@ -504,7 +519,10 @@ export default function DashboardPage() {
         {/* === DATOS PERSONALES === */}
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2
+              className="dashboard-section-title"
+              style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            >
               <User size={20} /> Mis Datos
             </h2>
           </div>
@@ -546,7 +564,10 @@ export default function DashboardPage() {
         {grupoInfo && (
           <section className="dashboard-section">
             <div className="dashboard-section-header">
-              <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h2
+                className="dashboard-section-title"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
                 <Users size={20} /> Mi Grupo Familiar
               </h2>
             </div>
@@ -599,7 +620,9 @@ export default function DashboardPage() {
                         <User size={16} color="var(--color-text-muted)" />
                         <div>
                           <div style={{ fontWeight: 600 }}>{int.full_name}</div>
-                          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                          <div
+                            style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}
+                          >
                             Socio Nº {int.numero_socio}
                           </div>
                         </div>
@@ -630,7 +653,9 @@ export default function DashboardPage() {
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 'var(--text-lg)', marginBottom: 4 }}>
                     Tu cuota societaria está cubierta
-                    {grupoInfo.grupoNombre ? ` por el grupo "${grupoInfo.grupoNombre}"` : ' por el grupo familiar'}
+                    {grupoInfo.grupoNombre
+                      ? ` por el grupo "${grupoInfo.grupoNombre}"`
+                      : ' por el grupo familiar'}
                   </div>
                   <div style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
                     Titular del grupo:{' '}
@@ -655,7 +680,6 @@ export default function DashboardPage() {
           </section>
         )}
       </div>
-
 
       {/* Recibo oculto para exportación */}
       {selectedPago && socio && profile && (

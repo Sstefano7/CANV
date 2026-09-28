@@ -52,13 +52,17 @@ export default function FixtureAdminPage() {
         .from('partidos')
         .select('*, disciplina:disciplinas(name, category)')
         .order('match_date', { ascending: false }),
-      supabase.from('disciplinas').select('id, name, category').eq('is_active', true).order('sort_order'),
+      supabase
+        .from('disciplinas')
+        .select('id, name, category')
+        .eq('is_active', true)
+        .order('sort_order'),
     ]);
 
     if (mError) logAdminError('cargar partidos', mError);
     if (mData) setMatches(mData);
     if (dData) setDisciplines(dData);
-    
+
     setLoading(false);
   }, []);
 
@@ -97,7 +101,7 @@ export default function FixtureAdminPage() {
       toast('Disciplina, Rival y Fecha son obligatorios.', 'error');
       return;
     }
-    
+
     setSaving('save');
     const payload = {
       disciplina_id: form.disciplina_id,
@@ -110,10 +114,18 @@ export default function FixtureAdminPage() {
 
     if (editing) {
       const { error } = await supabase.from('partidos').update(payload).eq('id', editing);
-      if (error) { toast('Error al guardar: ' + error.message, 'error'); setSaving(null); return; }
+      if (error) {
+        toast('Error al guardar: ' + error.message, 'error');
+        setSaving(null);
+        return;
+      }
     } else {
       const { error } = await supabase.from('partidos').insert(payload);
-      if (error) { toast('Error al guardar: ' + error.message, 'error'); setSaving(null); return; }
+      if (error) {
+        toast('Error al guardar: ' + error.message, 'error');
+        setSaving(null);
+        return;
+      }
     }
 
     toast('Partido guardado con éxito.', 'success');
@@ -158,7 +170,9 @@ export default function FixtureAdminPage() {
         title="Eliminar Partido"
         message="¿Estás seguro de que querés eliminar este partido? Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (confirmDelete) handleDelete(confirmDelete); }}
+        onConfirm={() => {
+          if (confirmDelete) handleDelete(confirmDelete);
+        }}
         onCancel={() => setConfirmDelete(null)}
       />
 
@@ -182,8 +196,12 @@ export default function FixtureAdminPage() {
                     <strong>{formatMatchDate(m.match_date)}</strong>
                   </td>
                   <td>
-                    <span className="status-badge" style={{ background: '#f1f5f9', color: '#475569' }}>
-                      {m.disciplina?.name} {m.disciplina?.category ? `(${m.disciplina.category})` : ''}
+                    <span
+                      className="status-badge"
+                      style={{ background: '#f1f5f9', color: '#475569' }}
+                    >
+                      {m.disciplina?.name}{' '}
+                      {m.disciplina?.category ? `(${m.disciplina.category})` : ''}
                     </span>
                   </td>
                   <td>
@@ -196,13 +214,17 @@ export default function FixtureAdminPage() {
                     </span>
                   </td>
                   <td>
-                    <span className={`status-badge status-badge--${m.result === 'Pendiente' ? 'pendiente' : 'aprobado'}`}>
+                    <span
+                      className={`status-badge status-badge--${m.result === 'Pendiente' ? 'pendiente' : 'aprobado'}`}
+                    >
                       {m.result}
                     </span>
                   </td>
                   <td>
                     <div className="admin-action-btns">
-                      <button className="btn-edit" onClick={() => openEdit(m)} aria-label="Editar"><Edit size={16} /></button>
+                      <button className="btn-edit" onClick={() => openEdit(m)} aria-label="Editar">
+                        <Edit size={16} />
+                      </button>
                       <button
                         className="btn-reject"
                         onClick={() => setConfirmDelete(m.id)}
@@ -219,7 +241,9 @@ export default function FixtureAdminPage() {
                 <tr>
                   <td colSpan={6}>
                     <div className="admin-empty">
-                      <div className="admin-empty-icon"><Calendar size={40} /></div>
+                      <div className="admin-empty-icon">
+                        <Calendar size={40} />
+                      </div>
                       <p className="admin-empty-text">No hay partidos registrados</p>
                     </div>
                   </td>
@@ -241,23 +265,23 @@ export default function FixtureAdminPage() {
             <select
               className="admin-input"
               value={form.disciplina_id}
-              onChange={(e) => setForm(f => ({ ...f, disciplina_id: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, disciplina_id: e.target.value }))}
             >
               <option value="">— Seleccionar —</option>
-              {disciplines.map(d => (
+              {disciplines.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} {d.category ? `(${d.category})` : ''}
                 </option>
               ))}
             </select>
           </div>
-          
+
           <div className="admin-field">
             <label className="admin-label">Rival *</label>
             <input
               className="admin-input"
               value={form.opponent_name}
-              onChange={(e) => setForm(f => ({ ...f, opponent_name: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, opponent_name: e.target.value }))}
               placeholder="Ej: Club Atlético Pilar"
             />
           </div>
@@ -268,7 +292,7 @@ export default function FixtureAdminPage() {
               type="datetime-local"
               className="admin-input"
               value={form.match_date}
-              onChange={(e) => setForm(f => ({ ...f, match_date: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, match_date: e.target.value }))}
             />
           </div>
 
@@ -278,7 +302,9 @@ export default function FixtureAdminPage() {
               <select
                 className="admin-input"
                 value={form.location}
-                onChange={(e) => setForm(f => ({ ...f, location: e.target.value as 'local' | 'visitante' }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, location: e.target.value as 'local' | 'visitante' }))
+                }
               >
                 <option value="local">Local</option>
                 <option value="visitante">Visitante</option>
@@ -289,7 +315,7 @@ export default function FixtureAdminPage() {
               <input
                 className="admin-input"
                 value={form.venue_name}
-                onChange={(e) => setForm(f => ({ ...f, venue_name: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, venue_name: e.target.value }))}
                 placeholder="Ej: Estadio CANV"
               />
             </div>
@@ -300,7 +326,7 @@ export default function FixtureAdminPage() {
             <input
               className="admin-input"
               value={form.result}
-              onChange={(e) => setForm(f => ({ ...f, result: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, result: e.target.value }))}
               placeholder="Ej: 3-0, Pendiente, Suspendido"
             />
             <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
@@ -308,12 +334,23 @@ export default function FixtureAdminPage() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-4)' }}>
-            <button className="btn btn-outline" onClick={() => setShowForm(false)}>Cancelar</button>
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              justifyContent: 'flex-end',
+              marginTop: 'var(--space-4)',
+            }}
+          >
+            <button className="btn btn-outline" onClick={() => setShowForm(false)}>
+              Cancelar
+            </button>
             <button
               className="btn btn-primary"
               onClick={handleSave}
-              disabled={saving === 'save' || !form.disciplina_id || !form.opponent_name || !form.match_date}
+              disabled={
+                saving === 'save' || !form.disciplina_id || !form.opponent_name || !form.match_date
+              }
             >
               {saving === 'save' ? 'Guardando...' : editing ? 'Guardar Cambios' : 'Crear Partido'}
             </button>

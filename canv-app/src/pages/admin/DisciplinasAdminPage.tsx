@@ -22,12 +22,12 @@ interface DisciplinaRow {
 }
 
 const PREDEFINED_POSITIONS: Record<string, string[]> = {
-  'Fútbol': ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'],
-  'Básquet': ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'],
-  'Vóley': ['Armador', 'Central', 'Opuesto', 'Líbero', 'Receptora'],
-  'Handball': ['Arquero', 'Extremo', 'Central', 'Pívot', 'Lateral'],
+  Fútbol: ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'],
+  Básquet: ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot'],
+  Vóley: ['Armador', 'Central', 'Opuesto', 'Líbero', 'Receptora'],
+  Handball: ['Arquero', 'Extremo', 'Central', 'Pívot', 'Lateral'],
   'Hockey sobre césped': ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'],
-  'Patín': ['Artístico', 'Libre', 'Parejas'],
+  Patín: ['Artístico', 'Libre', 'Parejas'],
 };
 
 const COMMON_SPORTS = Object.keys(PREDEFINED_POSITIONS);
@@ -53,44 +53,45 @@ export default function DisciplinasAdminPage() {
   const [filterActive, setFilterActive] = useState<'todas' | 'activas' | 'inactivas'>('activas');
   const [selectedSport, setSelectedSport] = useState('');
   const { toast } = useToast();
-  const [confirmToggle, setConfirmToggle] = useState<{ id: string; current: boolean } | null>(
-    null,
-  );
+  const [confirmToggle, setConfirmToggle] = useState<{ id: string; current: boolean } | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('disciplinas')
-      .select('*')
-      .order('sort_order');
+    const { data, error } = await supabase.from('disciplinas').select('*').order('sort_order');
     logAdminError('cargar disciplinas', error);
     if (data) setDisciplinas(data as DisciplinaRow[]);
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   useEffect(() => {
     const predefined = PREDEFINED_POSITIONS[form.name];
     if (!predefined || editing) return;
 
-    const current = form.positions.split(',').map(p => p.trim()).filter(Boolean);
+    const current = form.positions
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
     if (current.length === 0) {
-      setForm(f => ({ ...f, positions: predefined.join(', ') }));
+      setForm((f) => ({ ...f, positions: predefined.join(', ') }));
       return;
     }
 
-    const matchesPredefined = predefined.length === current.length && predefined.every(p => current.includes(p));
+    const matchesPredefined =
+      predefined.length === current.length && predefined.every((p) => current.includes(p));
     if (!matchesPredefined) return;
 
-    setForm(f => ({ ...f, positions: predefined.join(', ') }));
+    setForm((f) => ({ ...f, positions: predefined.join(', ') }));
   }, [form.name, form.positions, editing]);
 
   const handleSportSelect = (sport: string) => {
     if (!sport) return;
     setSelectedSport(sport);
     const predefined = PREDEFINED_POSITIONS[sport];
-    setForm(f => ({
+    setForm((f) => ({
       ...f,
       name: sport,
       positions: predefined?.join(', ') ?? '',
@@ -143,18 +144,26 @@ export default function DisciplinasAdminPage() {
       sort_order: form.sort_order,
       positions: form.positions
         .split(',')
-        .map(p => p.trim())
+        .map((p) => p.trim())
         .filter(Boolean),
     };
 
     if (editing) {
       const { error } = await supabase.from('disciplinas').update(payload).eq('id', editing);
       logAdminError('actualizar disciplina', error);
-      if (error) { toast('Error al guardar: ' + error.message, 'error'); setSaving(null); return; }
+      if (error) {
+        toast('Error al guardar: ' + error.message, 'error');
+        setSaving(null);
+        return;
+      }
     } else {
       const { error } = await supabase.from('disciplinas').insert({ ...payload, is_active: true });
       logAdminError('crear disciplina', error);
-      if (error) { toast('Error al guardar: ' + error.message, 'error'); setSaving(null); return; }
+      if (error) {
+        toast('Error al guardar: ' + error.message, 'error');
+        setSaving(null);
+        return;
+      }
     }
     toast('Disciplina guardada con éxito.', 'success');
     await fetchData();
@@ -164,7 +173,10 @@ export default function DisciplinasAdminPage() {
 
   const handleToggle = async (id: string, current: boolean) => {
     setSaving(`toggle_${id}`);
-    const { error } = await supabase.from('disciplinas').update({ is_active: !current }).eq('id', id);
+    const { error } = await supabase
+      .from('disciplinas')
+      .update({ is_active: !current })
+      .eq('id', id);
     logAdminError('toggle disciplina', error);
     if (error) toast('Error al cambiar el estado.', 'error');
     else toast(`Disciplina ${!current ? 'activada' : 'desactivada'}.`, 'success');
@@ -174,7 +186,7 @@ export default function DisciplinasAdminPage() {
   };
 
   const handleReorder = async (id: string, direction: 'up' | 'down') => {
-    const idx = disciplinas.findIndex(d => d.id === id);
+    const idx = disciplinas.findIndex((d) => d.id === id);
     if (idx < 0) return;
     const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
     if (swapIdx < 0 || swapIdx >= disciplinas.length) return;
@@ -192,7 +204,7 @@ export default function DisciplinasAdminPage() {
     setSaving(null);
   };
 
-  const filtered = disciplinas.filter(d => {
+  const filtered = disciplinas.filter((d) => {
     if (filterActive === 'activas' && !d.is_active) return false;
     if (filterActive === 'inactivas' && d.is_active) return false;
     if (search) {
@@ -228,13 +240,15 @@ export default function DisciplinasAdminPage() {
         title={confirmToggle?.current ? 'Desactivar Disciplina' : 'Activar Disciplina'}
         message={`¿Estás seguro de ${confirmToggle?.current ? 'desactivar' : 'activar'} esta disciplina?`}
         confirmLabel={confirmToggle?.current ? 'Desactivar' : 'Activar'}
-        onConfirm={() => { if (confirmToggle) handleToggle(confirmToggle.id, confirmToggle.current); }}
+        onConfirm={() => {
+          if (confirmToggle) handleToggle(confirmToggle.id, confirmToggle.current);
+        }}
         onCancel={() => setConfirmToggle(null)}
       />
 
       <div className="admin-card">
         <div className="admin-filters">
-          {(['activas', 'inactivas', 'todas'] as const).map(opt => (
+          {(['activas', 'inactivas', 'todas'] as const).map((opt) => (
             <button
               key={opt}
               className={`btn btn-sm ${filterActive === opt ? 'btn-primary' : 'btn-outline'}`}
@@ -248,96 +262,105 @@ export default function DisciplinasAdminPage() {
             style={{ flex: 1, minWidth: '200px' }}
             placeholder="Buscar por nombre o categoría..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
         <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th style={{ width: 40 }}>#</th>
-              <th>Disciplina</th>
-              <th>Categoría</th>
-              <th>Horarios</th>
-              <th>Monto</th>
-              <th>Posiciones</th>
-              <th>Estado</th>
-              <th style={{ width: 180 }}>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((d, i) => (
-              <tr key={d.id} style={{ opacity: d.is_active ? 1 : 0.6 }}>
-                <td>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <button
-                      className="btn-outline"
-                      style={{ padding: '0 4px', fontSize: '12px' }}
-                      disabled={i === 0 || saving?.startsWith('reorder')}
-                      onClick={() => handleReorder(d.id, 'up')}
-                      title="Subir"
-                    >▲</button>
-                    <span style={{ fontWeight: 600 }}>{d.sort_order}</span>
-                    <button
-                      className="btn-outline"
-                      style={{ padding: '0 4px', fontSize: '12px' }}
-                      disabled={i === filtered.length - 1 || saving?.startsWith('reorder')}
-                      onClick={() => handleReorder(d.id, 'down')}
-                      title="Bajar"
-                    >▼</button>
-                  </div>
-                </td>
-                <td>
-                  <strong>{d.name}</strong>
-                </td>
-                <td>
-                  <span className="status-badge" style={{ background: '#f1f5f9', color: '#475569' }}>
-                    {d.category}
-                  </span>
-                </td>
-                <td style={{ color: '#64748b' }}>{d.schedules ?? '—'}</td>
-                <td>${d.monto_mensual?.toLocaleString()}</td>
-                <td style={{ color: '#64748b', fontSize: '13px' }}>
-                  {(d.positions ?? []).slice(0, 3).join(', ')}
-                  {(d.positions ?? []).length > 3 ? '...' : ''}
-                </td>
-                <td>
-                  <span className={`status-badge status-badge--${d.is_active ? 'aprobado' : 'rechazado'}`}>
-                    {d.is_active ? 'Activa' : 'Inactiva'}
-                  </span>
-                </td>
-                <td>
-                  <div className="admin-action-btns">
-                    <button
-                      className="btn-edit"
-                      onClick={() => openEdit(d)}
-                      aria-label="Editar"
-                    ><Edit size={16} /></button>
-                    <button
-                      className={d.is_active ? 'btn-reject' : 'btn-approve'}
-                      onClick={() => setConfirmToggle({ id: d.id, current: d.is_active })}
-                      disabled={saving === `toggle_${d.id}`}
-                    >
-                      {d.is_active ? 'Desactivar' : 'Activar'}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {filtered.length === 0 && (
+          <table className="admin-table">
+            <thead>
               <tr>
-                <td colSpan={8}>
-                  <div className="admin-empty">
-                    <div className="admin-empty-icon"><Award size={40} /></div>
-                    <p className="admin-empty-text">No se encontraron disciplinas</p>
-                  </div>
-                </td>
+                <th style={{ width: 40 }}>#</th>
+                <th>Disciplina</th>
+                <th>Categoría</th>
+                <th>Horarios</th>
+                <th>Monto</th>
+                <th>Posiciones</th>
+                <th>Estado</th>
+                <th style={{ width: 180 }}>Acciones</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {filtered.map((d, i) => (
+                <tr key={d.id} style={{ opacity: d.is_active ? 1 : 0.6 }}>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <button
+                        className="btn-outline"
+                        style={{ padding: '0 4px', fontSize: '12px' }}
+                        disabled={i === 0 || saving?.startsWith('reorder')}
+                        onClick={() => handleReorder(d.id, 'up')}
+                        title="Subir"
+                      >
+                        ▲
+                      </button>
+                      <span style={{ fontWeight: 600 }}>{d.sort_order}</span>
+                      <button
+                        className="btn-outline"
+                        style={{ padding: '0 4px', fontSize: '12px' }}
+                        disabled={i === filtered.length - 1 || saving?.startsWith('reorder')}
+                        onClick={() => handleReorder(d.id, 'down')}
+                        title="Bajar"
+                      >
+                        ▼
+                      </button>
+                    </div>
+                  </td>
+                  <td>
+                    <strong>{d.name}</strong>
+                  </td>
+                  <td>
+                    <span
+                      className="status-badge"
+                      style={{ background: '#f1f5f9', color: '#475569' }}
+                    >
+                      {d.category}
+                    </span>
+                  </td>
+                  <td style={{ color: '#64748b' }}>{d.schedules ?? '—'}</td>
+                  <td>${d.monto_mensual?.toLocaleString()}</td>
+                  <td style={{ color: '#64748b', fontSize: '13px' }}>
+                    {(d.positions ?? []).slice(0, 3).join(', ')}
+                    {(d.positions ?? []).length > 3 ? '...' : ''}
+                  </td>
+                  <td>
+                    <span
+                      className={`status-badge status-badge--${d.is_active ? 'aprobado' : 'rechazado'}`}
+                    >
+                      {d.is_active ? 'Activa' : 'Inactiva'}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="admin-action-btns">
+                      <button className="btn-edit" onClick={() => openEdit(d)} aria-label="Editar">
+                        <Edit size={16} />
+                      </button>
+                      <button
+                        className={d.is_active ? 'btn-reject' : 'btn-approve'}
+                        onClick={() => setConfirmToggle({ id: d.id, current: d.is_active })}
+                        disabled={saving === `toggle_${d.id}`}
+                      >
+                        {d.is_active ? 'Desactivar' : 'Activar'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={8}>
+                    <div className="admin-empty">
+                      <div className="admin-empty-icon">
+                        <Award size={40} />
+                      </div>
+                      <p className="admin-empty-text">No se encontraron disciplinas</p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <AdminModal
@@ -351,10 +374,18 @@ export default function DisciplinasAdminPage() {
             <select
               className="admin-input"
               value={selectedSport}
-              onChange={e => { const v = e.target.value; setSelectedSport(v); if (v && v !== '__otro__') handleSportSelect(v); }}
+              onChange={(e) => {
+                const v = e.target.value;
+                setSelectedSport(v);
+                if (v && v !== '__otro__') handleSportSelect(v);
+              }}
             >
               <option value="">— Seleccionar deporte —</option>
-              {COMMON_SPORTS.map(s => <option key={s} value={s}>{s}</option>)}
+              {COMMON_SPORTS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
               <option value="__otro__">Otro (escribir manualmente)</option>
             </select>
           </div>
@@ -363,10 +394,10 @@ export default function DisciplinasAdminPage() {
             <input
               className="admin-input"
               value={form.name}
-              onChange={e => {
+              onChange={(e) => {
                 const v = e.target.value;
-                setForm(f => ({ ...f, name: v }));
-                const match = COMMON_SPORTS.find(s => s.toLowerCase() === v.toLowerCase());
+                setForm((f) => ({ ...f, name: v }));
+                const match = COMMON_SPORTS.find((s) => s.toLowerCase() === v.toLowerCase());
                 setSelectedSport(match ?? '');
               }}
               placeholder="Ej: Vóley"
@@ -377,7 +408,7 @@ export default function DisciplinasAdminPage() {
             <input
               className="admin-input"
               value={form.category}
-              onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
               placeholder="Ej: Primera Masculino"
             />
           </div>
@@ -386,7 +417,7 @@ export default function DisciplinasAdminPage() {
             <input
               className="admin-input"
               value={form.schedules}
-              onChange={e => setForm(f => ({ ...f, schedules: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, schedules: e.target.value }))}
               placeholder="Ej: Mar y Jue 20:00hs"
             />
           </div>
@@ -397,7 +428,7 @@ export default function DisciplinasAdminPage() {
                 className="admin-input"
                 type="number"
                 value={form.monto_mensual}
-                onChange={e => setForm(f => ({ ...f, monto_mensual: Number(e.target.value) }))}
+                onChange={(e) => setForm((f) => ({ ...f, monto_mensual: Number(e.target.value) }))}
               />
             </div>
             <div className="admin-field">
@@ -406,7 +437,7 @@ export default function DisciplinasAdminPage() {
                 className="admin-input"
                 type="number"
                 value={form.sort_order}
-                onChange={e => setForm(f => ({ ...f, sort_order: Number(e.target.value) }))}
+                onChange={(e) => setForm((f) => ({ ...f, sort_order: Number(e.target.value) }))}
               />
             </div>
           </div>
@@ -414,11 +445,18 @@ export default function DisciplinasAdminPage() {
             <label className="admin-label">Posiciones</label>
             {PREDEFINED_POSITIONS[form.name] ? (
               <>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 'var(--space-2)' }}>
-                  {PREDEFINED_POSITIONS[form.name].map(pos => {
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 6,
+                    marginBottom: 'var(--space-2)',
+                  }}
+                >
+                  {PREDEFINED_POSITIONS[form.name].map((pos) => {
                     const selected = form.positions
                       .split(',')
-                      .map(p => p.trim())
+                      .map((p) => p.trim())
                       .includes(pos);
                     return (
                       <button
@@ -428,12 +466,12 @@ export default function DisciplinasAdminPage() {
                         onClick={() => {
                           const current = form.positions
                             .split(',')
-                            .map(p => p.trim())
+                            .map((p) => p.trim())
                             .filter(Boolean);
                           const next = selected
-                            ? current.filter(p => p !== pos)
+                            ? current.filter((p) => p !== pos)
                             : [...current, pos];
-                          setForm(f => ({ ...f, positions: next.join(', ') }));
+                          setForm((f) => ({ ...f, positions: next.join(', ') }));
                         }}
                       >
                         {pos}
@@ -443,17 +481,23 @@ export default function DisciplinasAdminPage() {
                 </div>
                 {form.positions
                   .split(',')
-                  .map(p => p.trim())
+                  .map((p) => p.trim())
                   .filter(Boolean)
-                  .filter(p => !PREDEFINED_POSITIONS[form.name].includes(p))
-                  .length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 'var(--space-2)' }}>
+                  .filter((p) => !PREDEFINED_POSITIONS[form.name].includes(p)).length > 0 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 6,
+                      marginBottom: 'var(--space-2)',
+                    }}
+                  >
                     {form.positions
                       .split(',')
-                      .map(p => p.trim())
+                      .map((p) => p.trim())
                       .filter(Boolean)
-                      .filter(p => !PREDEFINED_POSITIONS[form.name].includes(p))
-                      .map(pos => (
+                      .filter((p) => !PREDEFINED_POSITIONS[form.name].includes(p))
+                      .map((pos) => (
                         <span key={pos} className="admin-badge" style={{ fontSize: '0.85em' }}>
                           {pos}
                           <button
@@ -462,11 +506,11 @@ export default function DisciplinasAdminPage() {
                             onClick={() => {
                               const current = form.positions
                                 .split(',')
-                                .map(p => p.trim())
+                                .map((p) => p.trim())
                                 .filter(Boolean);
-                              setForm(f => ({
+                              setForm((f) => ({
                                 ...f,
-                                positions: current.filter(p => p !== pos).join(', '),
+                                positions: current.filter((p) => p !== pos).join(', '),
                               }));
                             }}
                           >
@@ -482,7 +526,7 @@ export default function DisciplinasAdminPage() {
                 className="admin-input"
                 value={form.positions}
                 onChange={(e) => {
-                  setForm(f => ({ ...f, positions: e.target.value }));
+                  setForm((f) => ({ ...f, positions: e.target.value }));
                 }}
                 placeholder="Armador, Central, Opuesto, Libero..."
                 title="Separar posiciones con coma"
@@ -495,15 +539,28 @@ export default function DisciplinasAdminPage() {
             onChange={(url) => setForm((f) => ({ ...f, icon_url: url }))}
             label="Icono"
           />
-          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-4)' }}>
-            <button className="btn btn-outline" onClick={() => setShowForm(false)}>Cancelar</button>
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              justifyContent: 'flex-end',
+              marginTop: 'var(--space-4)',
+            }}
+          >
+            <button className="btn btn-outline" onClick={() => setShowForm(false)}>
+              Cancelar
+            </button>
             <button
               className="btn btn-primary"
               onClick={handleSave}
               disabled={saving === 'save' || !form.name.trim()}
               title={!form.name.trim() ? 'Completá el nombre de la disciplina' : 'Guardar'}
             >
-              {saving === 'save' ? 'Guardando...' : editing ? 'Guardar Cambios' : 'Crear Disciplina'}
+              {saving === 'save'
+                ? 'Guardando...'
+                : editing
+                  ? 'Guardar Cambios'
+                  : 'Crear Disciplina'}
             </button>
           </div>
         </div>

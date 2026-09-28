@@ -4,7 +4,7 @@ import { logAdminError } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
-import { ShoppingBag, Settings, X, Check } from '../../icons';
+import { Settings, X } from '../../icons';
 import './Admin.css';
 
 interface Producto {
@@ -54,7 +54,6 @@ export default function TiendaAdminPage() {
     setLoading(false);
   }, []);
 
-   
   useEffect(() => {
     fetchProductos();
   }, [fetchProductos]);
@@ -137,7 +136,9 @@ export default function TiendaAdminPage() {
         title="Eliminar producto"
         message="¿Estás seguro? Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (confirmDelete) handleDelete(confirmDelete); }}
+        onConfirm={() => {
+          if (confirmDelete) handleDelete(confirmDelete);
+        }}
         onCancel={() => setConfirmDelete(null)}
       />
 
@@ -366,7 +367,11 @@ export default function TiendaAdminPage() {
                         >
                           {p.is_available ? 'Pausar' : 'Activar'}
                         </button>
-                        <button className="btn-delete" onClick={() => setConfirmDelete(p.id)} title="Eliminar">
+                        <button
+                          className="btn-delete"
+                          onClick={() => setConfirmDelete(p.id)}
+                          title="Eliminar"
+                        >
                           <X size={14} />
                         </button>
                       </div>

@@ -110,7 +110,11 @@ export default function NewsPage() {
                       />
                     ) : (
                       <div className="news-card-placeholder">
-                        <img src="/escudo.png" alt="CANV" style={{ width: 60, height: 60, opacity: 0.6 }} />
+                        <img
+                          src="/escudo.png"
+                          alt="CANV"
+                          style={{ width: 60, height: 60, opacity: 0.6 }}
+                        />
                       </div>
                     )}
                     {item.category && <span className="news-card-badge">{item.category}</span>}
@@ -127,7 +131,9 @@ export default function NewsPage() {
                     </div>
                     <h3 className="news-card-title">{item.title}</h3>
                     {(item.excerpt || item.content) && (
-                      <p className="news-card-summary">{item.excerpt || item.content.slice(0, 120) + '...'}</p>
+                      <p className="news-card-summary">
+                        {item.excerpt || item.content.slice(0, 120) + '...'}
+                      </p>
                     )}
                     <span className="news-card-link">
                       Leer noticia completa <ArrowRight size={14} />
@@ -138,7 +144,10 @@ export default function NewsPage() {
             </div>
           ) : (
             <div className="empty-state">
-              <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <div
+                className="empty-state-icon"
+                style={{ display: 'flex', justifyContent: 'center' }}
+              >
                 <Newspaper size={36} />
               </div>
               <p className="empty-state-title">No se encontraron noticias</p>

@@ -278,7 +278,10 @@ export default function App() {
                             color: '#fff',
                           }}
                         >
-                          <span className="spinner" style={{ width: 40, height: 40, borderWidth: 3 }} />
+                          <span
+                            className="spinner"
+                            style={{ width: 40, height: 40, borderWidth: 3 }}
+                          />
                         </div>
                       }
                     >
@@ -305,7 +308,10 @@ export default function App() {
                   path="*"
                   element={
                     <div className="empty-state" style={{ paddingTop: 'var(--space-12)' }}>
-                      <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                      <div
+                        className="empty-state-icon"
+                        style={{ display: 'flex', justifyContent: 'center' }}
+                      >
                         <Search size={40} />
                       </div>
                       <h2 className="empty-state-title">Página no encontrada</h2>

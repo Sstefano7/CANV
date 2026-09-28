@@ -77,5 +77,16 @@ Neon permite realizar consultas SQL seguras mediante HTTP a través del driver s
 
 ---
 
-## 5. Modo Local / Sin Conexión
-La aplicación actualmente cuenta con un sistema de datos simulados en [`src/data/mockData.ts`](file:///d:/Proyectos/CANV/CANV/canv-app/src/data/mockData.ts). Si las credenciales no están cargadas en `.env.local`, el sistema funciona al 100% en modo de demostración para visualización, pruebas y navegación fluida.
+## 5. Variables de entorno y scripts
+
+- Copiá `.env.example` a `.env.local` y completá `VITE_DATABASE_URL` (dev) — verificado con `getDbUrl()`: si falta, la app lanza un error claro en lugar de usar credenciales por defecto.
+- Los scripts de `scripts/*.mjs` usan `process.env.DATABASE_URL` (+ `ADMIN_PASSWORD` / `TEST_PASSWORD` según el caso). Nunca llevan credenciales hardcodeadas.
+- **Seguridad:** la credencial `owner` que estaba commiteada debe rotarse en Neon. Para producción usá un rol restringido (solo las tablas de `ALLOWED_TABLES` en `src/lib/neonHandler.ts`) y, a futuro, una API serverless (Opción A) en lugar de consultas directas desde el browser.
+
+## 6. Modo Local / Sin Conexión
+
+La aplicación cuenta con datos iniciales en [`src/data/mockData.ts`](file:///d:/Proyectos/CANV/CANV/canv-app/src/data/mockData.ts) que varias páginas usan como estado inicial mientras cargan. Sin `VITE_DATABASE_URL`, las consultas a Neon fallan con error visible (no hay modo demo total).
+
+## 7. RPCs disponibles (vía `db.rpc(...)`)
+
+`generar_cuotas_mes`, `contar_socios_sin_cuota`, `resumen_cuotas_socio`, `propagar_pago_familiar`, `generar_cuotas_desde_alta` — definidos al final de `scripts/neon-schema.sql`.

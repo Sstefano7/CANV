@@ -39,7 +39,9 @@ interface MatchData {
 
 export default function HomePage() {
   const [upcomingMatches, setUpcomingMatches] = useState<MatchData[]>(() =>
-    (mockMatches as unknown as MatchData[]).filter((m) => new Date(m.match_date) >= new Date()).slice(0, 3),
+    (mockMatches as unknown as MatchData[])
+      .filter((m) => new Date(m.match_date) >= new Date())
+      .slice(0, 3),
   );
   const [recentResults, setRecentResults] = useState<MatchData[]>(() =>
     (mockMatches as unknown as MatchData[]).filter((m) => m.result !== 'Pendiente').slice(0, 3),
@@ -94,12 +96,14 @@ export default function HomePage() {
           supabase.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
         ]);
 
-        if (upcomingData && upcomingData.length > 0) setUpcomingMatches(upcomingData as MatchData[]);
+        if (upcomingData && upcomingData.length > 0)
+          setUpcomingMatches(upcomingData as MatchData[]);
         if (recentData && recentData.length > 0) setRecentResults(recentData as MatchData[]);
         if (newsData && newsData.length > 0) setLatestNews(newsData);
         if (sponsorsData && sponsorsData.length > 0) setActiveSponsors(sponsorsData);
         if (palmaresData && palmaresData.length > 0) setPalmares(palmaresData);
-        if (disciplinesData && disciplinesData.length > 0) setDisciplines(disciplinesData as Discipline[]);
+        if (disciplinesData && disciplinesData.length > 0)
+          setDisciplines(disciplinesData as Discipline[]);
       } catch {
         // Fallbacks already initialized from mockData
       } finally {
@@ -116,11 +120,7 @@ export default function HomePage() {
       {/* ======= HERO SECTION ======= */}
       <section className="hero" id="inicio">
         <div className="hero-bg">
-          <img
-            src="/images/club/primera.jpg"
-            alt="Estadio C.A.N.V."
-            className="hero-bg-img"
-          />
+          <img src="/images/club/primera.jpg" alt="Estadio C.A.N.V." className="hero-bg-img" />
           <div className="hero-overlay" />
         </div>
 
@@ -299,11 +299,7 @@ export default function HomePage() {
                 .replace(/[^a-z0-9]+/g, '-')
                 .replace(/^-|-$/g, '');
               return (
-                <Link
-                  key={d.id}
-                  to={`/plantel?c=${catSlug}`}
-                  className="discipline-card"
-                >
+                <Link key={d.id} to={`/plantel?c=${catSlug}`} className="discipline-card">
                   <img
                     src={CATEGORY_BG[d.category] || CATEGORY_BG['Primera División']}
                     alt={d.category}
@@ -315,8 +311,16 @@ export default function HomePage() {
                   <div className="discipline-content">
                     <span className="discipline-badge">C.A.N.V. FÚTBOL</span>
                     <h3 className="discipline-name">{d.category}</h3>
-                    <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.9rem', marginBottom: '6px' }}>
-                      {d.name.includes('Femenino') || d.category.includes('Femenino') ? 'Fútbol Femenino' : 'Fútbol Masculino'}
+                    <p
+                      style={{
+                        color: 'rgba(255,255,255,0.85)',
+                        fontSize: '0.9rem',
+                        marginBottom: '6px',
+                      }}
+                    >
+                      {d.name.includes('Femenino') || d.category.includes('Femenino')
+                        ? 'Fútbol Femenino'
+                        : 'Fútbol Masculino'}
                     </p>
                     {d.schedules && (
                       <p
@@ -372,7 +376,12 @@ export default function HomePage() {
                       </div>
                       <div className="match-teams">
                         <div className="match-team-home">
-                          <img src="/escudo.png" alt="CANV" className="match-team-logo" loading="lazy" />
+                          <img
+                            src="/escudo.png"
+                            alt="CANV"
+                            className="match-team-logo"
+                            loading="lazy"
+                          />
                           <span>C.A.N.V.</span>
                         </div>
                         <div className="match-center">
@@ -405,7 +414,10 @@ export default function HomePage() {
                     className="empty-state"
                     style={{ padding: 'var(--space-12) var(--space-4)' }}
                   >
-                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                    <div
+                      className="empty-state-icon"
+                      style={{ display: 'flex', justifyContent: 'center' }}
+                    >
                       <Calendar size={36} />
                     </div>
                     <p className="empty-state-title" style={{ fontSize: 'var(--text-base)' }}>
@@ -463,7 +475,10 @@ export default function HomePage() {
                     className="empty-state"
                     style={{ padding: 'var(--space-12) var(--space-4)' }}
                   >
-                    <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                    <div
+                      className="empty-state-icon"
+                      style={{ display: 'flex', justifyContent: 'center' }}
+                    >
                       <Trophy size={36} />
                     </div>
                     <p className="empty-state-title" style={{ fontSize: 'var(--text-base)' }}>
@@ -504,7 +519,11 @@ export default function HomePage() {
                 'Acceso a eventos del club',
                 'Apoyo directo a la institución',
               ].map((b) => (
-                <span key={b} className="membership-benefit" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <span
+                  key={b}
+                  className="membership-benefit"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
                   <Check size={15} /> {b}
                 </span>
               ))}
@@ -537,7 +556,10 @@ export default function HomePage() {
           <div className="palmares-showcase">
             {palmares.map((trophy) => (
               <div key={trophy.id} className="trophy-card animate-fade-in-up">
-                <div className="trophy-icon" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <div
+                  className="trophy-icon"
+                  style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                >
                   <Trophy size={28} />
                 </div>
                 <div className="trophy-year">{trophy.year}</div>

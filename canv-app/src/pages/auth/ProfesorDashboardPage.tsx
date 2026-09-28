@@ -89,7 +89,11 @@ export default function ProfesorDashboardPage() {
                 <p className="dashboard-email">{profile?.email}</p>
               </div>
             </div>
-            <button onClick={signOut} className="btn btn-outline-white btn-sm" title="Cerrar sesión">
+            <button
+              onClick={signOut}
+              className="btn btn-outline-white btn-sm"
+              title="Cerrar sesión"
+            >
               <LogOut size={15} /> Cerrar Sesión
             </button>
           </div>
@@ -100,7 +104,10 @@ export default function ProfesorDashboardPage() {
         {/* Resumen anual */}
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2
+              className="dashboard-section-title"
+              style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            >
               <CreditCard size={20} /> Mis Pagos y Haberes
             </h2>
             <select
@@ -113,11 +120,13 @@ export default function ProfesorDashboardPage() {
                 fontSize: 'var(--text-sm)',
               }}
             >
-              {Array.from({ length: new Date().getFullYear() - 2024 + 2 }, (_, i) => 2024 + i).map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
+              {Array.from({ length: new Date().getFullYear() - 2024 + 2 }, (_, i) => 2024 + i).map(
+                (y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ),
+              )}
             </select>
           </div>
 
@@ -214,7 +223,10 @@ export default function ProfesorDashboardPage() {
         {pagos.length > 0 && (
           <section className="dashboard-section">
             <div className="dashboard-section-header">
-              <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h2
+                className="dashboard-section-title"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
                 <FileText size={20} /> Historial de pagos {anio}
               </h2>
             </div>
@@ -349,7 +361,13 @@ export default function ProfesorDashboardPage() {
         {pagos.length === 0 && !loading && (
           <section className="dashboard-section">
             <div className="pending-carnet">
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-3)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  marginBottom: 'var(--space-3)',
+                }}
+              >
                 <FileText size={40} color="var(--color-text-muted)" />
               </div>
               <h3>Sin registros de pagos</h3>
@@ -363,7 +381,10 @@ export default function ProfesorDashboardPage() {
 
         <section className="dashboard-section">
           <div className="dashboard-section-header">
-            <h2 className="dashboard-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2
+              className="dashboard-section-title"
+              style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            >
               <User size={20} /> Mis Datos
             </h2>
           </div>

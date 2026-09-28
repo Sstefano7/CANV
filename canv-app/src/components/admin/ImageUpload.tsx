@@ -16,10 +16,7 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  // Reset img error if value changes externally
-  if (value && imgError && !value.includes('supabase')) {
-    // We only reset simple checks, actual error tracking is per load.
-  }
+  // Reset img error if value changes externally (handled per load via onError).
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -28,20 +25,23 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
     setImgError(false);
     const ext = file.name.split('.').pop() || 'jpg';
     const path = `${Date.now()}.${ext}`;
-    const { data, error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true });
+    const { data, error } = await supabase.storage
+      .from(bucket)
+      .upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
-    
+
     if (error) {
       toast('Error al subir imagen: ' + error.message, 'error');
     } else if (data) {
-      const publicUrl = (data as any).publicUrl || supabase.storage.from(bucket).getPublicUrl(path).data?.publicUrl;
+      const publicUrl =
+        data.publicUrl || supabase.storage.from(bucket).getPublicUrl(path).data?.publicUrl;
       if (publicUrl) {
         setImgError(false);
         onChange(publicUrl);
         toast('Imagen subida con éxito', 'success');
       }
     }
-    
+
     setUploading(false);
     if (inputRef.current) inputRef.current.value = '';
   };
@@ -49,7 +49,9 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
       {label && <label className="form-label">{label}</label>}
-      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}>
+      <div
+        style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}
+      >
         <input
           ref={inputRef}
           type="file"
@@ -70,7 +72,9 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
           placeholder="https://... (debe ser link directo .jpg/.png)"
           style={{ flex: 2, minWidth: 200 }}
         />
-        {uploading && <span className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} />}
+        {uploading && (
+          <span className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }} />
+        )}
       </div>
       {value && (
         <div style={{ marginTop: 'var(--space-1)' }}>

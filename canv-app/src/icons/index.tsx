@@ -731,8 +731,21 @@ export const Dumbbell: FC<IconProps> = ({ size = 24, ...p }) => (
 );
 
 export const Target: FC<IconProps> = ({ size = 24, ...p }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...p}>
-    <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" />
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...p}
+  >
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
   </svg>
 );
 
@@ -963,7 +976,3 @@ export const Handshake: FC<IconProps> = ({ size = 24, ...p }) => (
     <path d="m3 14 3.7-3.7a1 1 0 0 1 1.4 0l1.4 1.4a1 1 0 0 0 1.4 0l3.8-3.8a1 1 0 0 0 0-1.4L11.4 3.6a1 1 0 0 0-1.4 0L2.7 11a1 1 0 0 0 0 1.4z" />
   </svg>
 );
-
-
-
-

@@ -44,11 +44,7 @@ export default function GalleryPage() {
   return (
     <div>
       <div className="page-header-banner">
-        <img
-          src="/images/club/reserva.jpg"
-          alt="Galería"
-          className="page-header-bg"
-        />
+        <img src="/images/club/reserva.jpg" alt="Galería" className="page-header-bg" />
         <div className="page-header-overlay" />
         <div className="container page-header-content">
           <div className="section-label" style={{ color: 'rgba(255,255,255,0.6)' }}>

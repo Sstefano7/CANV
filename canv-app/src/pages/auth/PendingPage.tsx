@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Clock, Mail, Phone, Home } from '../../icons';
+import { Clock, Mail, Phone } from '../../icons';
 import './AuthPages.css';
 
 export default function PendingPage() {
   const { profile, signOut, accountStatus } = useAuth();
   const navigate = useNavigate();
 
-  // Cuando el admin aprueba al usuario (detectado via Supabase Realtime),
+  // Cuando el admin aprueba al usuario (detectado vía refresh de perfil),
   // redirigir automáticamente al dashboard sin necesidad de cerrar sesión.
   useEffect(() => {
     if (accountStatus === 'aprobado') {
@@ -21,10 +21,7 @@ export default function PendingPage() {
   return (
     <div className="auth-page">
       <div className="auth-bg">
-        <img
-          src="/images/club/primera.jpg"
-          alt="Fondo CANV"
-        />
+        <img src="/images/club/primera.jpg" alt="Fondo CANV" />
         <div className="auth-bg-overlay" />
       </div>
 
