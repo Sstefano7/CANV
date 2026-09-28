@@ -73,6 +73,29 @@ export interface Tournament {
 }
 
 // ============================================================
+// NORMALIZACIÓN DE CATEGORÍAS
+// ============================================================
+export const TOURNAMENT_CATEGORIES = [
+  'Primera División',
+  'Reserva Sub-25',
+  'Primera División Femenino',
+] as const;
+
+export function normalizeCategory(cat?: string | null): string {
+  if (!cat) return '';
+  const s = cat.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (s.includes('femenin')) return 'Primera División Femenino';
+  if (s.includes('reserva') || s.includes('sub25')) return 'Reserva Sub-25';
+  if (s.includes('primera')) return 'Primera División';
+  return cat.trim();
+}
+
+export function isSameCategory(catA?: string | null, catB?: string | null): boolean {
+  if (!catA || !catB) return false;
+  return normalizeCategory(catA) === normalizeCategory(catB);
+}
+
+// ============================================================
 // PARSEO Y SERIALIZACIÓN DE GOLEADORES DE UN PARTIDO
 // ============================================================
 export function parseMatchScorers(notes?: string | null): MatchScorersData {
@@ -238,7 +261,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     id: 'torneo-reserva-2026',
     nombre: 'Torneo Oficial Reserva Sub-25',
     temporada: '2026',
-    categoria: 'Reserva (Sub 25)',
+    categoria: 'Reserva Sub-25',
     is_active: true,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -491,7 +514,7 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
     torneo: 'Liga Federalense de Fútbol 2026',
   },
 
-  // Reserva (Sub 25)
+  // Reserva Sub-25
   {
     id: 'sc-res-1',
     posicion: 1,
@@ -501,7 +524,7 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
     goles: 6,
     partidos: 7,
     es_canv: true,
-    categoria: 'Reserva (Sub 25)',
+    categoria: 'Reserva Sub-25',
     torneo: 'Torneo Oficial Reserva Sub-25 2026',
   },
   {
@@ -511,7 +534,7 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
     equipo: 'Sportivo Belgrano',
     goles: 5,
     partidos: 6,
-    categoria: 'Reserva (Sub 25)',
+    categoria: 'Reserva Sub-25',
     torneo: 'Torneo Oficial Reserva Sub-25 2026',
   },
   {
@@ -523,7 +546,7 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
     goles: 4,
     partidos: 7,
     es_canv: true,
-    categoria: 'Reserva (Sub 25)',
+    categoria: 'Reserva Sub-25',
     torneo: 'Torneo Oficial Reserva Sub-25 2026',
   },
 
@@ -622,7 +645,14 @@ export async function fetchTournaments(): Promise<Tournament[]> {
     if (data && data.value) {
       const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        const merged = [...parsed];
+        TOURNAMENT_CATEGORIES.forEach((cat) => {
+          if (!merged.some((t) => isSameCategory(t.categoria, cat))) {
+            const initialForCat = INITIAL_TOURNAMENTS.find((it) => isSameCategory(it.categoria, cat));
+            if (initialForCat) merged.push(initialForCat);
+          }
+        });
+        return merged;
       }
     }
   } catch (err) {
@@ -897,7 +927,8 @@ export function syncTournamentWithMatches(
 ): Tournament {
   const finished = matches.filter(
     (m) =>
-      (m.category === tournament.categoria || (!m.category && tournament.categoria === 'Primera División')) &&
+      (isSameCategory(m.category, tournament.categoria) ||
+        (!m.category && isSameCategory(tournament.categoria, 'Primera División'))) &&
       m.result &&
       m.result !== 'Pendiente',
   );

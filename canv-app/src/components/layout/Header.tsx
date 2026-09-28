@@ -14,6 +14,7 @@ import {
   Users,
   Calendar,
   Trophy,
+  Target,
   Image,
   FileText,
   Users2,
@@ -133,6 +134,18 @@ function buildNavItems(disciplines: Discipline[]): NavItem[] {
     label: 'Fixture / Resultados',
     href: '/fixture',
     icon: <Calendar size={16} />,
+  });
+
+  futbolChildren.push({
+    label: 'Tabla de Posiciones',
+    href: '/fixture?view=posiciones',
+    icon: <Trophy size={16} />,
+  });
+
+  futbolChildren.push({
+    label: 'Goleadores del Torneo',
+    href: '/fixture?view=goleadores',
+    icon: <Target size={16} />,
   });
 
   return [

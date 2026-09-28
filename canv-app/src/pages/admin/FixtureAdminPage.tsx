@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import AdminModal from '../../components/admin/AdminModal';
@@ -23,6 +24,10 @@ import {
   STANDARD_REGIONAL_CLUBS,
   DEFAULT_STANDINGS,
   DEFAULT_SCORERS,
+  INITIAL_TOURNAMENTS,
+  TOURNAMENT_CATEGORIES,
+  isSameCategory,
+  normalizeCategory,
   type MatchGoal,
   type StandingRow,
   type ScorerRow,
@@ -86,7 +91,23 @@ function toDatetimeLocal(val: any): string {
 
 export default function FixtureAdminPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'partidos' | 'posiciones' | 'goleadores'>('partidos');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const initialTab =
+    tabParam === 'posiciones' || tabParam === 'torneos'
+      ? 'posiciones'
+      : tabParam === 'goleadores'
+        ? 'goleadores'
+        : 'partidos';
+
+  const [activeTab, setActiveTab] = useState<'partidos' | 'posiciones' | 'goleadores'>(initialTab);
+
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'posiciones' || t === 'torneos') setActiveTab('posiciones');
+    else if (t === 'goleadores') setActiveTab('goleadores');
+    else if (t === 'partidos') setActiveTab('partidos');
+  }, [searchParams]);
 
   // Partidos
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -544,11 +565,24 @@ export default function FixtureAdminPage() {
   // ------------------------------------------------------------
   // GESTIÓN DE TORNEOS Y EQUIPOS
   // ------------------------------------------------------------
-  const categoryTournaments = tournaments.filter((t) => t.categoria === standingsCategory);
+  const categoryTournaments = tournaments.filter((t) => isSameCategory(t.categoria, standingsCategory));
   const activeTournament =
     categoryTournaments.find((t) => t.id === selectedTournamentId) ||
     categoryTournaments.find((t) => t.is_active) ||
     categoryTournaments[0];
+
+  // Auto-aprovisionar torneo oficial si no existe ninguno para la categoría actual
+  useEffect(() => {
+    if (!loading && tournaments.length > 0 && categoryTournaments.length === 0) {
+      const initCat = INITIAL_TOURNAMENTS.find((it) => isSameCategory(it.categoria, standingsCategory));
+      if (initCat) {
+        const updated = [...tournaments, initCat];
+        setTournaments(updated);
+        setSelectedTournamentId(initCat.id);
+        persistTournaments(updated).catch(console.error);
+      }
+    }
+  }, [loading, tournaments, categoryTournaments.length, standingsCategory]);
 
   // Crear un nuevo torneo
   const handleCreateTournament = async () => {
@@ -951,11 +985,11 @@ export default function FixtureAdminPage() {
   }
 
   const filteredStandings = standings
-    .filter((s) => s.categoria === standingsCategory)
+    .filter((s) => isSameCategory(s.categoria, standingsCategory))
     .sort((a, b) => a.posicion - b.posicion);
 
   const filteredScorers = scorers
-    .filter((s) => s.categoria === scorersCategory)
+    .filter((s) => isSameCategory(s.categoria, scorersCategory))
     .sort((a, b) => a.posicion - b.posicion);
 
   return (
@@ -1019,21 +1053,30 @@ export default function FixtureAdminPage() {
       >
         <button
           className={`tab ${activeTab === 'partidos' ? 'active' : ''}`}
-          onClick={() => setActiveTab('partidos')}
+          onClick={() => {
+            setActiveTab('partidos');
+            setSearchParams({ tab: 'partidos' });
+          }}
           style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
           <Calendar size={16} /> Partidos y Fixture ({matches.length})
         </button>
         <button
           className={`tab ${activeTab === 'posiciones' ? 'active' : ''}`}
-          onClick={() => setActiveTab('posiciones')}
+          onClick={() => {
+            setActiveTab('posiciones');
+            setSearchParams({ tab: 'posiciones' });
+          }}
           style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
           <Trophy size={16} /> Torneos y Posiciones
         </button>
         <button
           className={`tab ${activeTab === 'goleadores' ? 'active' : ''}`}
-          onClick={() => setActiveTab('goleadores')}
+          onClick={() => {
+            setActiveTab('goleadores');
+            setSearchParams({ tab: 'goleadores' });
+          }}
           style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
           <Target size={16} /> Tabla de Goleadores
@@ -1266,16 +1309,18 @@ export default function FixtureAdminPage() {
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
                 Categoría:
               </span>
-              {['Primera División', 'Reserva (Sub 25)', 'Primera División Femenino'].map((cat) => (
+              {TOURNAMENT_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   className={`btn btn-xs ${
-                    standingsCategory === cat ? 'btn-primary' : 'btn-outline'
+                    isSameCategory(standingsCategory, cat) ? 'btn-primary' : 'btn-outline'
                   }`}
                   onClick={() => {
                     setStandingsCategory(cat);
-                    const matching = tournaments.find((t) => t.categoria === cat && t.is_active) || tournaments.find((t) => t.categoria === cat);
+                    const matching =
+                      tournaments.find((t) => isSameCategory(t.categoria, cat) && t.is_active) ||
+                      tournaments.find((t) => isSameCategory(t.categoria, cat));
                     if (matching) setSelectedTournamentId(matching.id);
                   }}
                 >
@@ -1764,12 +1809,12 @@ export default function FixtureAdminPage() {
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
                 Categoría:
               </span>
-              {['Primera División', 'Reserva (Sub 25)', 'Primera División Femenino'].map((cat) => (
+              {TOURNAMENT_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   className={`btn btn-xs ${
-                    scorersCategory === cat ? 'btn-primary' : 'btn-outline'
+                    isSameCategory(scorersCategory, cat) ? 'btn-primary' : 'btn-outline'
                   }`}
                   onClick={() => setScorersCategory(cat)}
                 >

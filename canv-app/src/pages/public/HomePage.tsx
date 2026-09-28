@@ -681,9 +681,14 @@ export default function HomePage() {
               <div className="section-label">Actividad Deportiva</div>
               <h2 className="section-title">Partidos & Resultados</h2>
             </div>
-            <Link to="/fixture" className="btn btn-secondary btn-sm">
-              Fixture completo <ArrowRight size={14} />
-            </Link>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <Link to="/fixture?view=posiciones" className="btn btn-outline btn-sm">
+                <Trophy size={14} /> Tabla de Posiciones
+              </Link>
+              <Link to="/fixture" className="btn btn-secondary btn-sm">
+                Fixture completo <ArrowRight size={14} />
+              </Link>
+            </div>
           </div>
 
           <div className="fixture-two-col">
@@ -830,6 +835,70 @@ export default function HomePage() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+
+          {/* Banner de acceso a Tabla de Posiciones y Goleadores */}
+          <div
+            style={{
+              marginTop: 'var(--space-8)',
+              background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-6)',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 'var(--space-4)',
+              boxShadow: 'var(--shadow-md)',
+              border: '1px solid rgba(255,255,255,0.08)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 'var(--radius-lg)',
+                  background: 'rgba(229, 37, 33, 0.15)',
+                  color: 'var(--color-primary-light)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Trophy size={24} />
+              </div>
+              <div>
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    textTransform: 'uppercase',
+                    letterSpacing: '1px',
+                    color: '#94a3b8',
+                    fontWeight: 700,
+                  }}
+                >
+                  Temporada Oficial 2026 • Liga Federalense
+                </span>
+                <h4 style={{ margin: '2px 0 0', fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+                  Tabla de Posiciones y Goleadores Oficiales
+                </h4>
+                <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#cbd5e1' }}>
+                  Consultá las posiciones de Primera División, Reserva Sub-25 y Femenino con todos los clubes regionales y sus escudos.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <Link to="/fixture?view=posiciones" className="btn btn-primary btn-sm">
+                <Trophy size={14} /> Ver Tabla de Posiciones
+              </Link>
+              <Link to="/fixture?view=goleadores" className="btn btn-outline-white btn-sm">
+                Ver Goleadores →
+              </Link>
             </div>
           </div>
         </div>

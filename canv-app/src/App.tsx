@@ -302,6 +302,9 @@ export default function App() {
                 <Route path="galeria" element={<GaleriaAdminPage />} />
                 <Route path="disciplinas" element={<DisciplinasAdminPage />} />
                 <Route path="partidos" element={<FixtureAdminPage />} />
+                <Route path="fixture" element={<Navigate to="/admin/partidos" replace />} />
+                <Route path="posiciones" element={<Navigate to="/admin/partidos?tab=posiciones" replace />} />
+                <Route path="torneos" element={<Navigate to="/admin/partidos?tab=posiciones" replace />} />
                 <Route path="jugadores" element={<JugadoresAdminPage />} />
                 <Route path="cuerpo-tecnico" element={<CuerpoTecnicoAdminPage />} />
                 <Route path="logros" element={<LogrosAdminPage />} />

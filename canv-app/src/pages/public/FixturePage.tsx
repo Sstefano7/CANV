@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Calendar, MapPin, ChevronRight, Trophy, Target, Shield } from '../../icons';
 import { db } from '../../lib/db';
 import { formatMatchDate, isPast } from '../../utils/dateUtils';
@@ -7,6 +8,8 @@ import {
   parseMatchScorers,
   fetchStandings,
   fetchScorers,
+  isSameCategory,
+  normalizeCategory,
   type StandingRow,
   type ScorerRow,
 } from '../../lib/tournamentService';
@@ -34,8 +37,28 @@ interface DisciplineItem {
 }
 
 export default function FixturePage() {
-  const [activeView, setActiveView] = useState<'fixture' | 'posiciones' | 'goleadores'>('fixture');
-  const [activeCategory, setActiveCategory] = useState('Todas');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const viewParam = searchParams.get('view') || searchParams.get('tab');
+  const catParam = searchParams.get('categoria') || searchParams.get('cat') || searchParams.get('c');
+
+  const initialView =
+    viewParam === 'posiciones' || viewParam === 'tabla'
+      ? 'posiciones'
+      : viewParam === 'goleadores'
+        ? 'goleadores'
+        : 'fixture';
+
+  const [activeView, setActiveView] = useState<'fixture' | 'posiciones' | 'goleadores'>(initialView);
+
+  const initialCat = catParam
+    ? catParam.toLowerCase().includes('femenin')
+      ? 'Primera División Femenino'
+      : catParam.toLowerCase().includes('reserva') || catParam.toLowerCase().includes('sub25')
+        ? 'Reserva Sub-25'
+        : 'Primera División'
+    : 'Todas';
+
+  const [activeCategory, setActiveCategory] = useState(initialCat);
   const [matches, setMatches] = useState<FixtureMatch[]>(mockMatches as unknown as FixtureMatch[]);
   const [dbDisciplines, setDbDisciplines] = useState<DisciplineItem[]>(
     mockDisciplines as unknown as DisciplineItem[],
@@ -43,6 +66,13 @@ export default function FixturePage() {
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [scorers, setScorers] = useState<ScorerRow[]>([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const v = searchParams.get('view') || searchParams.get('tab');
+    if (v === 'posiciones' || v === 'tabla') setActiveView('posiciones');
+    else if (v === 'goleadores') setActiveView('goleadores');
+    else if (v === 'fixture') setActiveView('fixture');
+  }, [searchParams]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -69,17 +99,17 @@ export default function FixturePage() {
     fetchData();
   }, []);
 
-  const categories = ['Todas', 'Primera División', 'Reserva (Sub 25)', 'Primera División Femenino'];
+  const categories = ['Todas', 'Primera División', 'Reserva Sub-25', 'Primera División Femenino'];
 
   const filteredMatches = matches.filter((m) => {
     if (activeCategory === 'Todas') return true;
-    return m.disciplina?.category === activeCategory;
+    return isSameCategory(m.disciplina?.category, activeCategory);
   });
 
   const currentDisciplines =
     activeCategory === 'Todas'
       ? dbDisciplines
-      : dbDisciplines.filter((d) => d.category === activeCategory);
+      : dbDisciplines.filter((d) => isSameCategory(d.category, activeCategory));
 
   const upcoming = filteredMatches.filter((m) => !isPast(m.match_date));
   const results = filteredMatches.filter((m) => isPast(m.match_date) && m.result !== 'Pendiente');
@@ -89,12 +119,12 @@ export default function FixturePage() {
     activeCategory === 'Todas' ? 'Primera División' : activeCategory;
 
   const currentStandings = standings
-    .filter((s) => s.categoria === targetCategory)
+    .filter((s) => isSameCategory(s.categoria, targetCategory))
     .sort((a, b) => a.posicion - b.posicion);
 
   // Filtrado de goleadores
   const currentScorers = scorers
-    .filter((s) => s.categoria === targetCategory)
+    .filter((s) => isSameCategory(s.categoria, targetCategory))
     .sort((a, b) => a.posicion - b.posicion);
 
   return (
@@ -126,7 +156,10 @@ export default function FixturePage() {
               <button
                 type="button"
                 className={`fixture-view-tab ${activeView === 'fixture' ? 'active' : ''}`}
-                onClick={() => setActiveView('fixture')}
+                onClick={() => {
+                  setActiveView('fixture');
+                  setSearchParams({ view: 'fixture' });
+                }}
               >
                 <Calendar size={18} />
                 <span>Partidos & Fixture</span>
@@ -134,7 +167,10 @@ export default function FixturePage() {
               <button
                 type="button"
                 className={`fixture-view-tab ${activeView === 'posiciones' ? 'active' : ''}`}
-                onClick={() => setActiveView('posiciones')}
+                onClick={() => {
+                  setActiveView('posiciones');
+                  setSearchParams({ view: 'posiciones' });
+                }}
               >
                 <Trophy size={18} />
                 <span>Tabla de Posiciones</span>
@@ -142,7 +178,10 @@ export default function FixturePage() {
               <button
                 type="button"
                 className={`fixture-view-tab ${activeView === 'goleadores' ? 'active' : ''}`}
-                onClick={() => setActiveView('goleadores')}
+                onClick={() => {
+                  setActiveView('goleadores');
+                  setSearchParams({ view: 'goleadores' });
+                }}
               >
                 <Target size={18} />
                 <span>Goleadores</span>

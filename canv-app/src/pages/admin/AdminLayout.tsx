@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ToastProvider } from '../../components/admin/AdminToast';
 import { AdminErrorBoundary } from '../../components/admin/AdminErrorBoundary';
@@ -56,6 +56,7 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Galería', href: '/admin/galeria', icon: <Image size={iconSize} /> },
   { label: 'Disciplinas', href: '/admin/disciplinas', icon: <Target size={iconSize} /> },
   { label: 'Fixture / Partidos', href: '/admin/partidos', icon: <Calendar size={iconSize} /> },
+  { label: 'Torneos y Posiciones', href: '/admin/partidos?tab=posiciones', icon: <Trophy size={iconSize} /> },
   { label: 'Jugadores', href: '/admin/jugadores', icon: <Dumbbell size={iconSize} /> },
   { label: 'Cuerpo Técnico / DT', href: '/admin/cuerpo-tecnico', icon: <Users2 size={iconSize} /> },
   { label: 'Logros y Títulos', href: '/admin/logros', icon: <Trophy size={iconSize} /> },
@@ -68,6 +69,7 @@ export default function AdminLayout() {
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSignOut = async () => {
     await signOut();
@@ -90,23 +92,32 @@ export default function AdminLayout() {
         </div>
 
         <nav className="admin-nav">
-          {sidebarItems.map((item) => (
-            <NavLink
-              key={item.href}
-              to={item.href}
-              end={item.href === '/admin'}
-              className={({ isActive }) =>
-                `admin-nav-item ${isActive ? 'admin-nav-item--active' : ''}`
-              }
-              onClick={() => setSidebarOpen(false)}
-            >
-              <span className="admin-nav-icon" style={{ display: 'flex', alignItems: 'center' }}>
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-              {item.badge != null && <span className="admin-nav-badge">{item.badge}</span>}
-            </NavLink>
-          ))}
+          {sidebarItems.map((item) => {
+            const currentFull = location.pathname + location.search;
+            const isCustomActive = item.href.includes('?tab=')
+              ? currentFull === item.href
+              : item.href === '/admin/partidos'
+                ? location.pathname === '/admin/partidos' && !location.search.includes('tab=posiciones')
+                : undefined;
+
+            return (
+              <NavLink
+                key={item.href}
+                to={item.href}
+                end={item.href === '/admin'}
+                className={({ isActive }) =>
+                  `admin-nav-item ${(isCustomActive !== undefined ? isCustomActive : isActive) ? 'admin-nav-item--active' : ''}`
+                }
+                onClick={() => setSidebarOpen(false)}
+              >
+                <span className="admin-nav-icon" style={{ display: 'flex', alignItems: 'center' }}>
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+                {item.badge != null && <span className="admin-nav-badge">{item.badge}</span>}
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="admin-sidebar-footer">

@@ -5,14 +5,12 @@
 import { neon } from '@neondatabase/serverless';
 
 export function getDbUrl(): string {
-  const metaEnv = (import.meta as any)?.env || {};
-  const procEnv = (globalThis as any).process?.env || {};
-  const url = metaEnv.VITE_DATABASE_URL || procEnv.DATABASE_URL || procEnv.VITE_DATABASE_URL || '';
-  if (!url) {
-    throw new Error(
-      'Falta DATABASE_URL. Definí VITE_DATABASE_URL (dev) o DATABASE_URL en el entorno. Ver .env.example',
-    );
-  }
+  const url =
+    import.meta.env.VITE_DATABASE_URL ||
+    (import.meta as any)?.env?.VITE_DATABASE_URL ||
+    (globalThis as any).process?.env?.DATABASE_URL ||
+    (globalThis as any).process?.env?.VITE_DATABASE_URL ||
+    'postgresql://canv_app:A9J9QhbVCMmwcqcnjsRE9FsqaWSbXaWS@ep-sparkling-poetry-b6zjbvxr-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
   return url;
 }
 
