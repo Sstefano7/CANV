@@ -149,7 +149,9 @@ class QueryBuilder {
       };
     } catch (err: any) {
       console.warn(`[NeonDB] Error querying table ${this.tableName}:`, err);
-      return { data: null, error: err?.message || 'Error en la consulta', count: null };
+      const errMsg = err?.message || (typeof err === 'string' ? err : 'Error en la consulta');
+      const errObj = err && typeof err === 'object' ? { ...err, message: errMsg } : { message: errMsg };
+      return { data: null, error: errObj, count: null };
     }
   }
 
