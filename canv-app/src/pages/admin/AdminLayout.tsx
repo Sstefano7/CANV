@@ -39,6 +39,11 @@ const iconSize = 20;
 
 const sidebarItems: SidebarItem[] = [
   { label: 'Inicio', href: '/admin', icon: <Home size={iconSize} /> },
+  {
+    label: 'Auditoría y Backups',
+    href: '/admin/auditoria',
+    icon: <Shield size={iconSize} />,
+  },
   { label: 'Usuarios', href: '/admin/usuarios', icon: <Users size={iconSize} /> },
   {
     label: 'Grupos Familiares',
@@ -56,11 +61,6 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Logros y Títulos', href: '/admin/logros', icon: <Trophy size={iconSize} /> },
   { label: 'Tienda', href: '/admin/tienda', icon: <ShoppingBag size={iconSize} /> },
   { label: 'Sponsors', href: '/admin/sponsors', icon: <Handshake size={iconSize} /> },
-  {
-    label: 'Auditoría y Backups',
-    href: '/admin/auditoria',
-    icon: <Shield size={iconSize} />,
-  },
 ];
 
 export default function AdminLayout() {
@@ -159,6 +159,14 @@ export default function AdminLayout() {
                 <Moon size={16} className="theme-moon-icon" />
               )}
             </button>
+            <Link
+              to="/admin/auditoria"
+              className="btn btn-ghost btn-sm"
+              style={{ gap: 'var(--space-1)', color: '#ef4444' }}
+              title="Auditoría y Backups"
+            >
+              <Shield size={14} /> Auditoría
+            </Link>
             <Link
               to="/"
               className="btn btn-ghost btn-sm"

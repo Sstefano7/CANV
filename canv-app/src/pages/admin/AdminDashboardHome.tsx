@@ -12,6 +12,7 @@ import {
   CheckCircle,
   AlertCircle,
   ArrowRight,
+  Shield,
 } from '../../icons';
 import './Admin.css';
 
@@ -64,6 +65,13 @@ export default function AdminDashboardHome() {
   }, []);
 
   const quickActions = [
+    {
+      label: 'Auditoría y Backups',
+      href: '/admin/auditoria',
+      icon: <Shield size={22} />,
+      color: '#dc2626',
+      desc: 'Logs de seguridad, eventos y copias SQL/JSON',
+    },
     {
       label: 'Aprobar usuarios',
       href: '/admin/usuarios',
