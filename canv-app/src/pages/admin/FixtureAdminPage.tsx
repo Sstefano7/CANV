@@ -68,15 +68,18 @@ interface PlayerItem {
   disciplina_id: string;
 }
 
-// Rivales habituales de la Liga Federalense para sugerir con 1 clic
+// Rivales habituales de la Liga Federalense para sugerir con 1 clic (con sus escudos)
 const PRESET_OPPONENTS = [
-  { name: 'Atlético Crespo', logo: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=100&auto=format&fit=crop&q=80' },
-  { name: 'Sportivo Belgrano', logo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&auto=format&fit=crop&q=80' },
-  { name: 'Defensores del Norte', logo: 'https://images.unsplash.com/photo-1551958219-acbc608c6377?w=100&auto=format&fit=crop&q=80' },
-  { name: 'Unión Federalense', logo: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?w=100&auto=format&fit=crop&q=80' },
-  { name: 'Deportivo Federal', logo: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=100&auto=format&fit=crop&q=80' },
-  { name: 'Atlético Feliciano', logo: 'https://images.unsplash.com/photo-1511886929837-354d827aae26?w=100&auto=format&fit=crop&q=80' },
-  { name: 'Talleres Federal', logo: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=100&auto=format&fit=crop&q=80' },
+  { name: '4 Hachazos', logo: '/images/escudos/4-hachazos.png' },
+  { name: 'Ateneo', logo: '/images/escudos/Ateneo.png' },
+  { name: 'Defensores', logo: '/images/escudos/Defensores.png' },
+  { name: 'Dieguito', logo: '/images/escudos/Dieguito.png' },
+  { name: 'El Silbido', logo: '/images/escudos/el-silbido.png' },
+  { name: 'Itatí', logo: '/images/escudos/Itati.png' },
+  { name: 'Las Delicias', logo: '/images/escudos/las-delicias.png' },
+  { name: 'Las Flores', logo: '/images/escudos/las-flores.png' },
+  { name: 'Malvinas', logo: '/images/escudos/Malvinas.png' },
+  { name: 'Talleres', logo: '/images/escudos/Talleres.png' },
 ];
 
 function toDatetimeLocal(val: any): string {
@@ -510,8 +513,8 @@ export default function FixtureAdminPage() {
     const sampleMatches = [
       {
         disciplina_id: dPrimera,
-        opponent_name: 'Atlético Crespo',
-        opponent_logo_url: PRESET_OPPONENTS[0].logo,
+        opponent_name: 'Dieguito',
+        opponent_logo_url: '/images/escudos/Dieguito.png',
         match_date: new Date(Date.now() + 86400000 * 3).toISOString(),
         location: 'local',
         venue_name: 'Estadio C.A.N.V.',
@@ -521,18 +524,18 @@ export default function FixtureAdminPage() {
       },
       {
         disciplina_id: dReserva,
-        opponent_name: 'Sportivo Belgrano',
-        opponent_logo_url: PRESET_OPPONENTS[1].logo,
+        opponent_name: 'Talleres',
+        opponent_logo_url: '/images/escudos/Talleres.png',
         match_date: new Date(Date.now() + 86400000 * 5).toISOString(),
         location: 'visitante',
-        venue_name: 'Cancha Sportivo Belgrano',
+        venue_name: 'Cancha Talleres',
         result: 'Pendiente',
         competition: 'Torneo Oficial Reserva Sub-25',
       },
       {
         disciplina_id: dFemenino,
-        opponent_name: 'Unión Federalense',
-        opponent_logo_url: PRESET_OPPONENTS[3].logo,
+        opponent_name: 'Defensores',
+        opponent_logo_url: '/images/escudos/Defensores.png',
         match_date: new Date(Date.now() - 86400000 * 4).toISOString(),
         location: 'local',
         venue_name: 'Estadio C.A.N.V.',
@@ -546,17 +549,17 @@ export default function FixtureAdminPage() {
             { player: 'Milagros Vega', minute: "52'", is_canv: true },
             { player: 'Florencia Acosta', minute: "81'", is_canv: true },
           ],
-          opponent_goals: [{ player: 'Camila Villalba', minute: "38'", is_canv: false }],
+          opponent_goals: [{ player: 'Luciana Cardozo', minute: "38'", is_canv: false }],
           notes: 'Gran victoria con doblete de Florencia Acosta.',
         }),
       },
       {
         disciplina_id: dPrimera,
-        opponent_name: 'Defensores del Norte',
-        opponent_logo_url: PRESET_OPPONENTS[2].logo,
+        opponent_name: 'El Silbido',
+        opponent_logo_url: '/images/escudos/el-silbido.png',
         match_date: new Date(Date.now() - 86400000 * 8).toISOString(),
         location: 'visitante',
-        venue_name: 'Estadio Defensores',
+        venue_name: 'Estadio El Silbido',
         result: '2-1',
         home_score: 1,
         away_score: 2,
