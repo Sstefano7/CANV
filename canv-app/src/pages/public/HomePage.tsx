@@ -111,9 +111,11 @@ interface MatchData {
   id: string;
   match_date: string;
   opponent_name: string;
+  opponent_logo_url?: string;
   location: string;
   venue_name?: string;
   result: string;
+  notes?: string;
   disciplina?: { name: string; category?: string };
 }
 
@@ -255,12 +257,24 @@ export default function HomePage() {
                   Próximo Partido
                 </div>
                 <div className="ticker-match">
-                  <span className="ticker-team">C.A.N.V.</span>
+                  <span className="ticker-team" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <img src="/escudo.png" alt="CANV" style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                    C.A.N.V.
+                  </span>
                   <div className="ticker-vs">
                     <span className="vs-text">vs</span>
                     <div className="ticker-date">{formatMatchDate(featuredMatch.match_date)}</div>
                   </div>
-                  <span className="ticker-team">{featuredMatch.opponent_name}</span>
+                  <span className="ticker-team" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    {featuredMatch.opponent_logo_url && (
+                      <img
+                        src={featuredMatch.opponent_logo_url}
+                        alt={featuredMatch.opponent_name}
+                        style={{ width: 18, height: 18, objectFit: 'contain', borderRadius: '50%', background: '#fff' }}
+                      />
+                    )}
+                    {featuredMatch.opponent_name}
+                  </span>
                 </div>
                 <div className="ticker-meta">
                   <span className={`ticker-location ${featuredMatch.location}`}>
@@ -817,9 +831,18 @@ export default function HomePage() {
                         </div>
                         <div className="match-team-away">
                           <span>{match.opponent_name}</span>
-                          <div className="match-team-placeholder-logo">
-                            {match.opponent_name.charAt(0)}
-                          </div>
+                          {match.opponent_logo_url ? (
+                            <img
+                              src={match.opponent_logo_url}
+                              alt={match.opponent_name}
+                              className="match-team-logo"
+                              style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: '50%', background: '#fff' }}
+                            />
+                          ) : (
+                            <div className="match-team-placeholder-logo">
+                              {match.opponent_name.charAt(0)}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="match-meta">
@@ -885,9 +908,18 @@ export default function HomePage() {
                           </div>
                           <div className="match-team-away">
                             <span>{match.opponent_name}</span>
-                            <div className="match-team-placeholder-logo">
-                              {match.opponent_name.charAt(0)}
-                            </div>
+                            {match.opponent_logo_url ? (
+                              <img
+                                src={match.opponent_logo_url}
+                                alt={match.opponent_name}
+                                className="match-team-logo"
+                                style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: '50%', background: '#fff' }}
+                              />
+                            ) : (
+                              <div className="match-team-placeholder-logo">
+                                {match.opponent_name.charAt(0)}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
