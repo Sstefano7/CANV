@@ -318,179 +318,139 @@ export default function HomePage() {
       {/* ======= SECCIÓN DEDICADA: INDUMENTARIA OFICIAL 2026 ======= */}
       <section className="kits-section" id="indumentaria">
         <div className="container">
-          <div className="section-header" style={{ marginBottom: 'var(--space-10)' }}>
-            <div>
-              <div className="section-label" style={{ color: 'var(--color-primary-light)' }}>
-                Temporada Oficial 2026
-              </div>
-              <h2 className="section-title" style={{ color: '#ffffff' }}>
-                La Piel del <span style={{ color: 'var(--color-primary-light)' }}>C.A.N.V.</span>
-              </h2>
-              <p
-                style={{
-                  color: 'rgba(255, 255, 255, 0.75)',
-                  fontSize: 'var(--text-base)',
-                  maxWidth: 640,
-                  marginTop: 'var(--space-2)',
-                }}
-              >
-                Diseñada para la alta competencia y el sentido de pertenencia. Conocé los conjuntos oficiales que visten a cada una de nuestras divisiones con orgullo rojinegro y azul.
-              </p>
+          {/* Encabezado Centrado */}
+          <div className="kits-header-center animate-fade-in-up">
+            <div className="section-label" style={{ color: 'var(--color-primary-light)' }}>
+              Temporada Oficial 2026
             </div>
-            <Link
-              to="/tienda"
-              className="btn btn-secondary btn-sm"
-              style={{ alignSelf: 'flex-start' }}
-            >
-              <ShoppingBag size={16} /> Tienda Oficial <ArrowRight size={14} />
-            </Link>
+            <h2 className="section-title" style={{ color: '#ffffff' }}>
+              La Piel del <span style={{ color: 'var(--color-primary-light)' }}>C.A.N.V.</span>
+            </h2>
+            <p className="kits-header-desc">
+              Diseñada para la alta competencia y el sentido de pertenencia. Conocé los conjuntos oficiales que visten a cada una de nuestras divisiones con orgullo rojinegro y azul.
+            </p>
           </div>
 
-          <div className="kits-grid">
-            {/* Columna Izquierda: Selector de Categorías y Detalles */}
-            <div className="kits-info-col animate-fade-in-up">
-              <div className="hero-kit-pills-label">
-                <span>Elegí una categoría para explorar</span>
-              </div>
-              <div className="hero-kit-pills">
-                {CANV_KITS.map((kit, idx) => (
-                  <button
-                    key={kit.id}
-                    type="button"
-                    className={`hero-kit-pill ${idx === selectedKitIndex ? 'hero-kit-pill--active' : ''}`}
-                    onClick={() => setSelectedKitIndex(idx)}
-                  >
-                    <span>{kit.badge.split(' ')[0]}</span>
-                    <span>{kit.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Ficha técnica del conjunto */}
+          {/* 1. SHOWCASE CENTRADO — CONJUNTO COMPLETO */}
+          <div className="kits-center-showcase-wrap animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+            <div
+              className="hero-kit-showcase"
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+            >
+              {/* Glow backdrop con colores CANV */}
               <div
-                className="hero-kit-info-box"
-                style={{ maxWidth: '100%', marginBottom: 'var(--space-6)' }}
-              >
-                <div className="hero-kit-info-tag">{activeKit.tag}</div>
-                <h3
-                  style={{
-                    fontSize: '1.4rem',
-                    fontWeight: 800,
-                    color: '#ffffff',
-                    margin: '4px 0 8px',
-                  }}
-                >
-                  Conjunto Oficial {activeKit.label}
-                </h3>
-                <div
-                  className="hero-kit-info-desc"
-                  style={{ fontSize: '0.95rem', lineHeight: 1.6 }}
-                >
-                  {activeKit.description}
-                </div>
-              </div>
-
-              {/* Atributos oficiales */}
-              <div
+                className="hero-kit-glow"
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                  gap: 'var(--space-3)',
-                  marginBottom: 'var(--space-8)',
+                  background: `radial-gradient(circle at 50% 50%, ${activeKit.accentColor}66 0%, rgba(30, 58, 138, 0.45) 50%, rgba(229, 37, 33, 0.22) 100%)`,
                 }}
-              >
+              />
+
+              {/* Tarjeta de vidrio con la imagen del conjunto completo */}
+              <div className="hero-kit-card">
                 <div
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    padding: '12px 16px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}
+                  className="hero-kit-img-frame"
+                  onClick={() => setShowKitModal(true)}
+                  title="Hacé clic para ampliar y ver en alta resolución"
                 >
-                  <div
-                    style={{
-                      fontSize: '0.72rem',
-                      color: 'rgba(255, 255, 255, 0.6)',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Escudo
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '0.9rem',
-                      color: '#ffffff',
-                      fontWeight: 600,
-                      marginTop: '2px',
-                    }}
-                  >
-                    Bordado Oficial HD
+                  <img
+                    key={activeKit.id}
+                    src={activeKit.image}
+                    alt={`Indumentaria ${activeKit.label} C.A.N.V.`}
+                    className="hero-kit-img animate-fade-in"
+                  />
+                  <div className="hero-kit-zoom-hint">
+                    <span>Ver en pantalla completa</span>
+                    <ChevronRight size={14} />
                   </div>
                 </div>
+
+                {/* Badge flotante superior izquierdo: Escudo CANV */}
                 <div
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    padding: '12px 16px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}
+                  className="hero-kit-badge-shield animate-float"
+                  style={{ animationDelay: '0.5s' }}
+                  title="Club Atlético Nueva Vizcaya"
                 >
-                  <div
-                    style={{
-                      fontSize: '0.72rem',
-                      color: 'rgba(255, 255, 255, 0.6)',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Tecnología
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '0.9rem',
-                      color: '#ffffff',
-                      fontWeight: 600,
-                      marginTop: '2px',
-                    }}
-                  >
-                    Tejido Pro-Match Dry
-                  </div>
+                  <img src="/escudo.png" alt="Escudo C.A.N.V." />
                 </div>
-                <div
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    padding: '12px 16px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}
+
+                {/* Badge flotante inferior derecho: Categoría activa */}
+                <div className="hero-kit-badge-bottom animate-float">
+                  <span>{activeKit.badge}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. SELECTOR DE CATEGORÍA Y DETALLES DEBAJO DEL SHOWCASE */}
+          <div className="kits-below-showcase animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+            <div className="hero-kit-pills-label">
+              <span>Elegí una categoría para explorar</span>
+            </div>
+
+            <div className="hero-kit-pills">
+              {CANV_KITS.map((kit, idx) => (
+                <button
+                  key={kit.id}
+                  type="button"
+                  className={`hero-kit-pill ${idx === selectedKitIndex ? 'hero-kit-pill--active' : ''}`}
+                  onClick={() => setSelectedKitIndex(idx)}
                 >
-                  <div
-                    style={{
-                      fontSize: '0.72rem',
-                      color: 'rgba(255, 255, 255, 0.6)',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Edición
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '0.9rem',
-                      color: '#ffffff',
-                      fontWeight: 600,
-                      marginTop: '2px',
-                    }}
-                  >
-                    Temporada Oficial 2026
-                  </div>
+                  <span>{kit.badge.split(' ')[0]}</span>
+                  <span>{kit.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Miniaturas selectoras rápidas */}
+            <div className="hero-kit-thumbs">
+              {CANV_KITS.map((kit, idx) => (
+                <button
+                  key={kit.id}
+                  type="button"
+                  className={`hero-kit-thumb ${idx === selectedKitIndex ? 'hero-kit-thumb--active' : ''}`}
+                  onClick={() => setSelectedKitIndex(idx)}
+                  title={`Ver indumentaria de ${kit.label}`}
+                >
+                  <img
+                    src={kit.image}
+                    alt={kit.label}
+                    className="hero-kit-thumb-img"
+                    loading="lazy"
+                  />
+                  <span className="hero-kit-thumb-name">{kit.shortName}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Ficha técnica y atributos oficiales */}
+            <div className="kits-details-box">
+              <div className="hero-kit-info-tag">{activeKit.tag}</div>
+              <h3 className="kits-details-title">
+                Conjunto Oficial {activeKit.label}
+              </h3>
+              <p className="kits-details-desc">
+                {activeKit.description}
+              </p>
+
+              <div className="kits-specs-grid">
+                <div className="kits-spec-card">
+                  <div className="spec-label">Escudo</div>
+                  <div className="spec-val">Bordado Oficial HD</div>
+                </div>
+                <div className="kits-spec-card">
+                  <div className="spec-label">Tecnología</div>
+                  <div className="spec-val">Tejido Pro-Match Dry</div>
+                </div>
+                <div className="kits-spec-card">
+                  <div className="spec-label">Edición</div>
+                  <div className="spec-val">Temporada Oficial 2026</div>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+              <div className="kits-cta-row">
                 <Link to="/tienda" className="btn btn-primary btn-lg">
-                  <ShoppingBag size={18} /> Comprar en Tienda
+                  <ShoppingBag size={18} /> Comprar en Tienda Oficial
                 </Link>
                 <button
                   type="button"
@@ -499,78 +459,6 @@ export default function HomePage() {
                 >
                   <ChevronRight size={18} /> Ver en Pantalla Completa
                 </button>
-              </div>
-            </div>
-
-            {/* Columna Derecha: Tarjeta Federal FC (animate-fade-in-left) */}
-            <div className="kits-visual-col animate-fade-in-left">
-              <div
-                className="hero-kit-showcase"
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-              >
-                {/* Glow backdrop con colores CANV */}
-                <div
-                  className="hero-kit-glow"
-                  style={{
-                    background: `radial-gradient(circle at 50% 50%, ${activeKit.accentColor}55 0%, rgba(30, 58, 138, 0.45) 50%, rgba(229, 37, 33, 0.2) 100%)`,
-                  }}
-                />
-
-                {/* Tarjeta de vidrio con la imagen de la indumentaria */}
-                <div className="hero-kit-card">
-                  <div
-                    className="hero-kit-img-frame"
-                    onClick={() => setShowKitModal(true)}
-                    title="Hacé clic para ampliar y ver en alta resolución"
-                  >
-                    <img
-                      key={activeKit.id}
-                      src={activeKit.image}
-                      alt={`Indumentaria ${activeKit.label} C.A.N.V.`}
-                      className="hero-kit-img animate-fade-in"
-                    />
-                    <div className="hero-kit-zoom-hint">
-                      <span>Ver en detalle</span>
-                      <ChevronRight size={14} />
-                    </div>
-                  </div>
-
-                  {/* Badge flotante superior izquierdo: Escudo CANV */}
-                  <div
-                    className="hero-kit-badge-shield animate-float"
-                    style={{ animationDelay: '0.5s' }}
-                    title="Club Atlético Nueva Vizcaya"
-                  >
-                    <img src="/escudo.png" alt="Escudo C.A.N.V." />
-                  </div>
-
-                  {/* Badge flotante inferior derecho: Categoría activa */}
-                  <div className="hero-kit-badge-bottom animate-float">
-                    <span>{activeKit.badge}</span>
-                  </div>
-                </div>
-
-                {/* Miniaturas selectoras rápidas debajo de la tarjeta */}
-                <div className="hero-kit-thumbs">
-                  {CANV_KITS.map((kit, idx) => (
-                    <button
-                      key={kit.id}
-                      type="button"
-                      className={`hero-kit-thumb ${idx === selectedKitIndex ? 'hero-kit-thumb--active' : ''}`}
-                      onClick={() => setSelectedKitIndex(idx)}
-                      title={`Ver indumentaria de ${kit.label}`}
-                    >
-                      <img
-                        src={kit.image}
-                        alt={kit.label}
-                        className="hero-kit-thumb-img"
-                        loading="lazy"
-                      />
-                      <span className="hero-kit-thumb-name">{kit.shortName}</span>
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           </div>
