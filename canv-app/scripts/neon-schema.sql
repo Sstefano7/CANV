@@ -74,11 +74,18 @@ CREATE TABLE IF NOT EXISTS disciplinas (
     description TEXT,
     monto_mensual NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
     icon_url TEXT,
+    schedules TEXT,
+    positions TEXT[] DEFAULT '{}',
     is_active BOOLEAN NOT NULL DEFAULT true,
     sort_order INT DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Migración idempotente para bases existentes
+ALTER TABLE disciplinas ADD COLUMN IF NOT EXISTS schedules TEXT;
+ALTER TABLE disciplinas ADD COLUMN IF NOT EXISTS positions TEXT[] DEFAULT '{}';
+
 
 -- ============================================================
 -- 5. JUGADORES (jugadores)
@@ -187,17 +194,21 @@ CREATE TABLE IF NOT EXISTS productos (
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 
--- ============================================================
--- 11. GALERÍA DE FOTOS (galeria)
--- ============================================================
 CREATE TABLE IF NOT EXISTS galeria (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     image_url TEXT NOT NULL,
     title VARCHAR(255),
     event_name VARCHAR(255),
+    category VARCHAR(100) DEFAULT 'general',
+    year VARCHAR(50),
     is_featured BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Migración idempotente para galeria
+ALTER TABLE galeria ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT 'general';
+ALTER TABLE galeria ADD COLUMN IF NOT EXISTS year VARCHAR(50);
+
 
 -- ============================================================
 -- 12. SPONSORS (sponsors)
@@ -266,6 +277,50 @@ CREATE TABLE IF NOT EXISTS pagos (
     comprobante_url TEXT,
     fecha_pago TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT now(),
+    updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- ============================================================
+-- 15. AUDITORÍA Y REGISTROS (audit_logs)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
+    user_email VARCHAR(255),
+    user_name VARCHAR(255),
+    action VARCHAR(100) NOT NULL,
+    entity VARCHAR(100) NOT NULL,
+    entity_id VARCHAR(255),
+    details JSONB DEFAULT '{}'::jsonb,
+    ip_address VARCHAR(100),
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
+
+-- ============================================================
+-- 16. HISTORIAL DE BACKUPS (system_backups)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS system_backups (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    filename VARCHAR(255) NOT NULL,
+    backup_type VARCHAR(50) NOT NULL DEFAULT 'manual' CHECK (backup_type IN ('manual', 'programado')),
+    status VARCHAR(50) NOT NULL DEFAULT 'completado' CHECK (status IN ('completado', 'fallido', 'en_progreso')),
+    tables_included TEXT[] DEFAULT '{}',
+    total_records INT DEFAULT 0,
+    size_bytes BIGINT DEFAULT 0,
+    created_by VARCHAR(255),
+    notes TEXT,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- ============================================================
+-- 17. CONFIGURACIÓN DEL SISTEMA (system_settings)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS system_settings (
+    key VARCHAR(100) PRIMARY KEY,
+    value JSONB NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 

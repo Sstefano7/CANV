@@ -21,6 +21,7 @@ import {
   Calendar,
   Menu,
   Handshake,
+  Shield,
 } from '../../icons';
 import { useTheme } from '../../context/ThemeContext';
 import './Admin.css';
@@ -30,6 +31,7 @@ interface SidebarItem {
   href: string;
   icon: ReactNode;
   badge?: number;
+  superAdminOnly?: boolean;
 }
 
 const iconSize = 20;
@@ -53,6 +55,12 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Logros y Títulos', href: '/admin/logros', icon: <Trophy size={iconSize} /> },
   { label: 'Tienda', href: '/admin/tienda', icon: <ShoppingBag size={iconSize} /> },
   { label: 'Sponsors', href: '/admin/sponsors', icon: <Handshake size={iconSize} /> },
+  {
+    label: 'Auditoría y Backups',
+    href: '/admin/auditoria',
+    icon: <Shield size={iconSize} />,
+    superAdminOnly: true,
+  },
 ];
 
 export default function AdminLayout() {
@@ -82,23 +90,25 @@ export default function AdminLayout() {
         </div>
 
         <nav className="admin-nav">
-          {sidebarItems.map((item) => (
-            <NavLink
-              key={item.href}
-              to={item.href}
-              end={item.href === '/admin'}
-              className={({ isActive }) =>
-                `admin-nav-item ${isActive ? 'admin-nav-item--active' : ''}`
-              }
-              onClick={() => setSidebarOpen(false)}
-            >
-              <span className="admin-nav-icon" style={{ display: 'flex', alignItems: 'center' }}>
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-              {item.badge != null && <span className="admin-nav-badge">{item.badge}</span>}
-            </NavLink>
-          ))}
+          {sidebarItems
+            .filter((item) => !item.superAdminOnly || profile?.role === 'superadmin')
+            .map((item) => (
+              <NavLink
+                key={item.href}
+                to={item.href}
+                end={item.href === '/admin'}
+                className={({ isActive }) =>
+                  `admin-nav-item ${isActive ? 'admin-nav-item--active' : ''}`
+                }
+                onClick={() => setSidebarOpen(false)}
+              >
+                <span className="admin-nav-icon" style={{ display: 'flex', alignItems: 'center' }}>
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+                {item.badge != null && <span className="admin-nav-badge">{item.badge}</span>}
+              </NavLink>
+            ))}
         </nav>
 
         <div className="admin-sidebar-footer">

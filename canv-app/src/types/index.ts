@@ -153,6 +153,8 @@ export interface GalleryImage {
   title?: string;
   image_url: string;
   event_name?: string;
+  category?: string;
+  year?: string;
   discipline_id?: string;
   discipline?: Discipline;
   uploaded_by?: string;

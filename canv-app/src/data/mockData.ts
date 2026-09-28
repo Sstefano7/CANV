@@ -685,8 +685,27 @@ export const mockGallery: GalleryImage[] = [
     id: 'g6',
     title: 'Reserva en Torneo Oficial',
     image_url: '/images/club/reserva-2.jpg',
-    event_name: 'Reserva Sub 25',
+    event_name: 'Reserva Sub-25',
+    category: 'Reserva Sub-25',
     created_at: '2026-03-15T00:00:00Z',
+  },
+  {
+    id: 'g7',
+    title: 'Inauguración Histórica y Primer Gran Equipo CANV',
+    image_url: '/images/club/primera.jpg',
+    event_name: 'Fotos Históricas',
+    category: 'Fotos Históricas',
+    year: '1978',
+    created_at: '1978-05-12T00:00:00Z',
+  },
+  {
+    id: 'g8',
+    title: 'Plantel Campeón Regional Década del 90',
+    image_url: '/images/club/primera-2.jpg',
+    event_name: 'Fotos Históricas',
+    category: 'Fotos Históricas',
+    year: '1994',
+    created_at: '1994-11-20T00:00:00Z',
   },
 ];
 

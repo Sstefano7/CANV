@@ -37,6 +37,9 @@ const ALLOWED_TABLES = new Set([
   'grupos_familiares',
   'grupo_familiar_miembros',
   'pagos_profesores',
+  'audit_logs',
+  'system_backups',
+  'system_settings',
 ]);
 
 export interface QueryFilter {
@@ -99,10 +102,19 @@ async function hydrateRelations(sql: any, actualTable: string, rows: any[], sele
       );
       if (discIds.length > 0) {
         const { clause, values } = inClause(discIds);
-        const discs = await sql.query(
-          `SELECT id, name, category, positions, monto_mensual FROM disciplinas WHERE id IN ${clause}`,
-          values,
-        );
+        let discs: any[] = [];
+        try {
+          discs = await sql.query(
+            `SELECT id, name, category, positions, monto_mensual FROM disciplinas WHERE id IN ${clause}`,
+            values,
+          );
+        } catch {
+          // Fallback por si la columna positions aún no fue migrada en la base de datos
+          discs = await sql.query(
+            `SELECT id, name, category, monto_mensual FROM disciplinas WHERE id IN ${clause}`,
+            values,
+          );
+        }
         const map = new Map<string, any>(discs.map((d: any) => [d.id, d]));
         rows.forEach((r) => {
           const id = r.disciplina_id || r.discipline_id;
