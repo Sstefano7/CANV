@@ -46,6 +46,32 @@ export interface ScorerRow {
   torneo: string;
 }
 
+export interface TournamentTeam {
+  id: string;
+  nombre: string;
+  logo_url?: string;
+  es_canv: boolean;
+  pj: number;
+  pg: number;
+  pe: number;
+  pp: number;
+  gf: number;
+  gc: number;
+  dg: number;
+  pts: number;
+}
+
+export interface Tournament {
+  id: string;
+  nombre: string;
+  temporada: string;
+  categoria: string;
+  is_active: boolean;
+  equipos: TournamentTeam[];
+  created_at: string;
+  updated_at: string;
+}
+
 // ============================================================
 // PARSEO Y SERIALIZACIÓN DE GOLEADORES DE UN PARTIDO
 // ============================================================
@@ -54,7 +80,6 @@ export function parseMatchScorers(notes?: string | null): MatchScorersData {
     return { canv_goals: [], opponent_goals: [], notes: '' };
   }
 
-  // Si contiene JSON estructurado
   try {
     const parsed = JSON.parse(notes);
     if (parsed && (Array.isArray(parsed.canv_goals) || Array.isArray(parsed.opponent_goals))) {
@@ -64,9 +89,7 @@ export function parseMatchScorers(notes?: string | null): MatchScorersData {
         notes: parsed.notes || '',
       };
     }
-  } catch {
-    // Si es texto plano clásico, extraer como observación
-  }
+  } catch {}
 
   return {
     canv_goals: [],
@@ -85,259 +108,307 @@ export function serializeMatchScorers(data: MatchScorersData): string {
 }
 
 // ============================================================
-// DATOS PREDETERMINADOS (FALLBACK) PARA POSICIONES Y GOLEADORES
+// EQUIPOS Y TORNEOS PREDETERMINADOS (FALLBACK Y BASE INICIAL)
 // ============================================================
-export const DEFAULT_STANDINGS: StandingRow[] = [
-  // --- Primera División Masculino ---
+export const INITIAL_TOURNAMENTS: Tournament[] = [
   {
-    id: 'primera-canv',
-    posicion: 1,
-    equipo: 'C.A. Nueva Vizcaya',
-    logo_url: '/escudo.png',
-    pj: 8,
-    pg: 6,
-    pe: 2,
-    pp: 0,
-    gf: 18,
-    gc: 6,
-    dg: 12,
-    pts: 20,
-    es_canv: true,
+    id: 'torneo-primera-2026',
+    nombre: 'Liga Federalense de Fútbol',
+    temporada: '2026',
     categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
+    is_active: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    equipos: [
+      {
+        id: 'eq-p-1',
+        nombre: 'C.A. Nueva Vizcaya',
+        logo_url: '/escudo.png',
+        es_canv: true,
+        pj: 8,
+        pg: 6,
+        pe: 2,
+        pp: 0,
+        gf: 18,
+        gc: 6,
+        dg: 12,
+        pts: 20,
+      },
+      {
+        id: 'eq-p-2',
+        nombre: 'Atlético Crespo',
+        logo_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 8,
+        pg: 5,
+        pe: 1,
+        pp: 2,
+        gf: 14,
+        gc: 8,
+        dg: 6,
+        pts: 16,
+      },
+      {
+        id: 'eq-p-3',
+        nombre: 'Defensores del Norte',
+        logo_url: 'https://images.unsplash.com/photo-1551958219-acbc608c6377?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 8,
+        pg: 4,
+        pe: 2,
+        pp: 2,
+        gf: 12,
+        gc: 8,
+        dg: 4,
+        pts: 14,
+      },
+      {
+        id: 'eq-p-4',
+        nombre: 'Sportivo Belgrano',
+        logo_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 8,
+        pg: 3,
+        pe: 3,
+        pp: 2,
+        gf: 10,
+        gc: 9,
+        dg: 1,
+        pts: 12,
+      },
+      {
+        id: 'eq-p-5',
+        nombre: 'Unión Federalense',
+        logo_url: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 8,
+        pg: 3,
+        pe: 1,
+        pp: 4,
+        gf: 9,
+        gc: 12,
+        dg: -3,
+        pts: 10,
+      },
+      {
+        id: 'eq-p-6',
+        nombre: 'Deportivo Federal',
+        logo_url: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 8,
+        pg: 2,
+        pe: 2,
+        pp: 4,
+        gf: 8,
+        gc: 13,
+        dg: -5,
+        pts: 8,
+      },
+      {
+        id: 'eq-p-7',
+        nombre: 'Atlético Feliciano',
+        logo_url: 'https://images.unsplash.com/photo-1511886929837-354d827aae26?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 8,
+        pg: 1,
+        pe: 3,
+        pp: 4,
+        gf: 7,
+        gc: 13,
+        dg: -6,
+        pts: 6,
+      },
+      {
+        id: 'eq-p-8',
+        nombre: 'Talleres Federal',
+        logo_url: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 8,
+        pg: 1,
+        pe: 0,
+        pp: 7,
+        gf: 5,
+        gc: 14,
+        dg: -9,
+        pts: 3,
+      },
+    ],
   },
   {
-    id: 'primera-crespo',
-    posicion: 2,
-    equipo: 'Atlético Crespo',
-    pj: 8,
-    pg: 5,
-    pe: 1,
-    pp: 2,
-    gf: 14,
-    gc: 8,
-    dg: 6,
-    pts: 16,
-    categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
-  },
-  {
-    id: 'primera-defensores',
-    posicion: 3,
-    equipo: 'Defensores del Norte',
-    pj: 8,
-    pg: 4,
-    pe: 2,
-    pp: 2,
-    gf: 12,
-    gc: 8,
-    dg: 4,
-    pts: 14,
-    categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
-  },
-  {
-    id: 'primera-sportivo',
-    posicion: 4,
-    equipo: 'Sportivo Belgrano',
-    pj: 8,
-    pg: 3,
-    pe: 3,
-    pp: 2,
-    gf: 10,
-    gc: 9,
-    dg: 1,
-    pts: 12,
-    categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
-  },
-  {
-    id: 'primera-union',
-    posicion: 5,
-    equipo: 'Unión Federalense',
-    pj: 8,
-    pg: 3,
-    pe: 1,
-    pp: 4,
-    gf: 9,
-    gc: 12,
-    dg: -3,
-    pts: 10,
-    categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
-  },
-  {
-    id: 'primera-deportivo',
-    posicion: 6,
-    equipo: 'Deportivo Federal',
-    pj: 8,
-    pg: 2,
-    pe: 2,
-    pp: 4,
-    gf: 8,
-    gc: 13,
-    dg: -5,
-    pts: 8,
-    categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
-  },
-  {
-    id: 'primera-feliciano',
-    posicion: 7,
-    equipo: 'Atlético Feliciano',
-    pj: 8,
-    pg: 1,
-    pe: 3,
-    pp: 4,
-    gf: 7,
-    gc: 13,
-    dg: -6,
-    pts: 6,
-    categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
-  },
-  {
-    id: 'primera-talleres',
-    posicion: 8,
-    equipo: 'Talleres Federal',
-    pj: 8,
-    pg: 1,
-    pe: 0,
-    pp: 7,
-    gf: 5,
-    gc: 14,
-    dg: -9,
-    pts: 3,
-    categoria: 'Primera División',
-    torneo: 'Liga Federalense de Fútbol 2026',
-  },
-
-  // --- Reserva (Sub 25) ---
-  {
-    id: 'reserva-canv',
-    posicion: 1,
-    equipo: 'C.A. Nueva Vizcaya',
-    logo_url: '/escudo.png',
-    pj: 7,
-    pg: 5,
-    pe: 2,
-    pp: 0,
-    gf: 15,
-    gc: 5,
-    dg: 10,
-    pts: 17,
-    es_canv: true,
+    id: 'torneo-reserva-2026',
+    nombre: 'Torneo Oficial Reserva Sub-25',
+    temporada: '2026',
     categoria: 'Reserva (Sub 25)',
-    torneo: 'Torneo Oficial Reserva 2026',
+    is_active: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    equipos: [
+      {
+        id: 'eq-r-1',
+        nombre: 'C.A. Nueva Vizcaya',
+        logo_url: '/escudo.png',
+        es_canv: true,
+        pj: 7,
+        pg: 5,
+        pe: 2,
+        pp: 0,
+        gf: 15,
+        gc: 5,
+        dg: 10,
+        pts: 17,
+      },
+      {
+        id: 'eq-r-2',
+        nombre: 'Sportivo Belgrano',
+        logo_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 7,
+        pg: 4,
+        pe: 2,
+        pp: 1,
+        gf: 12,
+        gc: 7,
+        dg: 5,
+        pts: 14,
+      },
+      {
+        id: 'eq-r-3',
+        nombre: 'Atlético Crespo',
+        logo_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 7,
+        pg: 4,
+        pe: 1,
+        pp: 2,
+        gf: 11,
+        gc: 8,
+        dg: 3,
+        pts: 13,
+      },
+      {
+        id: 'eq-r-4',
+        nombre: 'Unión Federalense',
+        logo_url: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 7,
+        pg: 2,
+        pe: 2,
+        pp: 3,
+        gf: 8,
+        gc: 10,
+        dg: -2,
+        pts: 8,
+      },
+      {
+        id: 'eq-r-5',
+        nombre: 'Defensores del Norte',
+        logo_url: 'https://images.unsplash.com/photo-1551958219-acbc608c6377?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 7,
+        pg: 2,
+        pe: 1,
+        pp: 4,
+        gf: 7,
+        gc: 11,
+        dg: -4,
+        pts: 7,
+      },
+      {
+        id: 'eq-r-6',
+        nombre: 'Deportivo Federal',
+        logo_url: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 7,
+        pg: 1,
+        pe: 0,
+        pp: 6,
+        gf: 4,
+        gc: 16,
+        dg: -12,
+        pts: 3,
+      },
+    ],
   },
   {
-    id: 'reserva-sportivo',
-    posicion: 2,
-    equipo: 'Sportivo Belgrano',
-    pj: 7,
-    pg: 4,
-    pe: 2,
-    pp: 1,
-    gf: 12,
-    gc: 7,
-    dg: 5,
-    pts: 14,
-    categoria: 'Reserva (Sub 25)',
-    torneo: 'Torneo Oficial Reserva 2026',
-  },
-  {
-    id: 'reserva-crespo',
-    posicion: 3,
-    equipo: 'Atlético Crespo',
-    pj: 7,
-    pg: 4,
-    pe: 1,
-    pp: 2,
-    gf: 11,
-    gc: 8,
-    dg: 3,
-    pts: 13,
-    categoria: 'Reserva (Sub 25)',
-    torneo: 'Torneo Oficial Reserva 2026',
-  },
-  {
-    id: 'reserva-union',
-    posicion: 4,
-    equipo: 'Unión Federalense',
-    pj: 7,
-    pg: 2,
-    pe: 2,
-    pp: 3,
-    gf: 8,
-    gc: 10,
-    dg: -2,
-    pts: 8,
-    categoria: 'Reserva (Sub 25)',
-    torneo: 'Torneo Oficial Reserva 2026',
-  },
-
-  // --- Fútbol Femenino ---
-  {
-    id: 'fem-canv',
-    posicion: 1,
-    equipo: 'C.A. Nueva Vizcaya',
-    logo_url: '/escudo.png',
-    pj: 6,
-    pg: 5,
-    pe: 1,
-    pp: 0,
-    gf: 16,
-    gc: 4,
-    dg: 12,
-    pts: 16,
-    es_canv: true,
+    id: 'torneo-fem-2026',
+    nombre: 'Torneo Apertura Femenino',
+    temporada: '2026',
     categoria: 'Primera División Femenino',
-    torneo: 'Torneo Apertura Femenino 2026',
-  },
-  {
-    id: 'fem-union',
-    posicion: 2,
-    equipo: 'Unión Federalense',
-    pj: 6,
-    pg: 4,
-    pe: 1,
-    pp: 1,
-    gf: 13,
-    gc: 6,
-    dg: 7,
-    pts: 13,
-    categoria: 'Primera División Femenino',
-    torneo: 'Torneo Apertura Femenino 2026',
-  },
-  {
-    id: 'fem-crespo',
-    posicion: 3,
-    equipo: 'Atlético Crespo',
-    pj: 6,
-    pg: 3,
-    pe: 0,
-    pp: 3,
-    gf: 9,
-    gc: 9,
-    dg: 0,
-    pts: 9,
-    categoria: 'Primera División Femenino',
-    torneo: 'Torneo Apertura Femenino 2026',
-  },
-  {
-    id: 'fem-feliciano',
-    posicion: 4,
-    equipo: 'Atlético Feliciano',
-    pj: 6,
-    pg: 1,
-    pe: 1,
-    pp: 4,
-    gf: 5,
-    gc: 14,
-    dg: -9,
-    pts: 4,
-    categoria: 'Primera División Femenino',
-    torneo: 'Torneo Apertura Femenino 2026',
+    is_active: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    equipos: [
+      {
+        id: 'eq-f-1',
+        nombre: 'C.A. Nueva Vizcaya',
+        logo_url: '/escudo.png',
+        es_canv: true,
+        pj: 6,
+        pg: 5,
+        pe: 1,
+        pp: 0,
+        gf: 16,
+        gc: 4,
+        dg: 12,
+        pts: 16,
+      },
+      {
+        id: 'eq-f-2',
+        nombre: 'Unión Federalense',
+        logo_url: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 6,
+        pg: 4,
+        pe: 1,
+        pp: 1,
+        gf: 13,
+        gc: 6,
+        dg: 7,
+        pts: 13,
+      },
+      {
+        id: 'eq-f-3',
+        nombre: 'Atlético Crespo',
+        logo_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 6,
+        pg: 3,
+        pe: 0,
+        pp: 3,
+        gf: 9,
+        gc: 9,
+        dg: 0,
+        pts: 9,
+      },
+      {
+        id: 'eq-f-4',
+        nombre: 'Atlético Feliciano',
+        logo_url: 'https://images.unsplash.com/photo-1511886929837-354d827aae26?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 6,
+        pg: 1,
+        pe: 1,
+        pp: 4,
+        gf: 5,
+        gc: 14,
+        dg: -9,
+        pts: 4,
+      },
+      {
+        id: 'eq-f-5',
+        nombre: 'Sportivo Belgrano',
+        logo_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&auto=format&fit=crop&q=80',
+        es_canv: false,
+        pj: 6,
+        pg: 1,
+        pe: 0,
+        pp: 5,
+        gf: 4,
+        gc: 14,
+        dg: -10,
+        pts: 3,
+      },
+    ],
   },
 ];
 
@@ -431,7 +502,7 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
     partidos: 7,
     es_canv: true,
     categoria: 'Reserva (Sub 25)',
-    torneo: 'Torneo Oficial Reserva 2026',
+    torneo: 'Torneo Oficial Reserva Sub-25 2026',
   },
   {
     id: 'sc-res-2',
@@ -441,7 +512,7 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
     goles: 5,
     partidos: 6,
     categoria: 'Reserva (Sub 25)',
-    torneo: 'Torneo Oficial Reserva 2026',
+    torneo: 'Torneo Oficial Reserva Sub-25 2026',
   },
   {
     id: 'sc-res-3',
@@ -453,7 +524,7 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
     partidos: 7,
     es_canv: true,
     categoria: 'Reserva (Sub 25)',
-    torneo: 'Torneo Oficial Reserva 2026',
+    torneo: 'Torneo Oficial Reserva Sub-25 2026',
   },
 
   // Fútbol Femenino
@@ -494,10 +565,119 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
 ];
 
 // ============================================================
-// SERVICIOS DB CON PERSISTENCIA EN SYSTEM_SETTINGS
+// CONVERSIÓN DE TORNEOS A STANDING ROWS (TABLA DE POSICIONES)
 // ============================================================
+export function convertTournamentsToStandings(tournaments: Tournament[]): StandingRow[] {
+  const standings: StandingRow[] = [];
+
+  tournaments.forEach((t) => {
+    // Ordenar equipos por pts desc, dg desc, gf desc
+    const sortedTeams = [...(t.equipos || [])].sort((a, b) => {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      if (b.dg !== a.dg) return b.dg - a.dg;
+      return b.gf - a.gf;
+    });
+
+    sortedTeams.forEach((eq, idx) => {
+      standings.push({
+        id: eq.id,
+        posicion: idx + 1,
+        equipo: eq.nombre,
+        logo_url: eq.logo_url,
+        pj: eq.pj || 0,
+        pg: eq.pg || 0,
+        pe: eq.pe || 0,
+        pp: eq.pp || 0,
+        gf: eq.gf || 0,
+        gc: eq.gc || 0,
+        dg: eq.dg || 0,
+        pts: eq.pts || 0,
+        es_canv: eq.es_canv || false,
+        categoria: t.categoria,
+        torneo: `${t.nombre} ${t.temporada}`.trim(),
+      });
+    });
+  });
+
+  return standings;
+}
+
+export const DEFAULT_STANDINGS: StandingRow[] = convertTournamentsToStandings(INITIAL_TOURNAMENTS);
+
+// ============================================================
+// SERVICIOS DB: TORNEOS Y POSICIONES
+// ============================================================
+const TOURNAMENTS_KEY = 'torneos_data';
 const STANDINGS_KEY = 'fixture_posiciones';
 const SCORERS_KEY = 'fixture_goleadores';
+
+export async function fetchTournaments(): Promise<Tournament[]> {
+  try {
+    const { data } = await db
+      .from('system_settings')
+      .select('*')
+      .eq('key', TOURNAMENTS_KEY)
+      .maybeSingle();
+
+    if (data && data.value) {
+      const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (err) {
+    console.warn('Error al leer torneos de DB, usando iniciales:', err);
+  }
+
+  // Si no existen torneos en DB, inicializar con los 3 torneos oficiales
+  await persistTournaments(INITIAL_TOURNAMENTS);
+  return INITIAL_TOURNAMENTS;
+}
+
+export async function persistTournaments(tournaments: Tournament[]): Promise<boolean> {
+  try {
+    const nowIso = new Date().toISOString();
+    const cleanTournaments = tournaments.map((t) => ({
+      ...t,
+      updated_at: nowIso,
+    }));
+
+    // 1. Guardar torneos completos en torneos_data
+    const { data: existingTournaments } = await db
+      .from('system_settings')
+      .select('key')
+      .eq('key', TOURNAMENTS_KEY)
+      .maybeSingle();
+
+    let err1 = null;
+    if (existingTournaments) {
+      const { error } = await db
+        .from('system_settings')
+        .update({ value: cleanTournaments, updated_at: nowIso })
+        .eq('key', TOURNAMENTS_KEY);
+      err1 = error;
+    } else {
+      const { error } = await db
+        .from('system_settings')
+        .insert({ key: TOURNAMENTS_KEY, value: cleanTournaments, updated_at: nowIso });
+      err1 = error;
+    }
+
+    if (err1) {
+      console.error('Error al persistir torneos_data:', err1);
+      return false;
+    }
+
+    // 2. Sincronizar automáticamente la tabla de posiciones plana para la vista pública
+    const standings = convertTournamentsToStandings(cleanTournaments.filter((t) => t.is_active));
+    await persistStandings(standings);
+
+    return true;
+  } catch (err) {
+    console.error('Error al guardar torneos:', err);
+    return false;
+  }
+}
 
 export async function fetchStandings(): Promise<StandingRow[]> {
   try {
@@ -507,13 +687,20 @@ export async function fetchStandings(): Promise<StandingRow[]> {
       .eq('key', STANDINGS_KEY)
       .maybeSingle();
 
-    if (data && data.value && Array.isArray(data.value) && data.value.length > 0) {
-      return data.value;
+    if (data && data.value) {
+      const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
     }
   } catch (err) {
-    console.warn('Usando posiciones por defecto:', err);
+    console.warn('Error al leer fixture_posiciones:', err);
   }
-  return DEFAULT_STANDINGS;
+
+  // Si no está poblado, convertir desde torneos
+  const tournaments = await fetchTournaments();
+  const standings = convertTournamentsToStandings(tournaments.filter((t) => t.is_active));
+  return standings.length > 0 ? standings : convertTournamentsToStandings(INITIAL_TOURNAMENTS);
 }
 
 export async function persistStandings(standings: StandingRow[]): Promise<boolean> {
@@ -550,11 +737,14 @@ export async function fetchScorers(): Promise<ScorerRow[]> {
       .eq('key', SCORERS_KEY)
       .maybeSingle();
 
-    if (data && data.value && Array.isArray(data.value) && data.value.length > 0) {
-      return data.value;
+    if (data && data.value) {
+      const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
     }
   } catch (err) {
-    console.warn('Usando goleadores por defecto:', err);
+    console.warn('Error al leer fixture_goleadores:', err);
   }
   return DEFAULT_SCORERS;
 }
@@ -583,4 +773,210 @@ export async function persistScorers(scorers: ScorerRow[]): Promise<boolean> {
     console.error('Error al guardar tabla de goleadores:', err);
     return false;
   }
+}
+
+// ============================================================
+// CLUBES REGIONALES OFICIALES PRECARGADOS (CON ESCUDOS)
+// ============================================================
+export interface StandardClub {
+  nombre: string;
+  logo_url: string;
+  es_canv?: boolean;
+}
+
+export const STANDARD_REGIONAL_CLUBS: StandardClub[] = [
+  {
+    nombre: 'C.A. Nueva Vizcaya',
+    logo_url: '/escudo.png',
+    es_canv: true,
+  },
+  {
+    nombre: 'Atlético Crespo',
+    logo_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=100&auto=format&fit=crop&q=80',
+  },
+  {
+    nombre: 'Defensores del Norte',
+    logo_url: 'https://images.unsplash.com/photo-1551958219-acbc608c6377?w=100&auto=format&fit=crop&q=80',
+  },
+  {
+    nombre: 'Sportivo Belgrano',
+    logo_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&auto=format&fit=crop&q=80',
+  },
+  {
+    nombre: 'Unión Federalense',
+    logo_url: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?w=100&auto=format&fit=crop&q=80',
+  },
+  {
+    nombre: 'Deportivo Federal',
+    logo_url: 'https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=100&auto=format&fit=crop&q=80',
+  },
+  {
+    nombre: 'Atlético Feliciano',
+    logo_url: 'https://images.unsplash.com/photo-1511886929837-354d827aae26?w=100&auto=format&fit=crop&q=80',
+  },
+  {
+    nombre: 'Talleres Federal',
+    logo_url: 'https://images.unsplash.com/photo-1543326727-cf6c39e8f84c?w=100&auto=format&fit=crop&q=80',
+  },
+];
+
+export function createDefaultTeamsForTournament(
+  mode: 'official' | 'canv_only' | 'empty' = 'official',
+): TournamentTeam[] {
+  if (mode === 'empty') return [];
+
+  if (mode === 'canv_only') {
+    return [
+      {
+        id: `team-canv-${Date.now()}`,
+        nombre: 'C.A. Nueva Vizcaya',
+        logo_url: '/escudo.png',
+        es_canv: true,
+        pj: 0,
+        pg: 0,
+        pe: 0,
+        pp: 0,
+        gf: 0,
+        gc: 0,
+        dg: 0,
+        pts: 0,
+      },
+    ];
+  }
+
+  return STANDARD_REGIONAL_CLUBS.map((club, idx) => ({
+    id: `team-${idx + 1}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    nombre: club.nombre,
+    logo_url: club.logo_url,
+    es_canv: !!club.es_canv,
+    pj: 0,
+    pg: 0,
+    pe: 0,
+    pp: 0,
+    gf: 0,
+    gc: 0,
+    dg: 0,
+    pts: 0,
+  }));
+}
+
+export function createNewTournament(params: {
+  nombre: string;
+  temporada: string;
+  categoria: string;
+  is_active?: boolean;
+  initialMode?: 'official' | 'canv_only' | 'empty';
+}): Tournament {
+  const nowIso = new Date().toISOString();
+  const catSlug = params.categoria.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  const id = `torneo-${catSlug}-${params.temporada}-${Date.now().toString(36)}`;
+  return {
+    id,
+    nombre: params.nombre.trim(),
+    temporada: params.temporada.trim() || String(new Date().getFullYear()),
+    categoria: params.categoria,
+    is_active: params.is_active ?? true,
+    created_at: nowIso,
+    updated_at: nowIso,
+    equipos: createDefaultTeamsForTournament(params.initialMode || 'official'),
+  };
+}
+
+export interface MatchSyncData {
+  category?: string;
+  opponent_name: string;
+  result: string;
+  location: 'local' | 'visitante';
+  home_score?: number | null;
+  away_score?: number | null;
+}
+
+export function syncTournamentWithMatches(
+  tournament: Tournament,
+  matches: MatchSyncData[],
+): Tournament {
+  const finished = matches.filter(
+    (m) =>
+      (m.category === tournament.categoria || (!m.category && tournament.categoria === 'Primera División')) &&
+      m.result &&
+      m.result !== 'Pendiente',
+  );
+
+  if (finished.length === 0) return tournament;
+
+  const teamStats: Record<string, { pj: number; pg: number; pe: number; pp: number; gf: number; gc: number }> = {};
+
+  finished.forEach((m) => {
+    let gh = m.home_score;
+    let ga = m.away_score;
+    if (gh === null || gh === undefined || ga === null || ga === undefined) {
+      const matchScore = m.result.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+      if (matchScore) {
+        gh = parseInt(matchScore[1], 10);
+        ga = parseInt(matchScore[2], 10);
+      }
+    }
+    if (gh === null || gh === undefined || ga === null || ga === undefined) return;
+
+    const isCanvHome = m.location === 'local';
+    const canvGoals = isCanvHome ? gh : ga;
+    const oppGoals = isCanvHome ? ga : gh;
+
+    // CANV
+    if (!teamStats['__canv__']) {
+      teamStats['__canv__'] = { pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0 };
+    }
+    teamStats['__canv__'].pj++;
+    teamStats['__canv__'].gf += canvGoals;
+    teamStats['__canv__'].gc += oppGoals;
+    if (canvGoals > oppGoals) teamStats['__canv__'].pg++;
+    else if (canvGoals === oppGoals) teamStats['__canv__'].pe++;
+    else teamStats['__canv__'].pp++;
+
+    // Rival
+    const oppKey = m.opponent_name.trim().toLowerCase();
+    if (oppKey) {
+      if (!teamStats[oppKey]) {
+        teamStats[oppKey] = { pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0 };
+      }
+      teamStats[oppKey].pj++;
+      teamStats[oppKey].gf += oppGoals;
+      teamStats[oppKey].gc += canvGoals;
+      if (oppGoals > canvGoals) teamStats[oppKey].pg++;
+      else if (oppGoals === canvGoals) teamStats[oppKey].pe++;
+      else teamStats[oppKey].pp++;
+    }
+  });
+
+  const updatedTeams = tournament.equipos.map((team) => {
+    const stat = team.es_canv ? teamStats['__canv__'] : teamStats[team.nombre.trim().toLowerCase()];
+    if (!stat) return team;
+
+    const pj = stat.pj;
+    const pg = stat.pg;
+    const pe = stat.pe;
+    const pp = stat.pp;
+    const gf = stat.gf;
+    const gc = stat.gc;
+    const dg = gf - gc;
+    const pts = pg * 3 + pe;
+
+    return {
+      ...team,
+      pj,
+      pg,
+      pe,
+      pp,
+      gf,
+      gc,
+      dg,
+      pts,
+    };
+  });
+
+  return {
+    ...tournament,
+    equipos: updatedTeams,
+    updated_at: new Date().toISOString(),
+  };
 }

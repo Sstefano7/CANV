@@ -350,6 +350,15 @@ export async function handleQuery(req: QueryRequest) {
     }
 
     const rows = await sql.query(query, values);
+    if (actualTable === 'system_settings' && rows) {
+      rows.forEach((r: any) => {
+        if (typeof r?.value === 'string') {
+          try {
+            r.value = JSON.parse(r.value);
+          } catch {}
+        }
+      });
+    }
     if (req.select) {
       await hydrateRelations(sql, actualTable, rows, req.select);
     }
@@ -363,7 +372,11 @@ export async function handleQuery(req: QueryRequest) {
     const values: any[] = [];
     const tuples = rows_data.map((row) => {
       const ph = firstKeys.map((k) => {
-        values.push(row[k] === undefined ? null : row[k]);
+        let val = row[k] === undefined ? null : row[k];
+        if (actualTable === 'system_settings' && k === 'value' && val !== null && typeof val !== 'string') {
+          val = JSON.stringify(val);
+        }
+        values.push(val);
         return `$${values.length}`;
       });
       return `(${ph.join(', ')})`;
@@ -381,7 +394,13 @@ export async function handleQuery(req: QueryRequest) {
     const keys = Object.keys(data).filter(
       (k) => /^[a-zA-Z0-9_]+$/.test(k) && data[k] !== undefined,
     );
-    const values = keys.map((k) => (data[k] === undefined ? null : data[k]));
+    const values = keys.map((k) => {
+      let val = data[k] === undefined ? null : data[k];
+      if (actualTable === 'system_settings' && k === 'value' && val !== null && typeof val !== 'string') {
+        val = JSON.stringify(val);
+      }
+      return val;
+    });
     const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
 
     let query = `UPDATE ${actualTable} SET ${setClause}`;
