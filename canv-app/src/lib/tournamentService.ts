@@ -13,6 +13,51 @@ export interface MatchScorersData {
   notes?: string;
 }
 
+export type TournamentFormat =
+  | 'todos_contra_todos'
+  | 'fase_regular_final'
+  | 'fase_grupos'
+  | 'playoffs';
+
+export const FORMAT_PRESETS = [
+  {
+    id: 'todos_contra_todos' as TournamentFormat,
+    label: 'Liga / Todos contra Todos (Tabla Única)',
+    defaultRule: 'Los 4 primeros clasifican a Play-offs / Semifinales',
+    defaultClasificados: 4,
+    description: 'Torneo regular donde todos los clubes compiten en una misma tabla.',
+  },
+  {
+    id: 'fase_regular_final' as TournamentFormat,
+    label: 'Fase Regular + Final Directa',
+    defaultRule: 'El 1° de la tabla general clasifica directamente a la Final',
+    defaultClasificados: 1,
+    description: 'El puntero de la fase regular asegura su lugar en la Gran Final del campeonato.',
+  },
+  {
+    id: 'fase_grupos' as TournamentFormat,
+    label: 'Fase de Grupos (Zonas A y B)',
+    defaultRule: 'El 1° y 2° de cada zona clasifican a Semifinales',
+    defaultClasificados: 2,
+    description: 'Equipos divididos en zonas o grupos independientes con tablas separadas.',
+  },
+  {
+    id: 'playoffs' as TournamentFormat,
+    label: 'Play-offs / Eliminación Directa',
+    defaultRule: 'Cruces directos de ida y vuelta',
+    defaultClasificados: 2,
+    description: 'Cuartos de final, semifinales y final.',
+  },
+] as const;
+
+export const SCORERS_DISPLAY_OPTIONS = [
+  { value: 10, label: 'Top 10 Goleadores (Recomendado)' },
+  { value: 5, label: 'Top 5 Goleadores' },
+  { value: 15, label: 'Top 15 Goleadores' },
+  { value: 20, label: 'Top 20 Goleadores' },
+  { value: 0, label: 'Mostrar Todos los Goleadores' },
+];
+
 export interface StandingRow {
   id: string;
   posicion: number;
@@ -27,8 +72,12 @@ export interface StandingRow {
   dg: number;
   pts: number;
   es_canv?: boolean;
+  grupo?: string;
   categoria: string;
   torneo: string;
+  formato?: TournamentFormat;
+  reglas_clasificacion?: string;
+  cantidad_clasificados?: number;
 }
 
 export interface ScorerRow {
@@ -51,6 +100,7 @@ export interface TournamentTeam {
   nombre: string;
   logo_url?: string;
   es_canv: boolean;
+  grupo?: string;
   pj: number;
   pg: number;
   pe: number;
@@ -67,6 +117,11 @@ export interface Tournament {
   temporada: string;
   categoria: string;
   is_active: boolean;
+  formato?: TournamentFormat;
+  reglas_clasificacion?: string;
+  cantidad_clasificados?: number;
+  grupos?: string[];
+  mostrar_goleadores_top?: number;
   equipos: TournamentTeam[];
   created_at: string;
   updated_at: string;
@@ -140,6 +195,10 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     temporada: '2026',
     categoria: 'Primera División',
     is_active: true,
+    formato: 'fase_regular_final',
+    reglas_clasificacion: 'El 1° de la fase regular clasifica directo a la Gran Final; del 2° al 4° disputan el reducido semifinal',
+    cantidad_clasificados: 1,
+    mostrar_goleadores_top: 10,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     equipos: [
@@ -263,6 +322,10 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     temporada: '2026',
     categoria: 'Reserva Sub-25',
     is_active: true,
+    formato: 'todos_contra_todos',
+    reglas_clasificacion: 'Los 4 primeros clasifican a Play-offs / Semifinales',
+    cantidad_clasificados: 4,
+    mostrar_goleadores_top: 10,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     equipos: [
@@ -358,6 +421,11 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
     temporada: '2026',
     categoria: 'Primera División Femenino',
     is_active: true,
+    formato: 'fase_grupos',
+    reglas_clasificacion: 'El 1° y 2° de cada zona clasifican a Semifinales',
+    cantidad_clasificados: 2,
+    grupos: ['Zona A', 'Zona B'],
+    mostrar_goleadores_top: 10,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     equipos: [
@@ -366,6 +434,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         nombre: 'C.A. Nueva Vizcaya',
         logo_url: '/escudo.png',
         es_canv: true,
+        grupo: 'Zona A',
         pj: 6,
         pg: 5,
         pe: 1,
@@ -380,6 +449,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         nombre: 'Unión Federalense',
         logo_url: 'https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?w=100&auto=format&fit=crop&q=80',
         es_canv: false,
+        grupo: 'Zona A',
         pj: 6,
         pg: 4,
         pe: 1,
@@ -394,6 +464,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         nombre: 'Atlético Crespo',
         logo_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=100&auto=format&fit=crop&q=80',
         es_canv: false,
+        grupo: 'Zona A',
         pj: 6,
         pg: 3,
         pe: 0,
@@ -408,6 +479,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         nombre: 'Atlético Feliciano',
         logo_url: 'https://images.unsplash.com/photo-1511886929837-354d827aae26?w=100&auto=format&fit=crop&q=80',
         es_canv: false,
+        grupo: 'Zona B',
         pj: 6,
         pg: 1,
         pe: 1,
@@ -422,6 +494,7 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
         nombre: 'Sportivo Belgrano',
         logo_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=100&auto=format&fit=crop&q=80',
         es_canv: false,
+        grupo: 'Zona B',
         pj: 6,
         pg: 1,
         pe: 0,
@@ -594,32 +667,80 @@ export function convertTournamentsToStandings(tournaments: Tournament[]): Standi
   const standings: StandingRow[] = [];
 
   tournaments.forEach((t) => {
-    // Ordenar equipos por pts desc, dg desc, gf desc
-    const sortedTeams = [...(t.equipos || [])].sort((a, b) => {
-      if (b.pts !== a.pts) return b.pts - a.pts;
-      if (b.dg !== a.dg) return b.dg - a.dg;
-      return b.gf - a.gf;
-    });
+    const teams = t.equipos || [];
+    const isGroups = t.formato === 'fase_grupos';
 
-    sortedTeams.forEach((eq, idx) => {
-      standings.push({
-        id: eq.id,
-        posicion: idx + 1,
-        equipo: eq.nombre,
-        logo_url: eq.logo_url,
-        pj: eq.pj || 0,
-        pg: eq.pg || 0,
-        pe: eq.pe || 0,
-        pp: eq.pp || 0,
-        gf: eq.gf || 0,
-        gc: eq.gc || 0,
-        dg: eq.dg || 0,
-        pts: eq.pts || 0,
-        es_canv: eq.es_canv || false,
-        categoria: t.categoria,
-        torneo: `${t.nombre} ${t.temporada}`.trim(),
+    if (isGroups) {
+      const distinctGroups = Array.from(
+        new Set(teams.map((eq) => eq.grupo?.trim() || 'Zona A')),
+      );
+      distinctGroups.forEach((grp) => {
+        const grpTeams = teams.filter((eq) => (eq.grupo?.trim() || 'Zona A') === grp);
+        const sorted = [...grpTeams].sort((a, b) => {
+          if (b.pts !== a.pts) return b.pts - a.pts;
+          if (b.dg !== a.dg) return b.dg - a.dg;
+          return b.gf - a.gf;
+        });
+        sorted.forEach((eq, idx) => {
+          standings.push({
+            id: eq.id,
+            posicion: idx + 1,
+            equipo: eq.nombre,
+            logo_url: eq.logo_url,
+            pj: eq.pj || 0,
+            pg: eq.pg || 0,
+            pe: eq.pe || 0,
+            pp: eq.pp || 0,
+            gf: eq.gf || 0,
+            gc: eq.gc || 0,
+            dg: eq.dg || 0,
+            pts: eq.pts || 0,
+            es_canv: eq.es_canv || false,
+            grupo: grp,
+            categoria: t.categoria,
+            torneo: `${t.nombre} ${t.temporada}`.trim(),
+            formato: t.formato || 'fase_grupos',
+            reglas_clasificacion: t.reglas_clasificacion || 'El 1° y 2° de cada zona clasifican a Semifinales',
+            cantidad_clasificados: t.cantidad_clasificados ?? 2,
+          });
+        });
       });
-    });
+    } else {
+      const sorted = [...teams].sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (b.dg !== a.dg) return b.dg - a.dg;
+        return b.gf - a.gf;
+      });
+
+      sorted.forEach((eq, idx) => {
+        standings.push({
+          id: eq.id,
+          posicion: idx + 1,
+          equipo: eq.nombre,
+          logo_url: eq.logo_url,
+          pj: eq.pj || 0,
+          pg: eq.pg || 0,
+          pe: eq.pe || 0,
+          pp: eq.pp || 0,
+          gf: eq.gf || 0,
+          gc: eq.gc || 0,
+          dg: eq.dg || 0,
+          pts: eq.pts || 0,
+          es_canv: eq.es_canv || false,
+          grupo: eq.grupo,
+          categoria: t.categoria,
+          torneo: `${t.nombre} ${t.temporada}`.trim(),
+          formato: t.formato || 'todos_contra_todos',
+          reglas_clasificacion:
+            t.reglas_clasificacion ||
+            (t.formato === 'fase_regular_final'
+              ? 'El 1° clasifica directamente a la Gran Final'
+              : 'Los 4 primeros clasifican a Play-offs / Semifinales'),
+          cantidad_clasificados:
+            t.cantidad_clasificados ?? (t.formato === 'fase_regular_final' ? 1 : 4),
+        });
+      });
+    }
   });
 
   return standings;
@@ -645,14 +766,48 @@ export async function fetchTournaments(): Promise<Tournament[]> {
     if (data && data.value) {
       const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const merged = [...parsed];
+        const enriched: Tournament[] = parsed.map((t: Tournament): Tournament => {
+          const initialTemplate = INITIAL_TOURNAMENTS.find((it) => isSameCategory(it.categoria, t.categoria));
+          const fmt: TournamentFormat = t.formato || initialTemplate?.formato || 'todos_contra_todos';
+          const defaultPreset = FORMAT_PRESETS.find((p) => p.id === fmt);
+          return {
+            ...t,
+            formato: fmt,
+            reglas_clasificacion:
+              t.reglas_clasificacion ||
+              initialTemplate?.reglas_clasificacion ||
+              defaultPreset?.defaultRule ||
+              'Los 4 primeros clasifican a Play-offs / Semifinales',
+            cantidad_clasificados:
+              t.cantidad_clasificados ??
+              initialTemplate?.cantidad_clasificados ??
+              defaultPreset?.defaultClasificados ??
+              4,
+            grupos: t.grupos || initialTemplate?.grupos || ['Zona A', 'Zona B'],
+            mostrar_goleadores_top:
+              t.mostrar_goleadores_top ?? initialTemplate?.mostrar_goleadores_top ?? 10,
+            equipos: (t.equipos || []).map((eq, idx) => {
+              const templateTeam = initialTemplate?.equipos.find(
+                (te) => te.nombre.toLowerCase().trim() === eq.nombre.toLowerCase().trim(),
+              );
+              return {
+                ...eq,
+                grupo:
+                  eq.grupo ||
+                  templateTeam?.grupo ||
+                  (fmt === 'fase_grupos' ? (idx % 2 === 0 ? 'Zona A' : 'Zona B') : undefined),
+              };
+            }),
+          };
+        });
+
         TOURNAMENT_CATEGORIES.forEach((cat) => {
-          if (!merged.some((t) => isSameCategory(t.categoria, cat))) {
+          if (!enriched.some((t) => isSameCategory(t.categoria, cat))) {
             const initialForCat = INITIAL_TOURNAMENTS.find((it) => isSameCategory(it.categoria, cat));
-            if (initialForCat) merged.push(initialForCat);
+            if (initialForCat) enriched.push(initialForCat);
           }
         });
-        return merged;
+        return enriched;
       }
     }
   } catch (err) {
@@ -895,17 +1050,33 @@ export function createNewTournament(params: {
   temporada: string;
   categoria: string;
   is_active?: boolean;
+  formato?: TournamentFormat;
+  reglas_clasificacion?: string;
+  cantidad_clasificados?: number;
+  grupos?: string[];
+  mostrar_goleadores_top?: number;
   initialMode?: 'official' | 'canv_only' | 'empty';
 }): Tournament {
   const nowIso = new Date().toISOString();
   const catSlug = params.categoria.toLowerCase().replace(/[^a-z0-9]/g, '-');
   const id = `torneo-${catSlug}-${params.temporada}-${Date.now().toString(36)}`;
+  const formato = params.formato || 'todos_contra_todos';
+  const preset = FORMAT_PRESETS.find((p) => p.id === formato);
+
   return {
     id,
     nombre: params.nombre.trim(),
     temporada: params.temporada.trim() || String(new Date().getFullYear()),
     categoria: params.categoria,
     is_active: params.is_active ?? true,
+    formato,
+    reglas_clasificacion:
+      params.reglas_clasificacion?.trim() ||
+      preset?.defaultRule ||
+      'Los 4 primeros clasifican a Play-offs / Semifinales',
+    cantidad_clasificados: params.cantidad_clasificados ?? preset?.defaultClasificados ?? 4,
+    grupos: params.grupos || (formato === 'fase_grupos' ? ['Zona A', 'Zona B'] : []),
+    mostrar_goleadores_top: params.mostrar_goleadores_top ?? 10,
     created_at: nowIso,
     updated_at: nowIso,
     equipos: createDefaultTeamsForTournament(params.initialMode || 'official'),

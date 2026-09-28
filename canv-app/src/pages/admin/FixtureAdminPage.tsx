@@ -26,6 +26,9 @@ import {
   DEFAULT_SCORERS,
   INITIAL_TOURNAMENTS,
   TOURNAMENT_CATEGORIES,
+  FORMAT_PRESETS,
+  SCORERS_DISPLAY_OPTIONS,
+  type TournamentFormat,
   isSameCategory,
   normalizeCategory,
   type MatchGoal,
@@ -159,13 +162,35 @@ export default function FixtureAdminPage() {
     categoria: 'Primera División',
     is_active: true,
     initialMode: 'official' as 'official' | 'canv_only' | 'empty',
+    formato: 'todos_contra_todos' as TournamentFormat,
+    reglas_clasificacion: 'Los 4 primeros clasifican a Play-offs / Semifinales',
+    cantidad_clasificados: 4,
+    mostrar_goleadores_top: 10,
+    grupos: 'Zona A, Zona B',
   });
+
+  const [showEditTournamentModal, setShowEditTournamentModal] = useState(false);
+  const [editTournamentForm, setEditTournamentForm] = useState({
+    id: '',
+    nombre: '',
+    temporada: String(new Date().getFullYear()),
+    categoria: 'Primera División',
+    is_active: true,
+    formato: 'todos_contra_todos' as TournamentFormat,
+    reglas_clasificacion: '',
+    cantidad_clasificados: 4,
+    mostrar_goleadores_top: 10,
+    grupos: 'Zona A, Zona B',
+  });
+
+  const [adminZoneFilter, setAdminZoneFilter] = useState<'todas' | string>('todas');
 
   const [showAddTeamModal, setShowAddTeamModal] = useState(false);
   const [teamForm, setTeamForm] = useState({
     nombre: '',
     logo_url: '',
     es_canv: false,
+    grupo: 'Zona A',
     pj: 0,
     pg: 0,
     pe: 0,
@@ -591,11 +616,21 @@ export default function FixtureAdminPage() {
       return;
     }
 
+    const gruposArray = newTournamentForm.grupos
+      .split(',')
+      .map((g) => g.trim())
+      .filter(Boolean);
+
     const newT = createNewTournament({
       nombre: newTournamentForm.nombre,
       temporada: newTournamentForm.temporada,
       categoria: newTournamentForm.categoria,
       is_active: newTournamentForm.is_active,
+      formato: newTournamentForm.formato,
+      reglas_clasificacion: newTournamentForm.reglas_clasificacion,
+      cantidad_clasificados: Number(newTournamentForm.cantidad_clasificados) || 4,
+      mostrar_goleadores_top: Number(newTournamentForm.mostrar_goleadores_top),
+      grupos: gruposArray.length > 0 ? gruposArray : ['Zona A', 'Zona B'],
       initialMode: newTournamentForm.initialMode,
     });
 
@@ -621,13 +656,98 @@ export default function FixtureAdminPage() {
         action: 'CREAR_TORNEO',
         entity: 'torneos',
         entity_id: newT.id,
-        details: { nombre: newT.nombre, categoria: newT.categoria, temporada: newT.temporada, equipos: newT.equipos.length },
+        details: {
+          nombre: newT.nombre,
+          categoria: newT.categoria,
+          temporada: newT.temporada,
+          formato: newT.formato,
+          equipos: newT.equipos.length,
+        },
         user: user ? { id: user.id, email: user.email } : null,
       });
       const newStandings = await fetchStandings();
       setStandings(newStandings);
     } else {
       toast('Error al persistir el torneo en la base de datos.', 'error');
+    }
+  };
+
+  // Abrir modal de edición de formato y reglas del torneo activo
+  const openEditTournament = (t: Tournament) => {
+    setEditTournamentForm({
+      id: t.id,
+      nombre: t.nombre,
+      temporada: t.temporada,
+      categoria: t.categoria,
+      is_active: t.is_active,
+      formato: t.formato || 'todos_contra_todos',
+      reglas_clasificacion: t.reglas_clasificacion || '',
+      cantidad_clasificados: t.cantidad_clasificados ?? 4,
+      mostrar_goleadores_top: t.mostrar_goleadores_top ?? 10,
+      grupos: t.grupos && t.grupos.length > 0 ? t.grupos.join(', ') : 'Zona A, Zona B',
+    });
+    setShowEditTournamentModal(true);
+  };
+
+  // Guardar edición de formato y reglas del torneo
+  const handleUpdateTournament = async () => {
+    if (!editTournamentForm.nombre.trim()) {
+      toast('Ingresá el nombre del torneo.', 'error');
+      return;
+    }
+
+    const gruposArray = editTournamentForm.grupos
+      .split(',')
+      .map((g) => g.trim())
+      .filter(Boolean);
+
+    const updatedTournaments = tournaments.map((t) => {
+      if (t.id !== editTournamentForm.id) {
+        if (editTournamentForm.is_active && isSameCategory(t.categoria, editTournamentForm.categoria)) {
+          return { ...t, is_active: false };
+        }
+        return t;
+      }
+      return {
+        ...t,
+        nombre: editTournamentForm.nombre.trim(),
+        temporada: editTournamentForm.temporada.trim(),
+        is_active: editTournamentForm.is_active,
+        formato: editTournamentForm.formato,
+        reglas_clasificacion: editTournamentForm.reglas_clasificacion.trim(),
+        cantidad_clasificados: Number(editTournamentForm.cantidad_clasificados) || 4,
+        mostrar_goleadores_top: Number(editTournamentForm.mostrar_goleadores_top),
+        grupos: gruposArray.length > 0 ? gruposArray : ['Zona A', 'Zona B'],
+        updated_at: new Date().toISOString(),
+      };
+    });
+
+    setTournaments(updatedTournaments);
+    setShowEditTournamentModal(false);
+
+    setSavingTournament(true);
+    const ok = await persistTournaments(updatedTournaments);
+    setSavingTournament(false);
+
+    if (ok) {
+      toast('Formato y reglas del torneo actualizados con éxito.', 'success');
+      const newStandings = await fetchStandings();
+      setStandings(newStandings);
+      await logAuditEvent({
+        action: 'ACTUALIZAR_FORMATO_TORNEO',
+        entity: 'torneos',
+        entity_id: editTournamentForm.id,
+        details: {
+          nombre: editTournamentForm.nombre,
+          formato: editTournamentForm.formato,
+          reglas: editTournamentForm.reglas_clasificacion,
+          clasificados: editTournamentForm.cantidad_clasificados,
+          goleadores_top: editTournamentForm.mostrar_goleadores_top,
+        },
+        user: user ? { id: user.id, email: user.email } : null,
+      });
+    } else {
+      toast('Error al guardar los cambios del torneo.', 'error');
     }
   };
 
@@ -656,6 +776,7 @@ export default function FixtureAdminPage() {
       nombre: teamForm.nombre.trim(),
       logo_url: teamForm.logo_url.trim() || undefined,
       es_canv: teamForm.es_canv,
+      grupo: activeTournament.formato === 'fase_grupos' ? (teamForm.grupo?.trim() || 'Zona A') : undefined,
       pj,
       pg,
       pe,
@@ -681,6 +802,7 @@ export default function FixtureAdminPage() {
       nombre: '',
       logo_url: '',
       es_canv: false,
+      grupo: 'Zona A',
       pj: 0,
       pg: 0,
       pe: 0,
@@ -1340,33 +1462,50 @@ export default function FixtureAdminPage() {
                     categoria: standingsCategory,
                     is_active: true,
                     initialMode: 'official',
+                    formato: 'todos_contra_todos',
+                    reglas_clasificacion: 'Los 4 primeros clasifican a Play-offs / Semifinales',
+                    cantidad_clasificados: 4,
+                    mostrar_goleadores_top: 10,
+                    grupos: 'Zona A, Zona B',
                   });
                   setShowCreateTournamentModal(true);
                 }}
               >
                 <Plus size={14} /> Nuevo Torneo
               </button>
+
               {activeTournament && (
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => {
-                    setTeamForm({
-                      nombre: '',
-                      logo_url: '',
-                      es_canv: false,
-                      pj: 0,
-                      pg: 0,
-                      pe: 0,
-                      pp: 0,
-                      gf: 0,
-                      gc: 0,
-                    });
-                    setShowAddTeamModal(true);
-                  }}
-                >
-                  <Plus size={14} /> Agregar Equipo
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => openEditTournament(activeTournament)}
+                    title="Configurar formato (grupos, liga, final directa), reglas de clasificación y límite de goleadores"
+                  >
+                    <Edit size={14} /> Formato y Reglas
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      setTeamForm({
+                        nombre: '',
+                        logo_url: '',
+                        es_canv: false,
+                        grupo: 'Zona A',
+                        pj: 0,
+                        pg: 0,
+                        pe: 0,
+                        pp: 0,
+                        gf: 0,
+                        gc: 0,
+                      });
+                      setShowAddTeamModal(true);
+                    }}
+                  >
+                    <Plus size={14} /> Agregar Equipo
+                  </button>
+                </>
               )}
               <button
                 type="button"
@@ -1392,10 +1531,8 @@ export default function FixtureAdminPage() {
             <div
               style={{
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 'var(--space-3)',
+                flexDirection: 'column',
+                gap: 'var(--space-2)',
                 background: '#f8fafc',
                 padding: 'var(--space-3) var(--space-4)',
                 borderRadius: 'var(--radius-md)',
@@ -1403,50 +1540,162 @@ export default function FixtureAdminPage() {
                 marginBottom: 'var(--space-4)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
-                  🏆 Torneo Seleccionado:
-                </span>
-                <select
-                  className="admin-input"
-                  style={{ minWidth: 260, fontWeight: 700, padding: '4px 10px', fontSize: '0.88rem' }}
-                  value={activeTournament.id}
-                  onChange={(e) => setSelectedTournamentId(e.target.value)}
-                >
-                  {categoryTournaments.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nombre} ({t.temporada}) {t.is_active ? '— [OFICIAL ACTIVO]' : '— [Histórico]'}
-                    </option>
-                  ))}
-                </select>
-
-                {activeTournament.is_active ? (
-                  <span
-                    className="status-badge"
-                    style={{ background: '#dcfce7', color: '#15803d', fontWeight: 700 }}
-                  >
-                    🟢 Oficial Activo (se muestra en web pública)
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 'var(--space-3)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
+                    🏆 Torneo:
                   </span>
-                ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span className="status-badge" style={{ background: '#f1f5f9', color: '#64748b' }}>
-                      ⚪ Torneo Histórico
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs"
-                      style={{ fontSize: '0.72rem', color: 'var(--color-primary)' }}
-                      onClick={() => handleToggleActiveTournament(activeTournament.id)}
+                  <select
+                    className="admin-input"
+                    style={{ minWidth: 260, fontWeight: 700, padding: '4px 10px', fontSize: '0.88rem' }}
+                    value={activeTournament.id}
+                    onChange={(e) => setSelectedTournamentId(e.target.value)}
+                  >
+                    {categoryTournaments.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nombre} ({t.temporada}) {t.is_active ? '— [OFICIAL ACTIVO]' : '— [Histórico]'}
+                      </option>
+                    ))}
+                  </select>
+
+                  {activeTournament.is_active ? (
+                    <span
+                      className="status-badge"
+                      style={{ background: '#dcfce7', color: '#15803d', fontWeight: 700 }}
                     >
-                      Establecer como Oficial
-                    </button>
-                  </div>
-                )}
+                      🟢 Oficial Activo (en web pública)
+                    </span>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span className="status-badge" style={{ background: '#f1f5f9', color: '#64748b' }}>
+                        ⚪ Torneo Histórico
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-xs"
+                        style={{ fontSize: '0.72rem', color: 'var(--color-primary)' }}
+                        onClick={() => handleToggleActiveTournament(activeTournament.id)}
+                      >
+                        Establecer como Oficial
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
+                    <strong>{activeTournament.equipos.length}</strong> equipos registrados
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-xs"
+                    style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 700 }}
+                    onClick={() => openEditTournament(activeTournament)}
+                  >
+                    <Edit size={12} /> Configurar Formato
+                  </button>
+                </div>
               </div>
 
-              <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)' }}>
-                {activeTournament.equipos.length} equipos registrados en esta temporada
+              {/* Fila de metadatos de formato y reglas */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                  paddingTop: '6px',
+                  borderTop: '1px dashed #e2e8f0',
+                  fontSize: '0.8rem',
+                }}
+              >
+                <span
+                  style={{
+                    background: '#e0f2fe',
+                    color: '#0369a1',
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    fontWeight: 700,
+                  }}
+                >
+                  📋 Formato: {FORMAT_PRESETS.find((p) => p.id === activeTournament.formato)?.label || 'Liga General'}
+                </span>
+                <span
+                  style={{
+                    background: '#fef3c7',
+                    color: '#92400e',
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    fontWeight: 600,
+                  }}
+                >
+                  ⭐ Regla: {activeTournament.reglas_clasificacion || 'Clasifican los 4 mejores'}
+                </span>
+                <span
+                  style={{
+                    background: '#f1f5f9',
+                    color: '#475569',
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    fontWeight: 600,
+                  }}
+                >
+                  🎯 Web: {activeTournament.mostrar_goleadores_top === 0 ? 'Todos los Goleadores' : `Top ${activeTournament.mostrar_goleadores_top ?? 10} Goleadores`}
+                </span>
               </div>
+
+              {/* Si es fase de grupos, mostrar filtro rápido por zona */}
+              {activeTournament.formato === 'fase_grupos' && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    paddingTop: '6px',
+                    borderTop: '1px dashed #e2e8f0',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>
+                    Filtrar por Zona:
+                  </span>
+                  <button
+                    type="button"
+                    className={`btn btn-xs ${adminZoneFilter === 'todas' ? 'btn-primary' : 'btn-outline'}`}
+                    onClick={() => setAdminZoneFilter('todas')}
+                    style={{ fontSize: '0.75rem', padding: '2px 8px' }}
+                  >
+                    Todas las Zonas ({activeTournament.equipos.length})
+                  </button>
+                  {(activeTournament.grupos && activeTournament.grupos.length > 0
+                    ? activeTournament.grupos
+                    : ['Zona A', 'Zona B']
+                  ).map((grp) => {
+                    const count = activeTournament.equipos.filter(
+                      (eq) => (eq.grupo?.trim() || 'Zona A') === grp,
+                    ).length;
+                    return (
+                      <button
+                        key={grp}
+                        type="button"
+                        className={`btn btn-xs ${adminZoneFilter === grp ? 'btn-primary' : 'btn-outline'}`}
+                        onClick={() => setAdminZoneFilter(grp)}
+                        style={{ fontSize: '0.75rem', padding: '2px 8px' }}
+                      >
+                        {grp} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           ) : (
             <div
@@ -1476,6 +1725,11 @@ export default function FixtureAdminPage() {
                     categoria: standingsCategory,
                     is_active: true,
                     initialMode: 'official',
+                    formato: 'todos_contra_todos',
+                    reglas_clasificacion: 'Los 4 primeros clasifican a Play-offs / Semifinales',
+                    cantidad_clasificados: 4,
+                    mostrar_goleadores_top: 10,
+                    grupos: 'Zona A, Zona B',
                   });
                   setShowCreateTournamentModal(true);
                 }}
@@ -1492,6 +1746,9 @@ export default function FixtureAdminPage() {
                 <thead>
                   <tr>
                     <th style={{ width: 45, textAlign: 'center' }}>#</th>
+                    {activeTournament.formato === 'fase_grupos' && (
+                      <th style={{ width: 110 }}>Zona / Grupo</th>
+                    )}
                     <th>Club / Equipo y Escudo</th>
                     <th style={{ width: 60, textAlign: 'center' }}>PJ</th>
                     <th style={{ width: 60, textAlign: 'center' }}>PG</th>
@@ -1505,259 +1762,341 @@ export default function FixtureAdminPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {[...activeTournament.equipos]
-                    .sort((a, b) => {
+                  {(() => {
+                    const isGroups = activeTournament.formato === 'fase_grupos';
+                    const filtered = [...activeTournament.equipos].filter((eq) => {
+                      if (!isGroups || adminZoneFilter === 'todas') return true;
+                      return (eq.grupo?.trim() || 'Zona A') === adminZoneFilter;
+                    });
+
+                    const sorted = filtered.sort((a, b) => {
+                      if (isGroups && adminZoneFilter === 'todas') {
+                        const gA = a.grupo?.trim() || 'Zona A';
+                        const gB = b.grupo?.trim() || 'Zona A';
+                        if (gA !== gB) return gA.localeCompare(gB);
+                      }
                       if (b.pts !== a.pts) return b.pts - a.pts;
                       if (b.dg !== a.dg) return b.dg - a.dg;
                       return b.gf - a.gf;
-                    })
-                    .map((eq, idx) => (
-                      <tr
-                        key={eq.id}
-                        style={
-                          eq.es_canv
-                            ? {
-                                background: 'rgba(229, 37, 33, 0.05)',
-                                fontWeight: 700,
-                                borderLeft: '4px solid var(--color-primary)',
-                              }
-                            : {}
-                        }
-                      >
-                        <td style={{ textAlign: 'center' }}>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: 24,
-                              height: 24,
-                              borderRadius: '50%',
-                              background: idx === 0 ? '#fef08a' : idx < 4 ? '#e2e8f0' : 'transparent',
-                              color: idx === 0 ? '#854d0e' : '#334155',
-                              fontWeight: 800,
-                              fontSize: '0.8rem',
-                            }}
-                          >
-                            {idx + 1}
-                          </span>
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            {/* Escudo clickeable para cambiar imagen */}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setEditingTeamLogo({
-                                  id: eq.id,
-                                  nombre: eq.nombre,
-                                  logo_url: eq.logo_url || '',
-                                })
-                              }
-                              title="Hacé clic para cambiar o subir el escudo oficial del club"
-                              style={{
-                                background: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: 0,
-                                display: 'flex',
-                                alignItems: 'center',
-                              }}
-                            >
-                              {eq.logo_url ? (
-                                <img
-                                  src={eq.logo_url}
-                                  alt={eq.nombre}
-                                  style={{
-                                    width: 26,
-                                    height: 26,
-                                    objectFit: 'contain',
-                                    borderRadius: '50%',
-                                    border: '1px solid rgba(0,0,0,0.1)',
-                                    background: '#fff',
-                                  }}
-                                />
-                              ) : (
-                                <div
-                                  style={{
-                                    width: 26,
-                                    height: 26,
-                                    borderRadius: '50%',
-                                    background: '#e2e8f0',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 800,
-                                  }}
-                                >
-                                  {eq.nombre.charAt(0)}
-                                </div>
-                              )}
-                            </button>
+                    });
 
-                            <input
-                              type="text"
-                              className="admin-input"
-                              value={eq.nombre}
-                              onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'nombre', e.target.value)
-                              }
+                    return sorted.map((eq) => {
+                      let pos = 1;
+                      let isPlayoff = false;
+                      let isFinalist = false;
+
+                      if (isGroups) {
+                        const zoneTeams = activeTournament.equipos
+                          .filter((t) => (t.grupo?.trim() || 'Zona A') === (eq.grupo?.trim() || 'Zona A'))
+                          .sort((a, b) => (b.pts !== a.pts ? b.pts - a.pts : b.dg !== a.dg ? b.dg - a.dg : b.gf - a.gf));
+                        pos = zoneTeams.findIndex((t) => t.id === eq.id) + 1;
+                        isPlayoff = pos <= (activeTournament.cantidad_clasificados ?? 2);
+                        isFinalist = pos === 1;
+                      } else if (activeTournament.formato === 'fase_regular_final') {
+                        const allSorted = [...activeTournament.equipos].sort((a, b) =>
+                          b.pts !== a.pts ? b.pts - a.pts : b.dg !== a.dg ? b.dg - a.dg : b.gf - a.gf,
+                        );
+                        pos = allSorted.findIndex((t) => t.id === eq.id) + 1;
+                        isFinalist = pos === 1;
+                        isPlayoff = pos > 1 && pos <= (activeTournament.cantidad_clasificados ? activeTournament.cantidad_clasificados + 3 : 4);
+                      } else {
+                        const allSorted = [...activeTournament.equipos].sort((a, b) =>
+                          b.pts !== a.pts ? b.pts - a.pts : b.dg !== a.dg ? b.dg - a.dg : b.gf - a.gf,
+                        );
+                        pos = allSorted.findIndex((t) => t.id === eq.id) + 1;
+                        isFinalist = pos === 1;
+                        isPlayoff = pos <= (activeTournament.cantidad_clasificados ?? 4);
+                      }
+
+                      return (
+                        <tr
+                          key={eq.id}
+                          style={
+                            eq.es_canv
+                              ? {
+                                  background: 'rgba(229, 37, 33, 0.05)',
+                                  fontWeight: 700,
+                                  borderLeft: '4px solid var(--color-primary)',
+                                }
+                              : {}
+                          }
+                        >
+                          <td style={{ textAlign: 'center' }}>
+                            <span
                               style={{
-                                padding: '4px 8px',
-                                fontSize: '0.88rem',
-                                fontWeight: eq.es_canv ? 800 : 600,
-                                maxWidth: 210,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: 24,
+                                height: 24,
+                                borderRadius: '50%',
+                                background: isFinalist
+                                  ? '#fef08a'
+                                  : isPlayoff
+                                    ? '#dbeafe'
+                                    : 'transparent',
+                                color: isFinalist ? '#854d0e' : isPlayoff ? '#1e40af' : '#334155',
+                                fontWeight: 800,
+                                fontSize: '0.8rem',
                               }}
-                            />
-                            {eq.es_canv && (
-                              <span
-                                className="status-badge"
+                              title={
+                                isFinalist && activeTournament.formato === 'fase_regular_final'
+                                  ? '1° Clasificado directo a la Gran Final'
+                                  : isPlayoff
+                                    ? 'Puesto de clasificación a Play-offs'
+                                    : undefined
+                              }
+                            >
+                              {pos}
+                            </span>
+                          </td>
+
+                          {isGroups && (
+                            <td>
+                              <select
+                                className="admin-input"
+                                value={eq.grupo?.trim() || 'Zona A'}
+                                onChange={(e) =>
+                                  updateTeamField(activeTournament.id, eq.id, 'grupo', e.target.value)
+                                }
                                 style={{
-                                  background: 'var(--color-primary)',
-                                  color: '#fff',
-                                  fontSize: '0.68rem',
+                                  padding: '2px 6px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 700,
+                                  color: '#0369a1',
+                                  background: '#f0f9ff',
+                                  border: '1px solid #bae6fd',
                                 }}
                               >
-                                CANV
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            className="admin-input"
-                            value={eq.pj}
-                            onChange={(e) =>
-                              updateTeamField(activeTournament.id, eq.id, 'pj', Number(e.target.value))
-                            }
-                            style={{ width: 48, textAlign: 'center', padding: '4px' }}
-                          />
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            className="admin-input"
-                            value={eq.pg}
-                            onChange={(e) =>
-                              updateTeamField(activeTournament.id, eq.id, 'pg', Number(e.target.value))
-                            }
-                            style={{ width: 48, textAlign: 'center', padding: '4px' }}
-                          />
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            className="admin-input"
-                            value={eq.pe}
-                            onChange={(e) =>
-                              updateTeamField(activeTournament.id, eq.id, 'pe', Number(e.target.value))
-                            }
-                            style={{ width: 48, textAlign: 'center', padding: '4px' }}
-                          />
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            className="admin-input"
-                            value={eq.pp}
-                            onChange={(e) =>
-                              updateTeamField(activeTournament.id, eq.id, 'pp', Number(e.target.value))
-                            }
-                            style={{ width: 48, textAlign: 'center', padding: '4px' }}
-                          />
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            className="admin-input"
-                            value={eq.gf}
-                            onChange={(e) =>
-                              updateTeamField(activeTournament.id, eq.id, 'gf', Number(e.target.value))
-                            }
-                            style={{ width: 48, textAlign: 'center', padding: '4px' }}
-                          />
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            className="admin-input"
-                            value={eq.gc}
-                            onChange={(e) =>
-                              updateTeamField(activeTournament.id, eq.id, 'gc', Number(e.target.value))
-                            }
-                            style={{ width: 48, textAlign: 'center', padding: '4px' }}
-                          />
-                        </td>
-                        <td style={{ textAlign: 'center', fontWeight: 700 }}>
-                          <span
-                            style={{
-                              color: eq.dg > 0 ? '#16a34a' : eq.dg < 0 ? '#dc2626' : 'inherit',
-                            }}
-                          >
-                            {eq.dg > 0 ? `+${eq.dg}` : eq.dg}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <input
-                            type="number"
-                            className="admin-input"
-                            value={eq.pts}
-                            onChange={(e) =>
-                              updateTeamField(activeTournament.id, eq.id, 'pts', Number(e.target.value))
-                            }
-                            style={{
-                              width: 54,
-                              textAlign: 'center',
-                              padding: '4px',
-                              fontWeight: 900,
-                              fontSize: '0.95rem',
-                              background: '#f8fafc',
-                            }}
-                          />
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'flex', gap: '4px', justifyContent: 'center' }}>
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-xs"
-                              onClick={() =>
-                                setEditingTeamLogo({
-                                  id: eq.id,
-                                  nombre: eq.nombre,
-                                  logo_url: eq.logo_url || '',
-                                })
-                              }
-                              title="Subir o cambiar escudo"
-                              style={{ padding: '3px 6px', fontSize: '0.72rem' }}
-                            >
-                              🛡️ Logo
-                            </button>
-                            {!eq.es_canv && (
+                                {(activeTournament.grupos && activeTournament.grupos.length > 0
+                                  ? activeTournament.grupos
+                                  : ['Zona A', 'Zona B']
+                                ).map((grp) => (
+                                  <option key={grp} value={grp}>
+                                    {grp}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                          )}
+
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <button
                                 type="button"
-                                className="btn-reject"
                                 onClick={() =>
-                                  setConfirmDeleteTeam({
-                                    tournamentId: activeTournament.id,
-                                    teamId: eq.id,
-                                    teamName: eq.nombre,
+                                  setEditingTeamLogo({
+                                    id: eq.id,
+                                    nombre: eq.nombre,
+                                    logo_url: eq.logo_url || '',
                                   })
                                 }
-                                title="Eliminar equipo del torneo"
+                                title="Hacé clic para cambiar o subir el escudo oficial del club"
+                                style={{
+                                  background: 'transparent',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  padding: 0,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                }}
                               >
-                                <Trash2 size={13} />
+                                {eq.logo_url ? (
+                                  <img
+                                    src={eq.logo_url}
+                                    alt={eq.nombre}
+                                    style={{
+                                      width: 26,
+                                      height: 26,
+                                      objectFit: 'contain',
+                                      borderRadius: '50%',
+                                      border: '1px solid rgba(0,0,0,0.1)',
+                                      background: '#fff',
+                                    }}
+                                  />
+                                ) : (
+                                  <div
+                                    style={{
+                                      width: 26,
+                                      height: 26,
+                                      borderRadius: '50%',
+                                      background: '#e2e8f0',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 800,
+                                    }}
+                                  >
+                                    {eq.nombre.charAt(0)}
+                                  </div>
+                                )}
                               </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+
+                              <input
+                                type="text"
+                                className="admin-input"
+                                value={eq.nombre}
+                                onChange={(e) =>
+                                  updateTeamField(activeTournament.id, eq.id, 'nombre', e.target.value)
+                                }
+                                style={{
+                                  padding: '4px 8px',
+                                  fontSize: '0.88rem',
+                                  fontWeight: eq.es_canv ? 800 : 600,
+                                  maxWidth: 210,
+                                }}
+                              />
+                              {eq.es_canv && (
+                                <span
+                                  className="status-badge"
+                                  style={{
+                                    background: 'var(--color-primary)',
+                                    color: '#fff',
+                                    fontSize: '0.68rem',
+                                  }}
+                                >
+                                  CANV
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="number"
+                              className="admin-input"
+                              value={eq.pj}
+                              onChange={(e) =>
+                                updateTeamField(activeTournament.id, eq.id, 'pj', Number(e.target.value))
+                              }
+                              style={{ width: 48, textAlign: 'center', padding: '4px' }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="number"
+                              className="admin-input"
+                              value={eq.pg}
+                              onChange={(e) =>
+                                updateTeamField(activeTournament.id, eq.id, 'pg', Number(e.target.value))
+                              }
+                              style={{ width: 48, textAlign: 'center', padding: '4px' }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="number"
+                              className="admin-input"
+                              value={eq.pe}
+                              onChange={(e) =>
+                                updateTeamField(activeTournament.id, eq.id, 'pe', Number(e.target.value))
+                              }
+                              style={{ width: 48, textAlign: 'center', padding: '4px' }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="number"
+                              className="admin-input"
+                              value={eq.pp}
+                              onChange={(e) =>
+                                updateTeamField(activeTournament.id, eq.id, 'pp', Number(e.target.value))
+                              }
+                              style={{ width: 48, textAlign: 'center', padding: '4px' }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="number"
+                              className="admin-input"
+                              value={eq.gf}
+                              onChange={(e) =>
+                                updateTeamField(activeTournament.id, eq.id, 'gf', Number(e.target.value))
+                              }
+                              style={{ width: 48, textAlign: 'center', padding: '4px' }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="number"
+                              className="admin-input"
+                              value={eq.gc}
+                              onChange={(e) =>
+                                updateTeamField(activeTournament.id, eq.id, 'gc', Number(e.target.value))
+                              }
+                              style={{ width: 48, textAlign: 'center', padding: '4px' }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                            <span
+                              style={{
+                                color: eq.dg > 0 ? '#16a34a' : eq.dg < 0 ? '#dc2626' : 'inherit',
+                              }}
+                            >
+                              {eq.dg > 0 ? `+${eq.dg}` : eq.dg}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="number"
+                              className="admin-input"
+                              value={eq.pts}
+                              onChange={(e) =>
+                                updateTeamField(activeTournament.id, eq.id, 'pts', Number(e.target.value))
+                              }
+                              style={{
+                                width: 54,
+                                textAlign: 'center',
+                                padding: '4px',
+                                fontWeight: 900,
+                                fontSize: '0.95rem',
+                                background: '#f8fafc',
+                              }}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <div style={{ display: 'flex', gap: '4px', justifyContent: 'center' }}>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-xs"
+                                onClick={() =>
+                                  setEditingTeamLogo({
+                                    id: eq.id,
+                                    nombre: eq.nombre,
+                                    logo_url: eq.logo_url || '',
+                                  })
+                                }
+                                title="Subir o cambiar escudo"
+                                style={{ padding: '3px 6px', fontSize: '0.72rem' }}
+                              >
+                                🛡️ Logo
+                              </button>
+                              {!eq.es_canv && (
+                                <button
+                                  type="button"
+                                  className="btn-reject"
+                                  onClick={() =>
+                                    setConfirmDeleteTeam({
+                                      tournamentId: activeTournament.id,
+                                      teamId: eq.id,
+                                      teamName: eq.nombre,
+                                    })
+                                  }
+                                  title="Eliminar equipo del torneo"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })()}
 
                   {activeTournament.equipos.length === 0 && (
                     <tr>
-                      <td colSpan={11}>
+                      <td colSpan={activeTournament.formato === 'fase_grupos' ? 12 : 11}>
                         <div className="admin-empty" style={{ padding: 'var(--space-6)' }}>
                           <p style={{ fontWeight: 700, marginBottom: '6px' }}>
                             Este torneo aún no tiene equipos cargados.
@@ -1773,7 +2112,21 @@ export default function FixtureAdminPage() {
                             <button
                               type="button"
                               className="btn btn-outline btn-sm"
-                              onClick={() => setShowAddTeamModal(true)}
+                              onClick={() => {
+                                setTeamForm({
+                                  nombre: '',
+                                  logo_url: '',
+                                  es_canv: false,
+                                  grupo: 'Zona A',
+                                  pj: 0,
+                                  pg: 0,
+                                  pe: 0,
+                                  pp: 0,
+                                  gf: 0,
+                                  gc: 0,
+                                });
+                                setShowAddTeamModal(true);
+                              }}
                             >
                               + Agregar Equipo Manualmente
                             </button>
@@ -1822,6 +2175,51 @@ export default function FixtureAdminPage() {
                 </button>
               ))}
             </div>
+
+            {/* Control de visibilidad de goleadores en web pública */}
+            {(() => {
+              const catTourn =
+                tournaments.find((t) => isSameCategory(t.categoria, scorersCategory) && t.is_active) ||
+                tournaments.find((t) => isSameCategory(t.categoria, scorersCategory));
+              const currentTopVal = catTourn?.mostrar_goleadores_top ?? 10;
+
+              return (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                    👁️ Mostrar en Web:
+                  </span>
+                  <select
+                    className="admin-input"
+                    style={{ padding: '4px 8px', fontSize: '0.82rem', fontWeight: 700, minWidth: 210 }}
+                    value={currentTopVal}
+                    onChange={async (e) => {
+                      const val = Number(e.target.value);
+                      if (catTourn) {
+                        const updated = tournaments.map((t) =>
+                          t.id === catTourn.id ? { ...t, mostrar_goleadores_top: val } : t,
+                        );
+                        setTournaments(updated);
+                        setSavingTournament(true);
+                        const ok = await persistTournaments(updated);
+                        setSavingTournament(false);
+                        if (ok) {
+                          toast(
+                            `Visibilidad pública configurada a: ${val === 0 ? 'Mostrar Todos los Goleadores' : `Top ${val} Goleadores`}.`,
+                            'success',
+                          );
+                        }
+                      }
+                    }}
+                  >
+                    {SCORERS_DISPLAY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              );
+            })()}
 
             {/* Acciones */}
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -2488,10 +2886,99 @@ export default function FixtureAdminPage() {
                 }
               >
                 <option value="Primera División">Primera División</option>
-                <option value="Reserva (Sub 25)">Reserva (Sub 25)</option>
+                <option value="Reserva Sub-25">Reserva Sub-25</option>
                 <option value="Primera División Femenino">Primera División Femenino</option>
               </select>
             </div>
+          </div>
+
+          {/* Formato de Competición */}
+          <div className="admin-field">
+            <label className="admin-label">Formato de Competición *</label>
+            <select
+              className="admin-input"
+              value={newTournamentForm.formato}
+              onChange={(e) => {
+                const fmt = e.target.value as TournamentFormat;
+                const preset = FORMAT_PRESETS.find((p) => p.id === fmt);
+                setNewTournamentForm((f) => ({
+                  ...f,
+                  formato: fmt,
+                  reglas_clasificacion: preset?.defaultRule || f.reglas_clasificacion,
+                  cantidad_clasificados: preset?.defaultClasificados || f.cantidad_clasificados,
+                }));
+              }}
+            >
+              {FORMAT_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <p style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+              {FORMAT_PRESETS.find((p) => p.id === newTournamentForm.formato)?.description}
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--space-3)' }}>
+            <div className="admin-field">
+              <label className="admin-label">Regla de Clasificación / Definición *</label>
+              <input
+                className="admin-input"
+                value={newTournamentForm.reglas_clasificacion}
+                onChange={(e) =>
+                  setNewTournamentForm((f) => ({ ...f, reglas_clasificacion: e.target.value }))
+                }
+                placeholder="Ej: El 1° clasifica directo a la Final"
+              />
+            </div>
+            <div className="admin-field">
+              <label className="admin-label">Clasificados Destacados *</label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                className="admin-input"
+                value={newTournamentForm.cantidad_clasificados}
+                onChange={(e) =>
+                  setNewTournamentForm((f) => ({ ...f, cantidad_clasificados: Number(e.target.value) }))
+                }
+              />
+            </div>
+          </div>
+
+          {newTournamentForm.formato === 'fase_grupos' && (
+            <div className="admin-field">
+              <label className="admin-label">Zonas / Grupos (separados por coma)</label>
+              <input
+                className="admin-input"
+                value={newTournamentForm.grupos}
+                onChange={(e) =>
+                  setNewTournamentForm((f) => ({ ...f, grupos: e.target.value }))
+                }
+                placeholder="Zona A, Zona B"
+              />
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+                Podés crear las zonas que requiera el campeonato (ej: Zona A, Zona B, Zona C).
+              </p>
+            </div>
+          )}
+
+          <div className="admin-field">
+            <label className="admin-label">Visualización de Goleadores en Web Pública</label>
+            <select
+              className="admin-input"
+              value={newTournamentForm.mostrar_goleadores_top}
+              onChange={(e) =>
+                setNewTournamentForm((f) => ({ ...f, mostrar_goleadores_top: Number(e.target.value) }))
+              }
+            >
+              {SCORERS_DISPLAY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="admin-field">
@@ -2515,7 +3002,7 @@ export default function FixtureAdminPage() {
                   }
                 />
                 <span>
-                  <strong>Los 8 Clubes Regionales Oficiales</strong> (incluye a CANV y 7 rivales con sus escudos precargados)
+                  <strong>Los 8 Clubes Regionales Oficiales</strong> (con sus escudos precargados de base; luego podés agregar o quitar equipos sin límite)
                 </span>
               </label>
 
@@ -2559,7 +3046,7 @@ export default function FixtureAdminPage() {
                   }
                 />
                 <span>
-                  <strong>Torneo en Blanco</strong> (sin equipos iniciales)
+                  <strong>Torneo en Blanco</strong> (sin equipos iniciales; para cargar libremente 10, 12, 14, 16 o los equipos que hagan falta)
                 </span>
               </label>
             </div>
@@ -2610,6 +3097,188 @@ export default function FixtureAdminPage() {
               disabled={savingTournament}
             >
               {savingTournament ? 'Creando...' : 'Crear Torneo'}
+            </button>
+          </div>
+        </div>
+      </AdminModal>
+
+      {/* ========================================================
+          MODAL: EDITAR FORMATO Y REGLAS DEL TORNEO ACTIVO
+          ======================================================== */}
+      <AdminModal
+        isOpen={showEditTournamentModal}
+        onClose={() => setShowEditTournamentModal(false)}
+        title={`Configurar Formato y Reglas — ${editTournamentForm.nombre}`}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div className="admin-field">
+            <label className="admin-label">Nombre del Torneo *</label>
+            <input
+              className="admin-input"
+              value={editTournamentForm.nombre}
+              onChange={(e) =>
+                setEditTournamentForm((f) => ({ ...f, nombre: e.target.value }))
+              }
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+            <div className="admin-field">
+              <label className="admin-label">Temporada / Año *</label>
+              <input
+                className="admin-input"
+                value={editTournamentForm.temporada}
+                onChange={(e) =>
+                  setEditTournamentForm((f) => ({ ...f, temporada: e.target.value }))
+                }
+              />
+            </div>
+            <div className="admin-field">
+              <label className="admin-label">Categoría</label>
+              <input
+                className="admin-input"
+                value={editTournamentForm.categoria}
+                disabled
+                style={{ background: '#f1f5f9', cursor: 'not-allowed' }}
+              />
+            </div>
+          </div>
+
+          {/* Formato del Torneo */}
+          <div className="admin-field">
+            <label className="admin-label">Formato de Competición *</label>
+            <select
+              className="admin-input"
+              value={editTournamentForm.formato}
+              onChange={(e) => {
+                const fmt = e.target.value as TournamentFormat;
+                const preset = FORMAT_PRESETS.find((p) => p.id === fmt);
+                setEditTournamentForm((f) => ({
+                  ...f,
+                  formato: fmt,
+                  reglas_clasificacion: preset?.defaultRule || f.reglas_clasificacion,
+                  cantidad_clasificados: preset?.defaultClasificados || f.cantidad_clasificados,
+                }));
+              }}
+            >
+              {FORMAT_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+            <p style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+              {FORMAT_PRESETS.find((p) => p.id === editTournamentForm.formato)?.description}
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--space-3)' }}>
+            <div className="admin-field">
+              <label className="admin-label">Regla de Clasificación / Definición *</label>
+              <input
+                className="admin-input"
+                value={editTournamentForm.reglas_clasificacion}
+                onChange={(e) =>
+                  setEditTournamentForm((f) => ({ ...f, reglas_clasificacion: e.target.value }))
+                }
+                placeholder="Ej: El 1° clasifica a la Final; 2° y 3° juegan semifinal"
+              />
+            </div>
+
+            <div className="admin-field">
+              <label className="admin-label">Clasificados Destacados *</label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                className="admin-input"
+                value={editTournamentForm.cantidad_clasificados}
+                onChange={(e) =>
+                  setEditTournamentForm((f) => ({ ...f, cantidad_clasificados: Number(e.target.value) }))
+                }
+              />
+            </div>
+          </div>
+
+          {editTournamentForm.formato === 'fase_grupos' && (
+            <div className="admin-field">
+              <label className="admin-label">Zonas / Grupos (separados por coma)</label>
+              <input
+                className="admin-input"
+                value={editTournamentForm.grupos}
+                onChange={(e) =>
+                  setEditTournamentForm((f) => ({ ...f, grupos: e.target.value }))
+                }
+                placeholder="Zona A, Zona B"
+              />
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+                Podés crear las zonas que requiera el campeonato (ej: Zona A, Zona B, Zona C).
+              </p>
+            </div>
+          )}
+
+          <div className="admin-field">
+            <label className="admin-label">Visualización de Goleadores en Web Pública</label>
+            <select
+              className="admin-input"
+              value={editTournamentForm.mostrar_goleadores_top}
+              onChange={(e) =>
+                setEditTournamentForm((f) => ({ ...f, mostrar_goleadores_top: Number(e.target.value) }))
+              }
+            >
+              {SCORERS_DISPLAY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="admin-field">
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={editTournamentForm.is_active}
+                onChange={(e) =>
+                  setEditTournamentForm((f) => ({ ...f, is_active: e.target.checked }))
+                }
+              />
+              <span>
+                <strong>Torneo Oficial Activo</strong> para {editTournamentForm.categoria}
+              </span>
+            </label>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              justifyContent: 'flex-end',
+              marginTop: 'var(--space-3)',
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setShowEditTournamentModal(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleUpdateTournament}
+              disabled={savingTournament}
+            >
+              {savingTournament ? 'Guardando...' : 'Guardar Cambios'}
             </button>
           </div>
         </div>
@@ -2675,6 +3344,36 @@ export default function FixtureAdminPage() {
               Subí una imagen (PNG o JPG) o pegá la URL directa del escudo.
             </p>
           </div>
+
+          {activeTournament?.formato === 'fase_grupos' && (
+            <div className="admin-field">
+              <label className="admin-label">Zona / Grupo Asignado *</label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <select
+                  className="admin-input"
+                  value={teamForm.grupo || 'Zona A'}
+                  onChange={(e) => setTeamForm((f) => ({ ...f, grupo: e.target.value }))}
+                  style={{ fontWeight: 700, minWidth: 140 }}
+                >
+                  {(activeTournament.grupos && activeTournament.grupos.length > 0
+                    ? activeTournament.grupos
+                    : ['Zona A', 'Zona B']
+                  ).map((grp) => (
+                    <option key={grp} value={grp}>
+                      {grp}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className="admin-input"
+                  value={teamForm.grupo}
+                  onChange={(e) => setTeamForm((f) => ({ ...f, grupo: e.target.value }))}
+                  placeholder="O escribí una zona personalizada"
+                  style={{ fontSize: '0.85rem' }}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="admin-field">
             <label

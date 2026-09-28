@@ -8,10 +8,14 @@ import {
   parseMatchScorers,
   fetchStandings,
   fetchScorers,
+  fetchTournaments,
+  FORMAT_PRESETS,
   isSameCategory,
   normalizeCategory,
   type StandingRow,
   type ScorerRow,
+  type Tournament,
+  type TournamentFormat,
 } from '../../lib/tournamentService';
 import './FixturePage.css';
 
@@ -65,6 +69,9 @@ export default function FixturePage() {
   );
   const [standings, setStandings] = useState<StandingRow[]>([]);
   const [scorers, setScorers] = useState<ScorerRow[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [selectedZone, setSelectedZone] = useState<string>('Todas');
+  const [showAllScorers, setShowAllScorers] = useState<boolean>(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -77,7 +84,7 @@ export default function FixturePage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [{ data: mData }, { data: dData }, stData, scData] = await Promise.all([
+        const [{ data: mData }, { data: dData }, stData, scData, trData] = await Promise.all([
           db
             .from('partidos')
             .select('*, disciplina:disciplinas(name, category)')
@@ -85,11 +92,13 @@ export default function FixturePage() {
           db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
           fetchStandings(),
           fetchScorers(),
+          fetchTournaments(),
         ]);
         if (mData && mData.length > 0) setMatches(mData);
         if (dData && dData.length > 0) setDbDisciplines(dData);
         if (stData) setStandings(stData);
         if (scData) setScorers(scData);
+        if (trData) setTournaments(trData);
       } catch {
         // Mock data already initialized
       } finally {
@@ -118,14 +127,48 @@ export default function FixturePage() {
   const targetCategory =
     activeCategory === 'Todas' ? 'Primera División' : activeCategory;
 
+  const activeTournament =
+    tournaments.find((t) => isSameCategory(t.categoria, targetCategory) && t.is_active) ||
+    tournaments.find((t) => isSameCategory(t.categoria, targetCategory));
+
   const currentStandings = standings
     .filter((s) => isSameCategory(s.categoria, targetCategory))
     .sort((a, b) => a.posicion - b.posicion);
+
+  const formato: TournamentFormat =
+    activeTournament?.formato || currentStandings[0]?.formato || 'todos_contra_todos';
+
+  const formatPreset = FORMAT_PRESETS.find((p) => p.id === formato);
+
+  const reglasClasificacion =
+    activeTournament?.reglas_clasificacion ||
+    currentStandings[0]?.reglas_clasificacion ||
+    formatPreset?.defaultRule ||
+    'Los 4 primeros clasifican a Play-offs / Semifinales';
+
+  const cantidadClasificados =
+    activeTournament?.cantidad_clasificados ??
+    currentStandings[0]?.cantidad_clasificados ??
+    formatPreset?.defaultClasificados ??
+    (formato === 'fase_regular_final' ? 1 : formato === 'fase_grupos' ? 2 : 4);
+
+  const isGroups = formato === 'fase_grupos';
+
+  const distinctZones = isGroups
+    ? Array.from(new Set(currentStandings.map((s) => s.grupo?.trim() || 'Zona A'))).sort()
+    : [];
 
   // Filtrado de goleadores
   const currentScorers = scorers
     .filter((s) => isSameCategory(s.categoria, targetCategory))
     .sort((a, b) => a.posicion - b.posicion);
+
+  const defaultTopLimit = activeTournament?.mostrar_goleadores_top ?? 10;
+  const isLimitedScorers = defaultTopLimit > 0;
+  const effectiveScorers =
+    isLimitedScorers && !showAllScorers
+      ? currentScorers.slice(0, defaultTopLimit)
+      : currentScorers;
 
   return (
     <div>
@@ -460,101 +503,314 @@ export default function FixturePage() {
                 <div className="standings-container">
                   <div className="standings-header">
                     <div>
-                      <span className="standings-league-tag">Temporada Oficial 2026</span>
+                      <span className="standings-league-tag">
+                        Temporada Oficial {activeTournament?.temporada || '2026'}
+                      </span>
                       <h2 className="standings-title">
                         Tabla de Posiciones — <span style={{ color: 'var(--color-primary)' }}>{targetCategory}</span>
                       </h2>
                       <p className="standings-subtitle">
-                        Liga Federalense de Fútbol. Los 4 primeros clasifican a Play-offs.
+                        {activeTournament?.nombre || 'Liga Federalense de Fútbol'} — {formatPreset?.label || 'Liga General'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="standings-table-card">
-                    <div className="standings-table-scroll">
-                      <table className="standings-table">
-                        <thead>
-                          <tr>
-                            <th style={{ width: 45, textAlign: 'center' }}>Pos</th>
-                            <th>Club / Equipo</th>
-                            <th style={{ width: 60, textAlign: 'center' }}>PJ</th>
-                            <th style={{ width: 60, textAlign: 'center' }}>PG</th>
-                            <th style={{ width: 60, textAlign: 'center' }}>PE</th>
-                            <th style={{ width: 60, textAlign: 'center' }}>PP</th>
-                            <th style={{ width: 60, textAlign: 'center' }}>GF</th>
-                            <th style={{ width: 60, textAlign: 'center' }}>GC</th>
-                            <th style={{ width: 60, textAlign: 'center' }}>DG</th>
-                            <th style={{ width: 75, textAlign: 'center' }}>PTS</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {currentStandings.map((team, idx) => (
-                            <tr
-                              key={team.id}
-                              className={`standings-tr ${team.es_canv ? 'standings-tr-canv' : ''} ${
-                                idx < 4 ? 'standings-tr-playoff' : ''
-                              }`}
-                            >
-                              <td style={{ textAlign: 'center' }}>
-                                <span className={`pos-number pos-${idx + 1}`}>{idx + 1}</span>
-                              </td>
-                              <td>
-                                <div className="standings-team-name-cell">
-                                  {team.logo_url ? (
-                                    <img
-                                      src={team.logo_url}
-                                      alt=""
-                                      className="standings-team-shield"
-                                    />
-                                  ) : (
-                                    <div className="standings-team-shield-placeholder">
-                                      <Shield size={14} />
-                                    </div>
-                                  )}
-                                  <strong>{team.equipo}</strong>
-                                  {team.es_canv && (
-                                    <span className="badge badge-primary" style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                                      CANV
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                              <td style={{ textAlign: 'center' }}>{team.pj}</td>
-                              <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 600 }}>{team.pg}</td>
-                              <td style={{ textAlign: 'center', color: '#64748b' }}>{team.pe}</td>
-                              <td style={{ textAlign: 'center', color: '#dc2626' }}>{team.pp}</td>
-                              <td style={{ textAlign: 'center' }}>{team.gf}</td>
-                              <td style={{ textAlign: 'center' }}>{team.gc}</td>
-                              <td
-                                style={{
-                                  textAlign: 'center',
-                                  fontWeight: 700,
-                                  color: team.dg > 0 ? '#16a34a' : team.dg < 0 ? '#dc2626' : 'inherit',
-                                }}
-                              >
-                                {team.dg > 0 ? `+${team.dg}` : team.dg}
-                              </td>
-                              <td style={{ textAlign: 'center' }}>
-                                <span className="standings-pts-badge">{team.pts}</span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Referencias y Leyenda */}
-                    <div className="standings-legend">
-                      <div className="legend-item">
-                        <span className="legend-indicator playoff" />
-                        <span>Clasifican a Semifinales / Play-offs (Puestos 1° al 4°)</span>
-                      </div>
-                      <div className="legend-item">
-                        <span className="legend-indicator canv" />
-                        <span>Club Atlético Nueva Vizcaya</span>
-                      </div>
+                  {/* Banner Oficial de Reglas de Clasificación */}
+                  <div className="standings-rule-card">
+                    <span className="standings-rule-icon">⭐</span>
+                    <div className="standings-rule-body">
+                      <div className="standings-rule-title">Regla Oficial de Clasificación:</div>
+                      <div className="standings-rule-text">{reglasClasificacion}</div>
                     </div>
                   </div>
+
+                  {/* Pestañas de Zona si el torneo es en Fase de Grupos */}
+                  {isGroups && distinctZones.length > 1 && (
+                    <div className="standings-zone-tabs">
+                      <button
+                        type="button"
+                        className={`standings-zone-tab ${selectedZone === 'Todas' ? 'active' : ''}`}
+                        onClick={() => setSelectedZone('Todas')}
+                      >
+                        🏆 Todas las Zonas
+                      </button>
+                      {distinctZones.map((z) => (
+                        <button
+                          key={z}
+                          type="button"
+                          className={`standings-zone-tab ${selectedZone === z ? 'active' : ''}`}
+                          onClick={() => setSelectedZone(z)}
+                        >
+                          🛡️ {z}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Renderizado de tablas por Grupo / Zona */}
+                  {isGroups ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+                      {(selectedZone === 'Todas' ? distinctZones : [selectedZone]).map((grp) => {
+                        const grpTeams = currentStandings
+                          .filter((t) => (t.grupo?.trim() || 'Zona A') === grp)
+                          .sort((a, b) => a.posicion - b.posicion);
+
+                        return (
+                          <div key={grp} className="standings-table-card">
+                            <div className="standings-group-header">
+                              <h3 className="standings-group-title">
+                                <Trophy size={18} style={{ color: '#0284c7' }} /> {grp}
+                              </h3>
+                              <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
+                                Clasifican el 1° y 2° a Semifinales
+                              </span>
+                            </div>
+
+                            <div className="standings-table-scroll">
+                              <table className="standings-table">
+                                <thead>
+                                  <tr>
+                                    <th style={{ width: 45, textAlign: 'center' }}>Pos</th>
+                                    <th>Club / Equipo</th>
+                                    <th style={{ width: 60, textAlign: 'center' }}>PJ</th>
+                                    <th style={{ width: 60, textAlign: 'center' }}>PG</th>
+                                    <th style={{ width: 60, textAlign: 'center' }}>PE</th>
+                                    <th style={{ width: 60, textAlign: 'center' }}>PP</th>
+                                    <th style={{ width: 60, textAlign: 'center' }}>GF</th>
+                                    <th style={{ width: 60, textAlign: 'center' }}>GC</th>
+                                    <th style={{ width: 60, textAlign: 'center' }}>DG</th>
+                                    <th style={{ width: 75, textAlign: 'center' }}>PTS</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {grpTeams.map((team) => {
+                                    const isPlayoff = team.posicion <= cantidadClasificados;
+                                    const isLeader = team.posicion === 1;
+
+                                    return (
+                                      <tr
+                                        key={team.id}
+                                        className={`standings-tr ${team.es_canv ? 'standings-tr-canv' : ''} ${
+                                          isPlayoff ? 'standings-tr-playoff' : ''
+                                        }`}
+                                      >
+                                        <td style={{ textAlign: 'center' }}>
+                                          <span
+                                            className={`pos-number ${isLeader ? 'pos-1' : ''}`}
+                                            title={isPlayoff ? 'Puesto de clasificación a semifinales' : undefined}
+                                          >
+                                            {team.posicion}
+                                          </span>
+                                        </td>
+                                        <td>
+                                          <div className="standings-team-name-cell">
+                                            {team.logo_url ? (
+                                              <img
+                                                src={team.logo_url}
+                                                alt=""
+                                                className="standings-team-shield"
+                                              />
+                                            ) : (
+                                              <div className="standings-team-shield-placeholder">
+                                                <Shield size={14} />
+                                              </div>
+                                            )}
+                                            <strong>{team.equipo}</strong>
+                                            {team.es_canv && (
+                                              <span
+                                                className="badge badge-primary"
+                                                style={{ fontSize: '0.68rem', padding: '1px 6px' }}
+                                              >
+                                                CANV
+                                              </span>
+                                            )}
+                                          </div>
+                                        </td>
+                                        <td style={{ textAlign: 'center' }}>{team.pj}</td>
+                                        <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 600 }}>
+                                          {team.pg}
+                                        </td>
+                                        <td style={{ textAlign: 'center', color: '#64748b' }}>{team.pe}</td>
+                                        <td style={{ textAlign: 'center', color: '#dc2626' }}>{team.pp}</td>
+                                        <td style={{ textAlign: 'center' }}>{team.gf}</td>
+                                        <td style={{ textAlign: 'center' }}>{team.gc}</td>
+                                        <td
+                                          style={{
+                                            textAlign: 'center',
+                                            fontWeight: 700,
+                                            color: team.dg > 0 ? '#16a34a' : team.dg < 0 ? '#dc2626' : 'inherit',
+                                          }}
+                                        >
+                                          {team.dg > 0 ? `+${team.dg}` : team.dg}
+                                        </td>
+                                        <td style={{ textAlign: 'center' }}>
+                                          <span className="standings-pts-badge">{team.pts}</span>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            <div className="standings-legend">
+                              <div className="legend-item">
+                                <span className="legend-indicator playoff" />
+                                <span>Clasifican a Semifinales (Puestos 1° al {cantidadClasificados}°)</span>
+                              </div>
+                              <div className="legend-item">
+                                <span className="legend-indicator canv" />
+                                <span>Club Atlético Nueva Vizcaya</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    /* Tabla Única General */
+                    <div className="standings-table-card">
+                      <div className="standings-table-scroll">
+                        <table className="standings-table">
+                          <thead>
+                            <tr>
+                              <th style={{ width: 45, textAlign: 'center' }}>Pos</th>
+                              <th>Club / Equipo</th>
+                              <th style={{ width: 60, textAlign: 'center' }}>PJ</th>
+                              <th style={{ width: 60, textAlign: 'center' }}>PG</th>
+                              <th style={{ width: 60, textAlign: 'center' }}>PE</th>
+                              <th style={{ width: 60, textAlign: 'center' }}>PP</th>
+                              <th style={{ width: 60, textAlign: 'center' }}>GF</th>
+                              <th style={{ width: 60, textAlign: 'center' }}>GC</th>
+                              <th style={{ width: 60, textAlign: 'center' }}>DG</th>
+                              <th style={{ width: 75, textAlign: 'center' }}>PTS</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {currentStandings.map((team, idx) => {
+                              const isFinalDirecta = formato === 'fase_regular_final';
+                              const isFirst = idx === 0;
+                              const isPlayoff = isFinalDirecta
+                                ? idx > 0 && idx <= 3
+                                : idx < cantidadClasificados;
+
+                              return (
+                                <tr
+                                  key={team.id}
+                                  className={`standings-tr ${team.es_canv ? 'standings-tr-canv' : ''} ${
+                                    isFirst && isFinalDirecta
+                                      ? 'standings-tr-finalist'
+                                      : isPlayoff
+                                        ? 'standings-tr-playoff'
+                                        : ''
+                                  }`}
+                                >
+                                  <td style={{ textAlign: 'center' }}>
+                                    <span
+                                      className={`pos-number ${
+                                        isFirst && isFinalDirecta
+                                          ? 'pos-finalist'
+                                          : isFirst
+                                            ? 'pos-1'
+                                            : ''
+                                      }`}
+                                      title={
+                                        isFirst && isFinalDirecta
+                                          ? '1° Clasificado directo a la Gran Final'
+                                          : isPlayoff
+                                            ? 'Puesto de clasificación a Play-offs / Reducido'
+                                            : undefined
+                                      }
+                                    >
+                                      {isFirst && isFinalDirecta ? '👑 1' : idx + 1}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <div className="standings-team-name-cell">
+                                      {team.logo_url ? (
+                                        <img
+                                          src={team.logo_url}
+                                          alt=""
+                                          className="standings-team-shield"
+                                        />
+                                      ) : (
+                                        <div className="standings-team-shield-placeholder">
+                                          <Shield size={14} />
+                                        </div>
+                                      )}
+                                      <strong>{team.equipo}</strong>
+                                      {team.es_canv && (
+                                        <span
+                                          className="badge badge-primary"
+                                          style={{ fontSize: '0.68rem', padding: '1px 6px' }}
+                                        >
+                                          CANV
+                                        </span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td style={{ textAlign: 'center' }}>{team.pj}</td>
+                                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 600 }}>
+                                    {team.pg}
+                                  </td>
+                                  <td style={{ textAlign: 'center', color: '#64748b' }}>{team.pe}</td>
+                                  <td style={{ textAlign: 'center', color: '#dc2626' }}>{team.pp}</td>
+                                  <td style={{ textAlign: 'center' }}>{team.gf}</td>
+                                  <td style={{ textAlign: 'center' }}>{team.gc}</td>
+                                  <td
+                                    style={{
+                                      textAlign: 'center',
+                                      fontWeight: 700,
+                                      color: team.dg > 0 ? '#16a34a' : team.dg < 0 ? '#dc2626' : 'inherit',
+                                    }}
+                                  >
+                                    {team.dg > 0 ? `+${team.dg}` : team.dg}
+                                  </td>
+                                  <td style={{ textAlign: 'center' }}>
+                                    <span className="standings-pts-badge">{team.pts}</span>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Referencias y Leyenda */}
+                      <div className="standings-legend">
+                        {formato === 'fase_regular_final' ? (
+                          <>
+                            <div className="legend-item">
+                              <span
+                                className="legend-indicator"
+                                style={{ background: '#eab308' }}
+                              />
+                              <span>
+                                <strong>1° Puesto:</strong> Clasifica directamente a la Gran Final
+                              </span>
+                            </div>
+                            <div className="legend-item">
+                              <span className="legend-indicator playoff" />
+                              <span>
+                                <strong>2° al 4° Puesto:</strong> Disputan el Torneo Reducido Semifinal
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="legend-item">
+                            <span className="legend-indicator playoff" />
+                            <span>
+                              Clasifican a Semifinales / Play-offs (Puestos 1° al {cantidadClasificados}°)
+                            </span>
+                          </div>
+                        )}
+                        <div className="legend-item">
+                          <span className="legend-indicator canv" />
+                          <span>Club Atlético Nueva Vizcaya</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -563,53 +819,90 @@ export default function FixturePage() {
                   ==================================================== */}
               {activeView === 'goleadores' && (
                 <div className="scorers-container">
-                  <div className="standings-header">
+                  <div
+                    className="standings-header"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 'var(--space-3)',
+                    }}
+                  >
                     <div>
-                      <span className="standings-league-tag">Temporada Oficial 2026</span>
+                      <span className="standings-league-tag">
+                        Temporada Oficial {activeTournament?.temporada || '2026'}
+                      </span>
                       <h2 className="standings-title">
                         Tabla de Goleadores — <span style={{ color: 'var(--color-primary)' }}>{targetCategory}</span>
                       </h2>
                       <p className="standings-subtitle">
-                        Máximos anotadores y artilleros del torneo.
+                        {isLimitedScorers && !showAllScorers
+                          ? `Mostrando el Top ${defaultTopLimit} oficial de artilleros del torneo.`
+                          : `Listado completo de todos los artilleros (${currentScorers.length} goleadores).`}
                       </p>
                     </div>
+
+                    {/* Selector interactivo Top N vs Ver Todos */}
+                    {isLimitedScorers && currentScorers.length > defaultTopLimit && (
+                      <div className="scorers-filter-toggle">
+                        <button
+                          type="button"
+                          className={`btn btn-xs ${!showAllScorers ? 'btn-primary' : 'btn-ghost'}`}
+                          style={{ borderRadius: 'var(--radius-full)', padding: '5px 12px' }}
+                          onClick={() => setShowAllScorers(false)}
+                        >
+                          🎯 Top {defaultTopLimit} Oficial
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-xs ${showAllScorers ? 'btn-primary' : 'btn-ghost'}`}
+                          style={{ borderRadius: 'var(--radius-full)', padding: '5px 12px' }}
+                          onClick={() => setShowAllScorers(true)}
+                        >
+                          📋 Ver Todos ({currentScorers.length})
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="scorers-grid">
                     {/* Podio Top 3 */}
-                    <div className="scorers-podium">
-                      {currentScorers.slice(0, 3).map((sc, idx) => (
-                        <div
-                          key={sc.id}
-                          className={`podium-card podium-rank-${idx + 1} ${sc.es_canv ? 'podium-canv' : ''}`}
-                        >
-                          <div className="podium-badge">#{idx + 1}</div>
-                          <div className="podium-avatar">
-                            {sc.foto_url ? (
-                              <img src={sc.foto_url} alt={sc.jugador_nombre} />
-                            ) : (
-                              <div className="podium-avatar-placeholder">
-                                {sc.jugador_nombre.charAt(0)}
-                              </div>
-                            )}
-                            {sc.es_canv && (
-                              <img src="/escudo.png" alt="CANV" className="podium-club-logo" />
-                            )}
+                    {currentScorers.length >= 3 && (
+                      <div className="scorers-podium">
+                        {currentScorers.slice(0, 3).map((sc, idx) => (
+                          <div
+                            key={sc.id}
+                            className={`podium-card podium-rank-${idx + 1} ${sc.es_canv ? 'podium-canv' : ''}`}
+                          >
+                            <div className="podium-badge">#{idx + 1}</div>
+                            <div className="podium-avatar">
+                              {sc.foto_url ? (
+                                <img src={sc.foto_url} alt={sc.jugador_nombre} />
+                              ) : (
+                                <div className="podium-avatar-placeholder">
+                                  {sc.jugador_nombre.charAt(0)}
+                                </div>
+                              )}
+                              {sc.es_canv && (
+                                <img src="/escudo.png" alt="CANV" className="podium-club-logo" />
+                              )}
+                            </div>
+                            <h4 className="podium-name">{sc.jugador_nombre}</h4>
+                            <div className="podium-team">{sc.equipo}</div>
+                            <div className="podium-goals">
+                              <span className="goals-val">{sc.goles}</span>
+                              <span className="goals-lbl">Goles</span>
+                            </div>
+                            <div className="podium-matches">
+                              {sc.partidos} partidos jugados ({((sc.goles / Math.max(sc.partidos, 1))).toFixed(2)} gol/p)
+                            </div>
                           </div>
-                          <h4 className="podium-name">{sc.jugador_nombre}</h4>
-                          <div className="podium-team">{sc.equipo}</div>
-                          <div className="podium-goals">
-                            <span className="goals-val">{sc.goles}</span>
-                            <span className="goals-lbl">Goles</span>
-                          </div>
-                          <div className="podium-matches">
-                            {sc.partidos} partidos jugados ({((sc.goles / Math.max(sc.partidos, 1))).toFixed(2)} gol/p)
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
 
-                    {/* Tabla completa de goleadores */}
+                    {/* Tabla de goleadores */}
                     <div className="scorers-table-card">
                       <table className="standings-table">
                         <thead>
@@ -623,7 +916,7 @@ export default function FixturePage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {currentScorers.map((sc, idx) => (
+                          {effectiveScorers.map((sc, idx) => (
                             <tr
                               key={sc.id}
                               className={`standings-tr ${sc.es_canv ? 'standings-tr-canv' : ''}`}
@@ -672,6 +965,39 @@ export default function FixturePage() {
                           ))}
                         </tbody>
                       </table>
+
+                      {/* Footer para alternar listado completo si está limitado */}
+                      {isLimitedScorers && currentScorers.length > defaultTopLimit && (
+                        <div
+                          style={{
+                            padding: '14px 18px',
+                            background: '#f8fafc',
+                            borderTop: '1px solid var(--color-border)',
+                            display: 'flex',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {!showAllScorers ? (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => setShowAllScorers(true)}
+                              style={{ fontSize: '0.85rem' }}
+                            >
+                              📋 Ver listado completo con todos los artilleros ({currentScorers.length} goleadores) ↓
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => setShowAllScorers(false)}
+                              style={{ fontSize: '0.85rem', color: 'var(--color-primary)', fontWeight: 700 }}
+                            >
+                              🎯 Volver al Top {defaultTopLimit} Oficial ↑
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
