@@ -82,15 +82,16 @@ export default function AuditoriaBackupsPage() {
     loadData();
   }, [loadData]);
 
-  // Si no es Super Admin
-  if (!isSuperAdmin) {
+  // Si no es Administrador
+  const canAccess = isSuperAdmin || profile?.role === 'admin' || profile?.role === 'superadmin';
+  if (!canAccess) {
     return (
       <div style={{ padding: 'var(--space-8)', textAlign: 'center' }}>
         <div style={{ color: '#dc2626', marginBottom: 'var(--space-4)' }}>
           <Shield size={56} style={{ margin: '0 auto' }} />
         </div>
         <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-2xl)' }}>
-          Acceso Restringido a Super Administrador
+          Acceso Restringido a Administradores
         </h2>
         <p style={{ color: 'var(--color-text-muted)', maxWidth: 500, margin: '8px auto' }}>
           Este módulo contiene herramientas sensibles del sistema, logs de auditoría y gestión de copias de seguridad de la base de datos de C.A.N.V.

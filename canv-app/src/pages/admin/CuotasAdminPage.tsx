@@ -126,15 +126,32 @@ export default function CuotasAdminPage() {
   }, [filtroEstado, filtroAnio, filtroMes]);
 
   const fetchSinCuota = useCallback(async () => {
-    const now = new Date();
-    const mes = now.getMonth() + 1;
-    const anio = now.getFullYear();
-    const { data, error } = await db.rpc('contar_socios_sin_cuota', {
-      p_mes: mes,
-      p_anio: anio,
-    });
-    logAdminError('contar sin cuota', error);
-    if (data !== null && data !== undefined) setSinCuota(data as number);
+    try {
+      const now = new Date();
+      const mes = now.getMonth() + 1;
+      const anio = now.getFullYear();
+      const { data, error } = await db.rpc('contar_socios_sin_cuota', {
+        p_mes: mes,
+        p_anio: anio,
+      });
+      logAdminError('contar sin cuota', error);
+      if (data !== null && data !== undefined) {
+        let count = 0;
+        if (typeof data === 'number') {
+          count = data;
+        } else if (Array.isArray(data) && data.length > 0) {
+          const first = data[0];
+          count = typeof first === 'number' ? first : Number(Object.values(first)[0]) || 0;
+        } else if (typeof data === 'object') {
+          count = Number(Object.values(data)[0]) || 0;
+        }
+        setSinCuota(isNaN(count) ? 0 : count);
+      } else {
+        setSinCuota(0);
+      }
+    } catch {
+      setSinCuota(0);
+    }
   }, []);
 
   useEffect(() => {
@@ -151,10 +168,11 @@ export default function CuotasAdminPage() {
     const socio = socios.find((s) => s.id === socio_id);
     if (!socio || !socio.profile_id) return;
 
-    const baseFee = baseConfigs[socio.profiles.tipo_socio] || 0;
+    const tipo = socio.profiles?.tipo_socio || 'activo';
+    const baseFee = baseConfigs[tipo] || 0;
 
     let depoFee = 0;
-    if (socio.profiles.role === 'jugador') {
+    if (socio.profiles?.role === 'jugador') {
       const { data, error } = await db
         .from('jugadores')
         .select('disciplinas(monto_mensual)')
@@ -261,10 +279,10 @@ export default function CuotasAdminPage() {
 
   const totalAprobado = filteredPagos
     .filter((p) => p.estado === 'aprobado')
-    .reduce((s, p) => s + p.monto, 0);
+    .reduce((s, p) => s + (Number(p.monto) || 0), 0);
   const totalPendiente = filteredPagos
     .filter((p) => p.estado === 'pendiente')
-    .reduce((s, p) => s + p.monto, 0);
+    .reduce((s, p) => s + (Number(p.monto) || 0), 0);
 
   const creadas = genResult?.filter((r) => r.creada).length ?? 0;
   const yaExistentes = genResult ? genResult.length - creadas : 0;
@@ -277,7 +295,7 @@ export default function CuotasAdminPage() {
           <p className="admin-page-subtitle">Control de pagos societarios y deportivos</p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-          {sinCuota !== null && sinCuota > 0 && (
+          {typeof sinCuota === 'number' && sinCuota > 0 && (
             <button className="btn btn-primary" onClick={handleGenerarCuotas} disabled={generando}>
               {generando ? (
                 <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
@@ -372,7 +390,7 @@ export default function CuotasAdminPage() {
           <div className="admin-stat-value">{filteredPagos.length}</div>
           <div className="admin-stat-label">Registros</div>
         </div>
-        {sinCuota !== null && (
+        {sinCuota !== null && typeof sinCuota === 'number' && (
           <div
             className="admin-stat"
             style={{ borderLeft: `4px solid ${sinCuota > 0 ? '#ef4444' : '#16a34a'}` }}
@@ -413,7 +431,7 @@ export default function CuotasAdminPage() {
               <option value="">Seleccioná un socio...</option>
               {socios.map((s) => (
                 <option key={s.id} value={s.id}>
-                  Nº {s.numero_socio} — {s.profiles?.full_name}{' '}
+                  Nº {s.numero_socio} — {s.profiles?.full_name ?? 'Socio'}{' '}
                   {s.profiles?.role === 'jugador' ? '(Jugador)' : ''}
                 </option>
               ))}
@@ -581,7 +599,7 @@ export default function CuotasAdminPage() {
                         {pago.socios?.profiles?.full_name ?? '—'}
                       </div>
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
-                        Nº {pago.socios?.numero_socio}
+                        Nº {pago.socios?.numero_socio ?? '—'}
                       </div>
                     </td>
                     <td>
@@ -599,10 +617,10 @@ export default function CuotasAdminPage() {
                       </span>
                     </td>
                     <td>
-                      {MESES[(pago.periodo_mes ?? 1) - 1]} {pago.periodo_anio}
+                      {MESES[(pago.periodo_mes ?? 1) - 1] ?? `Mes ${pago.periodo_mes}`} {pago.periodo_anio}
                     </td>
                     <td style={{ fontWeight: 700 }}>
-                      ${(pago.monto ?? 0).toLocaleString('es-AR')}
+                      ${Number(pago.monto ?? 0).toLocaleString('es-AR')}
                     </td>
                     <td>
                       <span className={`status-badge ${estadoBadge(pago.estado)}`}>

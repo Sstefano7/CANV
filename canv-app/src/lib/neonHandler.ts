@@ -273,6 +273,11 @@ export async function handleQuery(req: QueryRequest) {
     const values = keys.map((k) => args[k]);
     const placeholders = keys.map((k, i) => `${k} := $${i + 1}`).join(', ');
     const rows = await sql.query(`SELECT * FROM ${req.rpcName}(${placeholders})`, values);
+    if (req.rpcName === 'contar_socios_sin_cuota') {
+      const first = rows?.[0];
+      const val = first ? (first.contar_socios_sin_cuota !== undefined ? first.contar_socios_sin_cuota : Object.values(first)[0]) : 0;
+      return typeof val === 'number' ? val : Number(val) || 0;
+    }
     return single ? rows[0] || null : rows;
   }
 

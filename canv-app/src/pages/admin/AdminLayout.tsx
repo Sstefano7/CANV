@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ToastProvider } from '../../components/admin/AdminToast';
+import { AdminErrorBoundary } from '../../components/admin/AdminErrorBoundary';
 import {
   Home,
   Users,
@@ -59,7 +60,6 @@ const sidebarItems: SidebarItem[] = [
     label: 'Auditoría y Backups',
     href: '/admin/auditoria',
     icon: <Shield size={iconSize} />,
-    superAdminOnly: true,
   },
 ];
 
@@ -90,25 +90,23 @@ export default function AdminLayout() {
         </div>
 
         <nav className="admin-nav">
-          {sidebarItems
-            .filter((item) => !item.superAdminOnly || profile?.role === 'superadmin')
-            .map((item) => (
-              <NavLink
-                key={item.href}
-                to={item.href}
-                end={item.href === '/admin'}
-                className={({ isActive }) =>
-                  `admin-nav-item ${isActive ? 'admin-nav-item--active' : ''}`
-                }
-                onClick={() => setSidebarOpen(false)}
-              >
-                <span className="admin-nav-icon" style={{ display: 'flex', alignItems: 'center' }}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-                {item.badge != null && <span className="admin-nav-badge">{item.badge}</span>}
-              </NavLink>
-            ))}
+          {sidebarItems.map((item) => (
+            <NavLink
+              key={item.href}
+              to={item.href}
+              end={item.href === '/admin'}
+              className={({ isActive }) =>
+                `admin-nav-item ${isActive ? 'admin-nav-item--active' : ''}`
+              }
+              onClick={() => setSidebarOpen(false)}
+            >
+              <span className="admin-nav-icon" style={{ display: 'flex', alignItems: 'center' }}>
+                {item.icon}
+              </span>
+              <span>{item.label}</span>
+              {item.badge != null && <span className="admin-nav-badge">{item.badge}</span>}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="admin-sidebar-footer">
@@ -178,9 +176,11 @@ export default function AdminLayout() {
 
         {/* Page content */}
         <main className="admin-content">
-          <ToastProvider>
-            <Outlet />
-          </ToastProvider>
+          <AdminErrorBoundary>
+            <ToastProvider>
+              <Outlet />
+            </ToastProvider>
+          </AdminErrorBoundary>
         </main>
       </div>
     </div>
