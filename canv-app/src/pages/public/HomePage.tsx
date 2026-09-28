@@ -219,64 +219,277 @@ export default function HomePage() {
         </div>
 
         <div className="container hero-content">
-          <div className="hero-grid">
-            {/* Columna Izquierda: Información & Acciones */}
-            <div className="hero-text-col">
-              <div className="hero-badge animate-fade-in-up">
-                <span className="hero-badge-dot" /> Temporada Oficial 2026 • Indumentaria
-              </div>
+          <div className="hero-badge animate-fade-in-up">
+            <span className="hero-badge-dot" /> Temporada Oficial 2026
+          </div>
 
-              <h1 className="hero-title animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-                Club Atlético
-                <br />
-                <span className="hero-title-accent">Nueva Vizcaya</span>
-              </h1>
+          <h1 className="hero-title animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+            Club Atlético
+            <br />
+            <span className="hero-title-accent">Nueva Vizcaya</span>
+          </h1>
 
-              <p className="hero-subtitle animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-                Pasión, esfuerzo y compromiso. Descubrí la indumentaria oficial que viste con orgullo
-                a cada una de las categorías de nuestra institución.
-              </p>
+          <p className="hero-subtitle animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+            Pasión, esfuerzo y compromiso. Nuestra cancha, nuestra gente, nuestro orgullo.
+          </p>
 
-              {/* Selector de Categorías / Conjuntos */}
-              <div className="animate-fade-in-up" style={{ animationDelay: '250ms' }}>
-                <div className="hero-kit-pills-label">
-                  <span>Indumentaria Oficial por Categoría</span>
+          <div className="hero-actions animate-fade-in-up" style={{ animationDelay: '300ms' }}>
+            <Link to="/asociarse" className="btn btn-white btn-lg">
+              <Star size={18} />
+              Hacete Socio
+            </Link>
+            <a href="#indumentaria" className="btn btn-outline-white btn-lg">
+              <ShoppingBag size={18} />
+              Indumentaria Oficial
+            </a>
+          </div>
+        </div>
+
+        {/* Match Ticker */}
+        {featuredMatch && (
+          <div className="hero-ticker">
+            <div className="container">
+              <div className="ticker-inner">
+                <div className="ticker-label">
+                  <Calendar size={14} />
+                  Próximo Partido
                 </div>
-                <div className="hero-kit-pills">
-                  {CANV_KITS.map((kit, idx) => (
-                    <button
-                      key={kit.id}
-                      type="button"
-                      className={`hero-kit-pill ${idx === selectedKitIndex ? 'hero-kit-pill--active' : ''}`}
-                      onClick={() => setSelectedKitIndex(idx)}
-                    >
-                      <span>{kit.badge.split(' ')[0]}</span>
-                      <span>{kit.label}</span>
-                    </button>
-                  ))}
+                <div className="ticker-match">
+                  <span className="ticker-team">C.A.N.V.</span>
+                  <div className="ticker-vs">
+                    <span className="vs-text">vs</span>
+                    <div className="ticker-date">{formatMatchDate(featuredMatch.match_date)}</div>
+                  </div>
+                  <span className="ticker-team">{featuredMatch.opponent_name}</span>
                 </div>
-
-                {/* Resumen del conjunto activo */}
-                <div className="hero-kit-info-box">
-                  <div className="hero-kit-info-tag">{activeKit.tag}</div>
-                  <div className="hero-kit-info-desc">{activeKit.description}</div>
+                <div className="ticker-meta">
+                  <span className={`ticker-location ${featuredMatch.location}`}>
+                    {featuredMatch.location === 'local' ? 'Local' : 'Visitante'}
+                  </span>
+                  {featuredMatch.venue_name && (
+                    <span className="ticker-venue">
+                      <MapPin size={12} /> {featuredMatch.venue_name}
+                    </span>
+                  )}
                 </div>
-              </div>
-
-              <div className="hero-actions animate-fade-in-up" style={{ animationDelay: '300ms' }}>
-                <Link to="/asociarse" className="btn btn-white btn-lg">
-                  <Star size={18} />
-                  Hacete Socio
-                </Link>
-                <Link to="/tienda" className="btn btn-outline-white btn-lg">
-                  <ShoppingBag size={18} />
-                  Tienda Oficial
+                <Link to="/fixture" className="btn btn-primary btn-sm">
+                  Ver Fixture <ArrowRight size={14} />
                 </Link>
               </div>
             </div>
+          </div>
+        )}
+      </section>
 
-            {/* Columna Derecha: Tarjeta Federal (order-1 lg:order-2 animate-fade-in-left) */}
-            <div className="hero-visual-col animate-fade-in-left">
+      {/* ======= STATS BAR ======= */}
+      <section className="stats-bar">
+        <div className="container">
+          <div className="stats-grid">
+            {[
+              { value: '65+', label: 'Años de Historia', icon: <Trophy size={22} /> },
+              { value: '320+', label: 'Socios Activos', icon: <Users size={22} /> },
+              { value: '3', label: 'Planteles de Fútbol', icon: <Star size={22} /> },
+              { value: '12', label: 'Títulos Regionales', icon: <Trophy size={22} /> },
+            ].map((stat) => (
+              <div key={stat.label} className="stat-item">
+                <div className="stat-icon">{stat.icon}</div>
+                <div className="stat-value">{stat.value}</div>
+                <div className="stat-label">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ======= SECCIÓN DEDICADA: INDUMENTARIA OFICIAL 2026 ======= */}
+      <section className="kits-section" id="indumentaria">
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: 'var(--space-10)' }}>
+            <div>
+              <div className="section-label" style={{ color: 'var(--color-primary-light)' }}>
+                Temporada Oficial 2026
+              </div>
+              <h2 className="section-title" style={{ color: '#ffffff' }}>
+                La Piel del <span style={{ color: 'var(--color-primary-light)' }}>C.A.N.V.</span>
+              </h2>
+              <p
+                style={{
+                  color: 'rgba(255, 255, 255, 0.75)',
+                  fontSize: 'var(--text-base)',
+                  maxWidth: 640,
+                  marginTop: 'var(--space-2)',
+                }}
+              >
+                Diseñada para la alta competencia y el sentido de pertenencia. Conocé los conjuntos oficiales que visten a cada una de nuestras divisiones con orgullo rojinegro y azul.
+              </p>
+            </div>
+            <Link
+              to="/tienda"
+              className="btn btn-secondary btn-sm"
+              style={{ alignSelf: 'flex-start' }}
+            >
+              <ShoppingBag size={16} /> Tienda Oficial <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <div className="kits-grid">
+            {/* Columna Izquierda: Selector de Categorías y Detalles */}
+            <div className="kits-info-col animate-fade-in-up">
+              <div className="hero-kit-pills-label">
+                <span>Elegí una categoría para explorar</span>
+              </div>
+              <div className="hero-kit-pills">
+                {CANV_KITS.map((kit, idx) => (
+                  <button
+                    key={kit.id}
+                    type="button"
+                    className={`hero-kit-pill ${idx === selectedKitIndex ? 'hero-kit-pill--active' : ''}`}
+                    onClick={() => setSelectedKitIndex(idx)}
+                  >
+                    <span>{kit.badge.split(' ')[0]}</span>
+                    <span>{kit.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Ficha técnica del conjunto */}
+              <div
+                className="hero-kit-info-box"
+                style={{ maxWidth: '100%', marginBottom: 'var(--space-6)' }}
+              >
+                <div className="hero-kit-info-tag">{activeKit.tag}</div>
+                <h3
+                  style={{
+                    fontSize: '1.4rem',
+                    fontWeight: 800,
+                    color: '#ffffff',
+                    margin: '4px 0 8px',
+                  }}
+                >
+                  Conjunto Oficial {activeKit.label}
+                </h3>
+                <div
+                  className="hero-kit-info-desc"
+                  style={{ fontSize: '0.95rem', lineHeight: 1.6 }}
+                >
+                  {activeKit.description}
+                </div>
+              </div>
+
+              {/* Atributos oficiales */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                  gap: 'var(--space-3)',
+                  marginBottom: 'var(--space-8)',
+                }}
+              >
+                <div
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    padding: '12px 16px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'rgba(255, 255, 255, 0.6)',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    Escudo
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.9rem',
+                      color: '#ffffff',
+                      fontWeight: 600,
+                      marginTop: '2px',
+                    }}
+                  >
+                    Bordado Oficial HD
+                  </div>
+                </div>
+                <div
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    padding: '12px 16px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'rgba(255, 255, 255, 0.6)',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    Tecnología
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.9rem',
+                      color: '#ffffff',
+                      fontWeight: 600,
+                      marginTop: '2px',
+                    }}
+                  >
+                    Tejido Pro-Match Dry
+                  </div>
+                </div>
+                <div
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    padding: '12px 16px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'rgba(255, 255, 255, 0.6)',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    Edición
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.9rem',
+                      color: '#ffffff',
+                      fontWeight: 600,
+                      marginTop: '2px',
+                    }}
+                  >
+                    Temporada Oficial 2026
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                <Link to="/tienda" className="btn btn-primary btn-lg">
+                  <ShoppingBag size={18} /> Comprar en Tienda
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-outline-white btn-lg"
+                  onClick={() => setShowKitModal(true)}
+                >
+                  <ChevronRight size={18} /> Ver en Pantalla Completa
+                </button>
+              </div>
+            </div>
+
+            {/* Columna Derecha: Tarjeta Federal FC (animate-fade-in-left) */}
+            <div className="kits-visual-col animate-fade-in-left">
               <div
                 className="hero-kit-showcase"
                 onMouseEnter={() => setIsHovered(true)}
@@ -385,7 +598,13 @@ export default function HomePage() {
                   <div style={{ fontWeight: 800, color: '#fff', fontSize: '1rem' }}>
                     {activeKit.tag}
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.7)', marginTop: '2px' }}>
+                  <div
+                    style={{
+                      fontSize: '0.85rem',
+                      color: 'rgba(255,255,255,0.7)',
+                      marginTop: '2px',
+                    }}
+                  >
                     {activeKit.description}
                   </div>
                 </div>
@@ -409,61 +628,6 @@ export default function HomePage() {
             </div>
           </div>
         )}
-
-        {/* Match Ticker */}
-        {featuredMatch && (
-          <div className="hero-ticker">
-            <div className="container">
-              <div className="ticker-inner">
-                <div className="ticker-label">
-                  <Calendar size={14} />
-                  Próximo Partido
-                </div>
-                <div className="ticker-match">
-                  <span className="ticker-team">C.A.N.V.</span>
-                  <div className="ticker-vs">
-                    <span className="vs-text">vs</span>
-                    <div className="ticker-date">{formatMatchDate(featuredMatch.match_date)}</div>
-                  </div>
-                  <span className="ticker-team">{featuredMatch.opponent_name}</span>
-                </div>
-                <div className="ticker-meta">
-                  <span className={`ticker-location ${featuredMatch.location}`}>
-                    {featuredMatch.location === 'local' ? 'Local' : 'Visitante'}
-                  </span>
-                  {featuredMatch.venue_name && (
-                    <span className="ticker-venue">
-                      <MapPin size={12} /> {featuredMatch.venue_name}
-                    </span>
-                  )}
-                </div>
-                <Link to="/fixture" className="btn btn-primary btn-sm">
-                  Ver Fixture <ArrowRight size={14} />
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* ======= STATS BAR ======= */}
-      <section className="stats-bar">
-        <div className="container">
-          <div className="stats-grid">
-            {[
-              { value: '65+', label: 'Años de Historia', icon: <Trophy size={22} /> },
-              { value: '320+', label: 'Socios Activos', icon: <Users size={22} /> },
-              { value: '3', label: 'Planteles de Fútbol', icon: <Star size={22} /> },
-              { value: '12', label: 'Títulos Regionales', icon: <Trophy size={22} /> },
-            ].map((stat) => (
-              <div key={stat.label} className="stat-item">
-                <div className="stat-icon">{stat.icon}</div>
-                <div className="stat-value">{stat.value}</div>
-                <div className="stat-label">{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* ======= LATEST NEWS ======= */}
