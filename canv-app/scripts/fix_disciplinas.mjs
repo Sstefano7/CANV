@@ -1,6 +1,10 @@
 import { neon } from '@neondatabase/serverless';
 
-const dbUrl = process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_4gzGul1apRTr@ep-sparkling-poetry-b6zjbvxr-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+const dbUrl = process.env.DATABASE_URL;
+if (!dbUrl) {
+  console.error('Falta DATABASE_URL en el entorno.');
+  process.exit(1);
+}
 const sql = neon(dbUrl);
 
 async function main() {

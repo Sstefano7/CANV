@@ -1,34 +1,61 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- capa SQL dinámica: any es idiomático aquí */
+// CANV — Neon-only data layer. Sin Supabase: todo va a Neon Postgres.
+// La URL viene SIEMPRE de env (VITE_DATABASE_URL en browser, DATABASE_URL en scripts).
+// No hay fallback hardcodeado: si falta, se lanza error claro en lugar de exponer owner.
 import { neon } from '@neondatabase/serverless';
-
-const DEFAULT_DATABASE_URL =
-  'postgresql://neondb_owner:npg_4gzGul1apRTr@ep-sparkling-poetry-b6zjbvxr-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
 
 export function getDbUrl(): string {
   const metaEnv = (import.meta as any)?.env || {};
   const procEnv = (globalThis as any).process?.env || {};
-  return (
-    metaEnv.VITE_DATABASE_URL ||
-    procEnv.DATABASE_URL ||
-    procEnv.VITE_DATABASE_URL ||
-    DEFAULT_DATABASE_URL
-  );
+  const url = metaEnv.VITE_DATABASE_URL || procEnv.DATABASE_URL || procEnv.VITE_DATABASE_URL || '';
+  if (!url) {
+    throw new Error(
+      'Falta DATABASE_URL. Definí VITE_DATABASE_URL (dev) o DATABASE_URL en el entorno. Ver .env.example',
+    );
+  }
+  return url;
 }
+
+// Allowlist: únicas tablas accesibles desde el cliente.
+// Evita escritura arbitraria (antes cualquier tabla era válida).
+const ALLOWED_TABLES = new Set([
+  'profiles',
+  'socios',
+  'pagos',
+  'cuotas_config',
+  'disciplinas',
+  'jugadores',
+  'cuerpo_tecnico',
+  'matches',
+  'partidos',
+  'noticias',
+  'galeria',
+  'sponsors',
+  'productos',
+  'logros',
+  'palmares',
+  'grupos_familiares',
+  'grupo_familiar_miembros',
+  'pagos_profesores',
+]);
 
 export interface QueryFilter {
   column: string;
-  op: 'eq' | 'neq' | 'gte' | 'gt' | 'lte' | 'lt' | 'is' | 'like' | 'ilike';
+  op: 'eq' | 'neq' | 'gte' | 'gt' | 'lte' | 'lt' | 'is' | 'like' | 'ilike' | 'in';
   value: any;
 }
 
 export interface QueryRequest {
   table: string;
-  action: 'select' | 'insert' | 'update' | 'delete';
+  action: 'select' | 'insert' | 'update' | 'delete' | 'rpc';
   select?: string;
   filters?: QueryFilter[];
   order?: { column: string; ascending: boolean };
   limit?: number;
-  data?: Record<string, any>;
+  data?: Record<string, any> | Record<string, any>[];
   single?: boolean;
+  rpcName?: string;
+  rpcArgs?: Record<string, any>;
 }
 
 function getSql() {
@@ -52,14 +79,37 @@ export async function handleQuery(req: QueryRequest) {
   const sql = getSql();
   const { table, action, filters = [], order, limit, data, single } = req;
 
-  // Sanitizar nombre de tabla
+  // Sanitizar + allowlist
   const safeTable = table.replace(/[^a-zA-Z0-9_]/g, '');
-  if (!safeTable) {
-    throw new Error('Nombre de tabla inválido');
+  if (!safeTable || !ALLOWED_TABLES.has(safeTable)) {
+    throw new Error(`Tabla no permitida: ${table}`);
   }
 
-  // Alias compatible para partidos -> matches
-  const actualTable = safeTable === 'partidos' ? 'matches' : safeTable;
+  // Alias compatibles Neon (matches/logros son las tablas reales).
+  // Se mantienen vistas SQL `partidos`/`palmares` en neon-schema.sql, pero el
+  // handler también aliasa por si la vista aún no existe.
+  const aliasMap: Record<string, string> = { partidos: 'matches', palmares: 'logros' };
+  const actualTable = aliasMap[safeTable] ?? safeTable;
+
+  // RPCs server-side (cuotas familiares, etc.). Solo funciones permitidas.
+  if (action === 'rpc') {
+    const allowedRpc = new Set([
+      'generar_cuotas_mes',
+      'contar_socios_sin_cuota',
+      'resumen_cuotas_socio',
+      'propagar_pago_familiar',
+      'generar_cuotas_desde_alta',
+    ]);
+    if (!req.rpcName || !allowedRpc.has(req.rpcName)) {
+      throw new Error(`RPC no permitido: ${req.rpcName}`);
+    }
+    const args = req.rpcArgs ?? {};
+    const keys = Object.keys(args).filter((k) => /^[a-zA-Z0-9_]+$/.test(k));
+    const values = keys.map((k) => args[k]);
+    const placeholders = keys.map((k, i) => `${k} := $${i + 1}`).join(', ');
+    const rows = await sql.query(`SELECT * FROM ${req.rpcName}(${placeholders})`, values);
+    return single ? rows[0] || null : rows;
+  }
 
   if (action === 'select') {
     let query = `SELECT * FROM ${actualTable}`;
@@ -96,6 +146,17 @@ export async function handleQuery(req: QueryRequest) {
       } else if (f.op === 'ilike') {
         whereClauses.push(`${safeCol} ILIKE $${paramIndex}`);
         values.push(mapped.value);
+      } else if (f.op === 'like') {
+        whereClauses.push(`${safeCol} LIKE $${paramIndex}`);
+        values.push(mapped.value);
+      } else if (f.op === 'in') {
+        const arr = Array.isArray(mapped.value) ? mapped.value : [mapped.value];
+        if (arr.length > 0) {
+          const start = values.length + 1;
+          const ph = arr.map((_, i) => `$${start + i}`).join(', ');
+          whereClauses.push(`${safeCol} IN (${ph})`);
+          values.push(...arr);
+        }
       }
     });
 
@@ -119,23 +180,31 @@ export async function handleQuery(req: QueryRequest) {
     }
 
     const rows = await sql.query(query, values);
-    return single ? (rows[0] || null) : rows;
+    return single ? rows[0] || null : rows;
   }
 
   if (action === 'insert' && data) {
-    const keys = Object.keys(data).filter((k) => /^[a-zA-Z0-9_]+$/.test(k));
-    const values = keys.map((k) => data[k]);
-    const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+    const rows_data = Array.isArray(data) ? data : [data];
+    const firstKeys = Object.keys(rows_data[0] || {}).filter((k) => /^[a-zA-Z0-9_]+$/.test(k));
+    if (firstKeys.length === 0) throw new Error('Datos de insert inválidos');
+    const values: any[] = [];
+    const tuples = rows_data.map((row) => {
+      const ph = firstKeys.map((k) => {
+        values.push(row[k]);
+        return `$${values.length}`;
+      });
+      return `(${ph.join(', ')})`;
+    });
     const query = `
-      INSERT INTO ${actualTable} (${keys.join(', ')})
-      VALUES (${placeholders})
+      INSERT INTO ${actualTable} (${firstKeys.join(', ')})
+      VALUES ${tuples.join(', ')}
       RETURNING *;
     `;
     const rows = await sql.query(query, values);
     return single ? rows[0] : rows;
   }
 
-  if (action === 'update' && data) {
+  if (action === 'update' && data && !Array.isArray(data)) {
     const keys = Object.keys(data).filter((k) => /^[a-zA-Z0-9_]+$/.test(k));
     const values = keys.map((k) => data[k]);
     const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');

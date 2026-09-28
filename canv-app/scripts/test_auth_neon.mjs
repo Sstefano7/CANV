@@ -1,12 +1,20 @@
 import { neon } from '@neondatabase/serverless';
 
-const DATABASE_URL = 'postgresql://neondb_owner:npg_4gzGul1apRTr@ep-sparkling-poetry-b6zjbvxr-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require';
+const DATABASE_URL = process.env.DATABASE_URL;
+if (!DATABASE_URL) {
+  console.error('Falta DATABASE_URL en el entorno.');
+  process.exit(1);
+}
 
 async function testAuth() {
   const sql = neon(DATABASE_URL);
-  
-  const testEmail = 'admin@canv.com';
-  const testPassword = 'AdminCANV2026!';
+
+  const testEmail = process.env.TEST_EMAIL || 'admin@canv.com';
+  const testPassword = process.env.TEST_PASSWORD;
+  if (!testPassword) {
+    console.error('Falta TEST_PASSWORD en el entorno. No se testea con password en claro.');
+    process.exit(1);
+  }
 
   // Query to verify password
   const users = await sql`

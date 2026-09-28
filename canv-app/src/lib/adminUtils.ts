@@ -1,4 +1,4 @@
-import type { PostgrestError } from '@supabase/supabase-js';
+import type { PostgrestError } from '../types/neon';
 
 export function logAdminError(context: string, error: PostgrestError | Error | null): void {
   if (error) {

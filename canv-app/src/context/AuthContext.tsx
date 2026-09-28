@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { User, Session } from '@supabase/supabase-js';
+import type { User, Session } from '../types/neon';
 import { supabase } from '../lib/supabaseClient';
 
 import type { UserRole, AccountStatus, TipoSocio, Profile, Socio, CuotasConfig } from '../types';
@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Cargar cuotas en paralelo (no bloquea el auth)
     fetchCuotasConfig();
 
-    // PATRÓN OFICIAL DE SUPABASE:
+    // PATRÓN NEON:
     // onAuthStateChange dispara INITIAL_SESSION primero, que es equivalente a
     // getSession() pero es el único lugar correcto para inicializar el estado.
     const {
@@ -134,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         realtimeChannelRef.current = null;
       }
 
-      // Ejecutar de forma asíncrona sin bloquear el Auth de Supabase
+      // Ejecutar de forma asíncrona sin bloquear el Auth de Neon
       // Esto evita el error: 'Lock was not released within 5000ms'
       applySession(newSession).finally(() => {
         setLoading(false);
@@ -152,7 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 table: 'profiles',
                 filter: `id=eq.${userId}`,
               },
-              (payload) => {
+              (payload: { new: unknown }) => {
                 setProfile(payload.new as Profile);
               },
             )
@@ -211,8 +211,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
         return {
-          error:
-            'No se pudo conectar con el servidor. Verificá tu conexión a internet.',
+          error: 'No se pudo conectar con el servidor. Verificá tu conexión a internet.',
         };
       }
       return { error: 'Error al iniciar sesión: ' + msg };
@@ -226,7 +225,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password,
       options: {
         data: { full_name, phone, birth_date, dni, tipo_socio },
-        emailRedirectTo: undefined,
       },
     });
     if (error) return { error: translateAuthError(error.message) };

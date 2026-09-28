@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS profiles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     full_name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE,
+    password_hash TEXT,
     phone VARCHAR(50),
     birth_date DATE,
     dni VARCHAR(20) UNIQUE,
@@ -25,10 +26,15 @@ CREATE TABLE IF NOT EXISTS profiles (
     discipline_id UUID,
     es_grupo_familiar BOOLEAN DEFAULT false,
     approved_at TIMESTAMPTZ,
+    approved_by UUID,
     rejected_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Migración idempotente para bases anteriores (columnas agregadas después).
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS approved_by UUID;
 
 -- ============================================================
 -- 2. SOCIOS (socios)
@@ -217,9 +223,27 @@ CREATE TABLE IF NOT EXISTS grupo_familiar_miembros (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     grupo_id UUID NOT NULL REFERENCES grupos_familiares(id) ON DELETE CASCADE,
     profile_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    es_titular BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT now(),
-    UNIQUE(grupo_id, profile_id)
+    UNIQUE(grupo_id, profile_id),
+    UNIQUE(profile_id)
 );
+
+-- Migración idempotente para bases creadas con versiones anteriores
+-- del schema (sin es_titular / sin UNIQUE por perfil).
+ALTER TABLE grupo_familiar_miembros ADD COLUMN IF NOT EXISTS es_titular BOOLEAN NOT NULL DEFAULT false;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'grupo_familiar_miembros_profile_id_key') THEN
+    ALTER TABLE grupo_familiar_miembros ADD CONSTRAINT grupo_familiar_miembros_profile_id_key UNIQUE (profile_id);
+  END IF;
+END
+$$;
+
+-- Un solo titular por grupo
+CREATE UNIQUE INDEX IF NOT EXISTS uq_miembro_titular_por_grupo
+  ON grupo_familiar_miembros (grupo_id) WHERE es_titular = true;
 
 -- ============================================================
 -- 14. PAGOS Y CUOTAS (pagos)
@@ -263,7 +287,8 @@ CREATE INDEX IF NOT EXISTS idx_jugadores_disciplina ON jugadores(disciplina_id);
 INSERT INTO cuotas_config (tipo, monto, descripcion) VALUES
 ('cadete', 5000.00, 'Cuota societaria para menores de 18 años'),
 ('activo', 8000.00, 'Cuota societaria estándar para mayores de 18 años'),
-('grupo_familiar', 15000.00, 'Cuota grupo familiar con cobertura de cuota societaria')
+('grupo_familiar', 15000.00, 'Cuota grupo familiar con cobertura de cuota societaria'),
+('deportiva', 25000.00, 'Cuota deportiva mensual por disciplina (jugadores)')
 ON CONFLICT (tipo) DO UPDATE SET monto = EXCLUDED.monto, descripcion = EXCLUDED.descripcion;
 
 -- 2. Disciplinas oficiales del club (Fútbol: 3 categorías)
@@ -293,3 +318,141 @@ INSERT INTO sponsors (name, logo_url, website_url, tier, is_active, sort_order) 
 ('Agroservicios del Litoral', '', '', 'oficial', true, 2),
 ('Transportes Vizcaya', '', '', 'colaborador', true, 3)
 ON CONFLICT DO NOTHING;
+
+-- ============================================================
+-- 15. COMPAT NEON-ONLY (sin Supabase)
+-- Número de socio secuencial CANV-xxxx, vistas compat y RPCs de cuotas
+-- ============================================================
+CREATE SEQUENCE IF NOT EXISTS socio_number_seq START 1000;
+
+CREATE OR REPLACE FUNCTION asignar_numero_socio() RETURNS trigger AS $$
+BEGIN
+  IF NEW.numero_socio IS NULL OR NEW.numero_socio = '' THEN
+    NEW.numero_socio := 'CANV-' || nextval('socio_number_seq');
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_asignar_numero_socio ON socios;
+CREATE TRIGGER trg_asignar_numero_socio
+  BEFORE INSERT ON socios
+  FOR EACH ROW EXECUTE FUNCTION asignar_numero_socio();
+
+-- Vistas de compatibilidad (la app puede usar partidos/palmares o matches/logros)
+CREATE OR REPLACE VIEW partidos AS SELECT * FROM matches;
+CREATE OR REPLACE VIEW palmares AS SELECT * FROM logros;
+
+-- Pagos a profesores (faltaba en schema Neon)
+CREATE TABLE IF NOT EXISTS pagos_profesores (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    profile_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    periodo_mes INT NOT NULL CHECK (periodo_mes BETWEEN 1 AND 12),
+    periodo_anio INT NOT NULL,
+    monto NUMERIC(10, 2) NOT NULL,
+    estado VARCHAR(50) NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado')),
+    fecha_pago TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- RPC: generar cuotas societarias (+deportiva si es jugador) para un mes
+CREATE OR REPLACE FUNCTION generar_cuotas_mes(p_mes INT, p_anio INT) RETURNS INT AS $$
+DECLARE
+  v_count INT := 0;
+  r RECORD;
+  v_monto NUMERIC;
+  v_societaria NUMERIC;
+  v_deportiva NUMERIC;
+BEGIN
+  SELECT monto INTO v_societaria FROM cuotas_config WHERE tipo = 'activo' LIMIT 1;
+  SELECT monto INTO v_deportiva FROM cuotas_config WHERE tipo = 'deportiva' LIMIT 1;
+  v_societaria := COALESCE(v_societaria, 8000);
+  v_deportiva := COALESCE(v_deportiva, 0);
+
+  FOR r IN
+    SELECT p.id, p.role, p.tipo_socio, p.es_grupo_familiar,
+           (SELECT m.es_titular FROM grupo_familiar_miembros m WHERE m.profile_id = p.id LIMIT 1) AS es_titular
+    FROM profiles p
+    WHERE p.account_status = 'aprobado'
+  LOOP
+    -- Integrantes no titulares no generan societaria propia
+    IF r.es_grupo_familiar AND COALESCE(r.es_titular, false) = false THEN
+      CONTINUE;
+    END IF;
+    SELECT monto INTO v_monto FROM cuotas_config WHERE tipo = r.tipo_socio LIMIT 1;
+    v_monto := COALESCE(v_monto, v_societaria);
+    IF r.role = 'jugador' THEN
+      v_monto := v_monto + v_deportiva;
+    END IF;
+    INSERT INTO pagos (profile_id, tipo_pago, periodo_mes, periodo_anio, monto, estado)
+    VALUES (r.id, 'societaria', p_mes, p_anio, v_monto, 'pendiente')
+    ON CONFLICT DO NOTHING;
+    v_count := v_count + 1;
+  END LOOP;
+  RETURN v_count;
+END;
+$$ LANGUAGE plpgsql;
+
+-- RPC: propagar pago del titular a integrantes (monto 0, aprobado)
+CREATE OR REPLACE FUNCTION propagar_pago_familiar(p_pago_id UUID) RETURNS VOID AS $$
+DECLARE
+  v_grupo UUID;
+  v_mes INT;
+  v_anio INT;
+BEGIN
+  SELECT periodo_mes, periodo_anio INTO v_mes, v_anio FROM pagos WHERE id = p_pago_id;
+  SELECT m.grupo_id INTO v_grupo
+  FROM pagos pg
+  JOIN grupo_familiar_miembros m ON m.profile_id = pg.profile_id AND m.es_titular = true
+  WHERE pg.id = p_pago_id LIMIT 1;
+  IF v_grupo IS NULL THEN RETURN; END IF;
+  INSERT INTO pagos (profile_id, tipo_pago, periodo_mes, periodo_anio, monto, estado)
+  SELECT m.profile_id, 'societaria', v_mes, v_anio, 0, 'aprobado'
+  FROM grupo_familiar_miembros m
+  WHERE m.grupo_id = v_grupo AND m.es_titular = false
+  ON CONFLICT DO NOTHING;
+END;
+$$ LANGUAGE plpgsql;
+
+-- RPC: cuotas retroactivas desde el alta del socio
+CREATE OR REPLACE FUNCTION generar_cuotas_desde_alta(p_profile UUID) RETURNS INT AS $$
+DECLARE
+  v_alta DATE;
+  v_m DATE;
+  v_count INT := 0;
+BEGIN
+  SELECT s.fecha_alta INTO v_alta FROM socios s WHERE s.profile_id = p_profile LIMIT 1;
+  v_alta := COALESCE(v_alta, CURRENT_DATE);
+  v_m := date_trunc('month', v_alta)::DATE;
+  WHILE v_m <= date_trunc('month', CURRENT_DATE)::DATE LOOP
+    PERFORM generar_cuotas_mes(EXTRACT(MONTH FROM v_m)::INT, EXTRACT(YEAR FROM v_m)::INT);
+    v_count := v_count + 1;
+    v_m := (v_m + INTERVAL '1 month')::DATE;
+  END LOOP;
+  RETURN v_count;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION contar_socios_sin_cuota(p_mes INT, p_anio INT) RETURNS INT AS $$
+BEGIN
+  RETURN (
+    SELECT COUNT(*)::INT FROM profiles p
+    WHERE p.account_status = 'aprobado'
+      AND NOT EXISTS (
+        SELECT 1 FROM pagos pg
+        WHERE pg.profile_id = p.id AND pg.periodo_mes = p_mes AND pg.periodo_anio = p_anio
+      )
+  );
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION resumen_cuotas_socio(p_profile UUID) RETURNS TABLE (
+  periodo_mes INT, periodo_anio INT, monto NUMERIC, estado VARCHAR
+) AS $$
+BEGIN
+  RETURN QUERY
+  SELECT pg.periodo_mes, pg.periodo_anio, pg.monto, pg.estado
+  FROM pagos pg WHERE pg.profile_id = p_profile
+  ORDER BY pg.periodo_anio DESC, pg.periodo_mes DESC;
+END;
+$$ LANGUAGE plpgsql;

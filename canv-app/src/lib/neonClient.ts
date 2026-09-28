@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- shim dinámico SQL: any es idiomático aquí */
 import { handleQuery, handleLogin, handleRegister, type QueryFilter } from './neonHandler';
 
 const AUTH_STORAGE_KEY = 'canv_neon_session';
@@ -42,7 +43,7 @@ class QueryBuilder {
 
   insert(data: Record<string, any> | Record<string, any>[]) {
     this.actionType = 'insert';
-    this.payloadData = Array.isArray(data) ? data[0] : data;
+    this.payloadData = data as any;
     return this;
   }
 
@@ -87,6 +88,27 @@ class QueryBuilder {
     return this;
   }
 
+  like(column: string, value: any) {
+    this.filterList.push({ column, op: 'like', value });
+    return this;
+  }
+
+  ilike(column: string, value: any) {
+    this.filterList.push({ column, op: 'ilike', value });
+    return this;
+  }
+
+  in(column: string, values: any[]) {
+    this.filterList.push({ column, op: 'in', value: values });
+    return this;
+  }
+
+  // Compat: .or() — el shim Neon lo ignora (los filtros eq ya aplicados mandan).
+  or(_expr: string) {
+    void _expr;
+    return this;
+  }
+
   order(column: string, options?: { ascending?: boolean }) {
     this.orderOpts = { column, ascending: options?.ascending !== false };
     return this;
@@ -119,7 +141,7 @@ class QueryBuilder {
         data: this.payloadData,
         single: this.isSingle,
       });
-      const count = Array.isArray(result) ? result.length : (result ? 1 : 0);
+      const count = Array.isArray(result) ? result.length : result ? 1 : 0;
       return {
         data: this.isHead ? null : result,
         error: null,
@@ -132,7 +154,13 @@ class QueryBuilder {
   }
 
   then<TResult1 = any, TResult2 = never>(
-    onfulfilled?: ((value: { data: any; error: any; count: number | null }) => TResult1 | PromiseLike<TResult1>) | null,
+    onfulfilled?:
+      | ((value: {
+          data: any;
+          error: any;
+          count: number | null;
+        }) => TResult1 | PromiseLike<TResult1>)
+      | null,
     onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null,
   ): Promise<TResult1 | TResult2> {
     return this.execute().then(onfulfilled, onrejected);
@@ -179,12 +207,41 @@ export const neonClient = {
     return new QueryBuilder(tableName);
   },
 
+  // RPCs Neon (cuotas familiares, resúmenes). Ver neonHandler.handleQuery action 'rpc'.
+  async rpc(fnName: string, args: Record<string, any> = {}) {
+    const { handleQuery } = await import('./neonHandler');
+    try {
+      const data = await handleQuery({
+        table: 'profiles',
+        action: 'rpc',
+        rpcName: fnName,
+        rpcArgs: args,
+      });
+      return { data, error: null };
+    } catch (err: any) {
+      return { data: null, error: { message: err?.message || 'Error RPC' } };
+    }
+  },
+
+  // Compat con código que usaba supabase.removeChannel(...)
+  removeChannel(channel: { unsubscribe?: () => unknown } | null) {
+    try {
+      (channel as any)?.unsubscribe?.();
+    } catch {
+      // noop
+    }
+    return Promise.resolve();
+  },
+
   auth: {
     async signInWithPassword({ email, password }: { email: string; password: string }) {
       try {
         const res = await handleLogin(email, password);
         if (res.error || !res.user) {
-          return { data: { user: null, session: null }, error: { message: res.error || 'Credenciales inválidas' } };
+          return {
+            data: { user: null, session: null },
+            error: { message: res.error || 'Credenciales inválidas' },
+          };
         }
 
         const session: SessionData = {
@@ -197,7 +254,10 @@ export const neonClient = {
 
         return { data: { user: res.user, session }, error: null };
       } catch (err: any) {
-        return { data: { user: null, session: null }, error: { message: err?.message || 'Error de login' } };
+        return {
+          data: { user: null, session: null },
+          error: { message: err?.message || 'Error de login' },
+        };
       }
     },
 
@@ -230,7 +290,10 @@ export const neonClient = {
         });
 
         if (res.error || !res.user) {
-          return { data: { user: null, session: null }, error: { message: res.error || 'Error de registro' } };
+          return {
+            data: { user: null, session: null },
+            error: { message: res.error || 'Error de registro' },
+          };
         }
 
         const session: SessionData = {
@@ -243,7 +306,10 @@ export const neonClient = {
 
         return { data: { user: res.user, session }, error: null };
       } catch (err: any) {
-        return { data: { user: null, session: null }, error: { message: err?.message || 'Error al registrar' } };
+        return {
+          data: { user: null, session: null },
+          error: { message: err?.message || 'Error al registrar' },
+        };
       }
     },
 
@@ -278,8 +344,37 @@ export const neonClient = {
 
   storage: {
     from(bucket: string) {
+      const mem = (
+        typeof window !== 'undefined' ? (window as any).__neonStorageCache : null
+      ) as Map<string, string> | null;
+      const cache: Map<string, string> = mem ?? new Map<string, string>();
+      if (typeof window !== 'undefined') {
+        (window as any).__neonStorageCache = cache;
+        // Hidratar desde localStorage (persistente entre recargas; demo sin backend)
+        try {
+          const raw = localStorage.getItem(`canv_storage_${bucket}`);
+          if (raw) {
+            const obj = JSON.parse(raw) as Record<string, string>;
+            Object.entries(obj).forEach(([k, v]) => cache.set(k, v));
+          }
+        } catch {
+          // noop
+        }
+      }
+      const persist = () => {
+        try {
+          const obj: Record<string, string> = {};
+          cache.forEach((v, k) => {
+            if (k.startsWith(`${bucket}/`) && v.length < 400000) obj[k] = v;
+          });
+          localStorage.setItem(`canv_storage_${bucket}`, JSON.stringify(obj));
+        } catch {
+          // cuota excedida: se mantiene solo en memoria
+        }
+      };
       return {
-        async upload(path: string, file: File | Blob) {
+        async upload(path: string, file: File | Blob, _options?: { upsert?: boolean }) {
+          void _options;
           try {
             // Conversión y optimización de imagen para almacenamiento ligero y rápido en DB
             let finalDataUrl = '';
@@ -327,9 +422,9 @@ export const neonClient = {
             }
 
             if (typeof window !== 'undefined') {
-              (window as any).__neonStorageCache = (window as any).__neonStorageCache || new Map<string, string>();
-              (window as any).__neonStorageCache.set(path, finalDataUrl);
-              (window as any).__neonStorageCache.set(`${bucket}/${path}`, finalDataUrl);
+              cache.set(path, finalDataUrl);
+              cache.set(`${bucket}/${path}`, finalDataUrl);
+              persist();
             }
 
             return {
@@ -345,14 +440,16 @@ export const neonClient = {
         },
 
         getPublicUrl(path: string) {
-          if (path.startsWith('data:') || path.startsWith('http://') || path.startsWith('https://')) {
+          if (
+            path.startsWith('data:') ||
+            path.startsWith('http://') ||
+            path.startsWith('https://')
+          ) {
             return { data: { publicUrl: path } };
           }
-          if (typeof window !== 'undefined' && (window as any).__neonStorageCache) {
-            const cached = (window as any).__neonStorageCache.get(path) || (window as any).__neonStorageCache.get(`${bucket}/${path}`);
-            if (cached) {
-              return { data: { publicUrl: cached } };
-            }
+          const cached = cache.get(path) || cache.get(`${bucket}/${path}`);
+          if (cached) {
+            return { data: { publicUrl: cached } };
           }
           return {
             data: {
@@ -365,17 +462,20 @@ export const neonClient = {
   },
 
   channel(name: string) {
-    return {
+    const ch = {
       name,
-      on() {
-        return this;
+      on(...args: unknown[]) {
+        void args;
+        return ch;
       },
-      subscribe() {
-        return this;
+      subscribe(...args: unknown[]) {
+        void args;
+        return ch;
       },
       unsubscribe() {
         return Promise.resolve();
       },
     };
+    return ch;
   },
 };
