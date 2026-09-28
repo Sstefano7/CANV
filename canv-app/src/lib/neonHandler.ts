@@ -346,7 +346,7 @@ export async function handleQuery(req: QueryRequest) {
     const values: any[] = [];
     const tuples = rows_data.map((row) => {
       const ph = firstKeys.map((k) => {
-        values.push(row[k]);
+        values.push(row[k] === undefined ? null : row[k]);
         return `$${values.length}`;
       });
       return `(${ph.join(', ')})`;
@@ -361,8 +361,10 @@ export async function handleQuery(req: QueryRequest) {
   }
 
   if (action === 'update' && data && !Array.isArray(data)) {
-    const keys = Object.keys(data).filter((k) => /^[a-zA-Z0-9_]+$/.test(k));
-    const values = keys.map((k) => data[k]);
+    const keys = Object.keys(data).filter(
+      (k) => /^[a-zA-Z0-9_]+$/.test(k) && data[k] !== undefined,
+    );
+    const values = keys.map((k) => (data[k] === undefined ? null : data[k]));
     const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
 
     let query = `UPDATE ${actualTable} SET ${setClause}`;

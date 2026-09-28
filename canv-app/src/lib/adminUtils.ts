@@ -1,9 +1,14 @@
-import type { PostgrestError } from '../types/neon';
-
-export function logAdminError(context: string, error: PostgrestError | Error | null): void {
+export function logAdminError(context: string, error: unknown): void {
   if (error) {
-    const details = 'details' in error ? error.details : '';
-    console.error(`[Admin] ${context}:`, error.message, details);
+    const message =
+      typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message: unknown }).message)
+        : String(error);
+    const details =
+      typeof error === 'object' && error !== null && 'details' in error
+        ? String((error as { details: unknown }).details)
+        : '';
+    console.error(`[Admin] ${context}:`, message, details);
   }
 }
 

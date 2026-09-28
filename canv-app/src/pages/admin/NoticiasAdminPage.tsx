@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
-import { useAuth } from '../../context/AuthContext';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -36,7 +35,6 @@ const EMPTY: Partial<Noticia> = {
 };
 
 export default function NoticiasAdminPage() {
-  const { profile } = useAuth();
   const { toast } = useToast();
   const [noticias, setNoticias] = useState<Noticia[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,47 +78,52 @@ export default function NoticiasAdminPage() {
     }
     setSaving(true);
 
-    const slugGenerated =
-      form.title
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-') +
-      '-' +
-      Date.now().toString().slice(-6);
+    try {
+      const slugGenerated =
+        form.title
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-') +
+        '-' +
+        Date.now().toString().slice(-6);
 
-    const payload = {
-      title: form.title,
-      slug: form.slug || slugGenerated,
-      excerpt: form.excerpt,
-      content: form.content || '',
-      image_url: form.image_url,
-      category: form.category ?? 'Institucional',
-      is_published: form.is_published ?? false,
-      is_featured: form.is_featured ?? false,
-      author_id: profile?.id || null,
-      published_at: form.is_published ? new Date().toISOString() : null,
-    };
+      const payload = {
+        title: form.title.trim(),
+        slug: form.slug?.trim() || slugGenerated,
+        excerpt: form.excerpt?.trim() || null,
+        content: form.content || '',
+        image_url: form.image_url?.trim() || null,
+        category: form.category ?? 'Institucional',
+        is_published: form.is_published ?? false,
+        is_featured: form.is_featured ?? false,
+        published_at: form.is_published ? (form.published_at || new Date().toISOString()) : null,
+      };
 
-    let error;
-    if (editing) {
-      ({ error } = await db.from('noticias').update(payload).eq('id', editing));
-    } else {
-      ({ error } = await db.from('noticias').insert(payload));
-    }
-    logAdminError('guardar noticia', error);
-    if (error) {
-      toast('Error al guardar la noticia.', 'error');
+      let error;
+      if (editing) {
+        ({ error } = await db.from('noticias').update(payload).eq('id', editing));
+      } else {
+        ({ error } = await db.from('noticias').insert(payload));
+      }
+
+      if (error) {
+        logAdminError('guardar noticia', error);
+        toast(typeof error === 'string' ? error : 'Error al guardar la noticia.', 'error');
+        return;
+      }
+
+      toast(editing ? 'Noticia actualizada.' : 'Noticia creada.', 'success');
+      setShowForm(false);
+      setForm(EMPTY);
+      setEditing(null);
+      await fetchNoticias();
+    } catch (err) {
+      console.error('Error al guardar noticia:', err);
+      toast('Error inesperado al guardar la noticia.', 'error');
+    } finally {
       setSaving(false);
-      return;
     }
-    toast(editing ? 'Noticia actualizada.' : 'Noticia creada.', 'success');
-
-    setShowForm(false);
-    setForm(EMPTY);
-    setEditing(null);
-    setSaving(false);
-    await fetchNoticias();
   };
 
   const togglePublish = async (n: Noticia) => {
