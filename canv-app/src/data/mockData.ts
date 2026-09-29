@@ -41,6 +41,15 @@ export const mockDisciplines: Discipline[] = [
     schedules: 'Lunes, Miércoles y Viernes - 18:30hs a 20:30hs',
     created_at: '2024-01-01',
   },
+  {
+    id: 'd4',
+    name: 'Fútbol',
+    category: 'Pre-Veteranos',
+    is_active: true,
+    sort_order: 4,
+    schedules: 'Martes y Jueves - 20:30hs a 22:30hs',
+    created_at: '2024-01-01',
+  },
 ];
 
 // ============================================================
@@ -444,6 +453,56 @@ export const mockPlayers: Player[] = [
     is_archived: false,
     created_at: '2024-01-01',
   },
+
+  // --- Pre-Veteranos ---
+  {
+    id: 'p-prev-1',
+    discipline_id: 'd4',
+    discipline: mockDisciplines[3],
+    full_name: 'Oscar Benítez',
+    position: 'Delantero',
+    shirt_number: 9,
+    photo_url:
+      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=500&fit=crop&q=80',
+    is_archived: false,
+    created_at: '2024-01-01',
+  },
+  {
+    id: 'p-prev-2',
+    discipline_id: 'd4',
+    discipline: mockDisciplines[3],
+    full_name: 'Marcelo Fernández',
+    position: 'Mediocampista',
+    shirt_number: 10,
+    photo_url:
+      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=500&fit=crop&q=80',
+    is_archived: false,
+    created_at: '2024-01-01',
+  },
+  {
+    id: 'p-prev-3',
+    discipline_id: 'd4',
+    discipline: mockDisciplines[3],
+    full_name: 'Héctor Cáceres',
+    position: 'Defensor Central',
+    shirt_number: 2,
+    photo_url:
+      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=500&fit=crop&q=80',
+    is_archived: false,
+    created_at: '2024-01-01',
+  },
+  {
+    id: 'p-prev-4',
+    discipline_id: 'd4',
+    discipline: mockDisciplines[3],
+    full_name: 'Gustavo Maidana',
+    position: 'Arquero',
+    shirt_number: 1,
+    photo_url:
+      'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&h=500&fit=crop&q=80',
+    is_archived: false,
+    created_at: '2024-01-01',
+  },
 ];
 
 // ============================================================
@@ -521,6 +580,19 @@ export const mockStaff: TechnicalStaff[] = [
     discipline: mockDisciplines[2],
     full_name: 'Romina Coronel',
     role: 'Preparadora Física Femenino',
+    is_archived: false,
+    created_at: '2024-01-01',
+  },
+
+  // --- Pre-Veteranos ---
+  {
+    id: 'st8',
+    discipline_id: 'd4',
+    discipline: mockDisciplines[3],
+    full_name: 'Ramón "Beto" Giménez',
+    role: 'Director Técnico Pre-Veteranos',
+    photo_url:
+      'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=500&fit=crop&q=80',
     is_archived: false,
     created_at: '2024-01-01',
   },
@@ -718,6 +790,14 @@ export const mockGallery: GalleryImage[] = [
     category: 'Fotos Históricas',
     year: '1994',
     created_at: '1994-11-20T00:00:00Z',
+  },
+  {
+    id: 'g-prev',
+    title: 'Plantel Oficial Pre-Veteranos C.A.N.V.',
+    image_url: '/images/club/primera-2.jpg',
+    event_name: 'Pre-Veteranos',
+    category: 'Pre-Veteranos',
+    created_at: '2026-04-12T00:00:00Z',
   },
 ];
 

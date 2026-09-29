@@ -2888,9 +2888,11 @@ export default function FixtureAdminPage() {
                   setNewTournamentForm((f) => ({ ...f, categoria: e.target.value }))
                 }
               >
-                <option value="Primera División">Primera División</option>
-                <option value="Reserva Sub-25">Reserva Sub-25</option>
-                <option value="Primera División Femenino">Primera División Femenino</option>
+                {TOURNAMENT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

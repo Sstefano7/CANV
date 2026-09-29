@@ -32,6 +32,7 @@ const CATEGORY_PHOTO: Record<string, string> = {
   'Reserva (Sub 25)': '/images/club/reserva-3.jpg',
   'Reserva Sub-25': '/images/club/reserva-3.jpg',
   'Primera División Femenino': '/images/club/femenino.jpg',
+  'Pre-Veteranos': '/images/club/primera-2.jpg',
 };
 
 function normalizeSlug(s: string): string {

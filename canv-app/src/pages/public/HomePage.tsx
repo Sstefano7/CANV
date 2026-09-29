@@ -91,6 +91,19 @@ const CANV_KITS: KitItem[] = [
     description:
       'La indumentaria de las formativas Sub-17. Formando deportistas y personas con los valores del club.',
   },
+  {
+    id: 'preveteranos',
+    category: 'Pre-Veteranos',
+    label: 'Pre-Veteranos',
+    tag: 'Categoría Pre-Veteranos • Oficial 2026',
+    shortName: 'Pre-Vet',
+    image: '/images/indumentaria/primera-web.jpg',
+    imageHighRes: '/images/indumentaria/primera.jpg',
+    badge: '🎖️ Pre-Veteranos',
+    accentColor: '#10b981',
+    description:
+      'Indumentaria oficial de Pre-Veteranos. Próximamente presentación del nuevo diseño exclusivo de la temporada 2026.',
+  },
 ];
 
 const CATEGORY_BG: Record<string, string> = {
@@ -98,6 +111,7 @@ const CATEGORY_BG: Record<string, string> = {
   'Reserva (Sub 25)': '/images/club/reserva-3.jpg',
   'Reserva Sub-25': '/images/club/reserva-3.jpg',
   'Primera División Femenino': '/images/club/femenino.jpg',
+  'Pre-Veteranos': '/images/club/primera-2.jpg',
 };
 
 const CATEGORY_POSITION: Record<string, string> = {
@@ -105,6 +119,7 @@ const CATEGORY_POSITION: Record<string, string> = {
   'Reserva (Sub 25)': 'center 45%',
   'Reserva Sub-25': 'center 45%',
   'Primera División Femenino': 'center 30%',
+  'Pre-Veteranos': 'center 40%',
 };
 
 interface MatchData {
@@ -302,7 +317,7 @@ export default function HomePage() {
             {[
               { value: '65+', label: 'Años de Historia', icon: <Trophy size={22} /> },
               { value: '320+', label: 'Socios Activos', icon: <Users size={22} /> },
-              { value: '3', label: 'Planteles de Fútbol', icon: <Star size={22} /> },
+              { value: '4', label: 'Planteles de Fútbol', icon: <Star size={22} /> },
               { value: '12', label: 'Títulos Regionales', icon: <Trophy size={22} /> },
             ].map((stat) => (
               <div key={stat.label} className="stat-item">

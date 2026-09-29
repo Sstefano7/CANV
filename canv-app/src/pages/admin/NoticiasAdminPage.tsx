@@ -21,7 +21,7 @@ interface Noticia {
   created_at: string;
 }
 
-const CATEGORIAS = ['Institucional', 'Primera División', 'Reserva Sub-25', 'Femenino', 'Social'];
+const CATEGORIAS = ['Institucional', 'Primera División', 'Reserva Sub-25', 'Femenino', 'Pre-Veteranos', 'Social'];
 
 const EMPTY: Partial<Noticia> = {
   title: '',

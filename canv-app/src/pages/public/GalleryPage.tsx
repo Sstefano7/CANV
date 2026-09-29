@@ -9,6 +9,7 @@ const PREDEFINED_TABS = [
   { id: 'Primera División', label: 'Primera División' },
   { id: 'Reserva Sub-25', label: 'Reserva Sub-25' },
   { id: 'Fútbol Femenino', label: 'Fútbol Femenino' },
+  { id: 'Pre-Veteranos', label: 'Pre-Veteranos' },
   { id: 'Fotos Históricas', label: '📜 Fotos Históricas' },
   { id: 'Institucional', label: 'Institucional' },
 ];

@@ -134,6 +134,7 @@ export const TOURNAMENT_CATEGORIES = [
   'Primera División',
   'Reserva Sub-25',
   'Primera División Femenino',
+  'Pre-Veteranos',
 ] as const;
 
 export function normalizeCategory(cat?: string | null): string {
@@ -141,6 +142,7 @@ export function normalizeCategory(cat?: string | null): string {
   const s = cat.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (s.includes('femenin')) return 'Primera División Femenino';
   if (s.includes('reserva') || s.includes('sub25')) return 'Reserva Sub-25';
+  if (s.includes('preveteran') || s.includes('veteran')) return 'Pre-Veteranos';
   if (s.includes('primera')) return 'Primera División';
   return cat.trim();
 }
@@ -269,6 +271,29 @@ export const INITIAL_TOURNAMENTS: Tournament[] = [
       { id: 'eq-f-11', nombre: 'Las Delicias', logo_url: '/images/escudos/las-delicias.png', es_canv: false, grupo: 'Zona B', pj: 6, pg: 0, pe: 2, pp: 4, gf: 3, gc: 12, dg: -9, pts: 2 },
     ],
   },
+  {
+    id: 'torneo-preveteranos-2026',
+    nombre: 'Torneo Oficial Pre-Veteranos',
+    temporada: '2026',
+    categoria: 'Pre-Veteranos',
+    is_active: true,
+    formato: 'todos_contra_todos',
+    reglas_clasificacion: 'Los 4 primeros clasifican a Semifinales de la Copa Oro',
+    cantidad_clasificados: 4,
+    mostrar_goleadores_top: 10,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    equipos: [
+      { id: 'eq-pv-1', nombre: 'C.A. Nueva Vizcaya', logo_url: '/escudo.png', es_canv: true, pj: 6, pg: 5, pe: 1, pp: 0, gf: 15, gc: 4, dg: 11, pts: 16 },
+      { id: 'eq-pv-2', nombre: 'Veteranos Federal', logo_url: '/images/escudos/Talleres.png', es_canv: false, pj: 6, pg: 4, pe: 1, pp: 1, gf: 12, gc: 6, dg: 6, pts: 13 },
+      { id: 'eq-pv-3', nombre: 'San Martín Pre-Vet', logo_url: '/images/escudos/Defensores.png', es_canv: false, pj: 6, pg: 3, pe: 2, pp: 1, gf: 10, gc: 7, dg: 3, pts: 11 },
+      { id: 'eq-pv-4', nombre: 'Los Amigos F.C.', logo_url: '/images/escudos/el-silbido.png', es_canv: false, pj: 6, pg: 3, pe: 1, pp: 2, gf: 9, gc: 8, dg: 1, pts: 10 },
+      { id: 'eq-pv-5', nombre: 'Deportivo Feliciano Seniors', logo_url: '/images/escudos/Ateneo.png', es_canv: false, pj: 6, pg: 2, pe: 1, pp: 3, gf: 8, gc: 11, dg: -3, pts: 7 },
+      { id: 'eq-pv-6', nombre: 'Unión del Norte Pre-Vet', logo_url: '/images/escudos/4-hachazos.png', es_canv: false, pj: 6, pg: 1, pe: 2, pp: 3, gf: 6, gc: 10, dg: -4, pts: 5 },
+      { id: 'eq-pv-7', nombre: 'La Florida Veteranos', logo_url: '/images/escudos/Dieguito.png', es_canv: false, pj: 6, pg: 1, pe: 0, pp: 5, gf: 5, gc: 13, dg: -8, pts: 3 },
+      { id: 'eq-pv-8', nombre: 'Don Bosco Seniors', logo_url: '/images/escudos/Malvinas.png', es_canv: false, pj: 6, pg: 0, pe: 2, pp: 4, gf: 4, gc: 10, dg: -6, pts: 2 },
+    ],
+  },
 ];
 
 export const DEFAULT_SCORERS: ScorerRow[] = [
@@ -295,6 +320,13 @@ export const DEFAULT_SCORERS: ScorerRow[] = [
   { id: 'sc-fem-1', posicion: 1, jugador_nombre: 'Florencia Acosta', equipo: 'C.A. Nueva Vizcaya', equipo_logo_url: '/escudo.png', goles: 7, partidos: 6, es_canv: true, categoria: 'Primera División Femenino', torneo: 'Torneo Apertura Femenino 2026' },
   { id: 'sc-fem-2', posicion: 2, jugador_nombre: 'Luciana Cardozo', equipo: 'Las Flores', equipo_logo_url: '/images/escudos/las-flores.png', goles: 6, partidos: 6, categoria: 'Primera División Femenino', torneo: 'Torneo Apertura Femenino 2026' },
   { id: 'sc-fem-3', posicion: 3, jugador_nombre: 'Milagros Vega', equipo: 'C.A. Nueva Vizcaya', equipo_logo_url: '/escudo.png', goles: 5, partidos: 6, es_canv: true, categoria: 'Primera División Femenino', torneo: 'Torneo Apertura Femenino 2026' },
+
+  // Pre-Veteranos
+  { id: 'sc-pv-1', posicion: 1, jugador_nombre: 'Gustavo Maidana', equipo: 'C.A. Nueva Vizcaya', equipo_logo_url: '/escudo.png', goles: 7, partidos: 6, es_canv: true, categoria: 'Pre-Veteranos', torneo: 'Torneo Oficial Pre-Veteranos 2026' },
+  { id: 'sc-pv-2', posicion: 2, jugador_nombre: 'Carlos Bordón', equipo: 'Veteranos Federal', equipo_logo_url: '/images/escudos/Talleres.png', goles: 6, partidos: 6, categoria: 'Pre-Veteranos', torneo: 'Torneo Oficial Pre-Veteranos 2026' },
+  { id: 'sc-pv-3', posicion: 3, jugador_nombre: 'Marcelo Romero', equipo: 'San Martín Pre-Vet', equipo_logo_url: '/images/escudos/Defensores.png', goles: 5, partidos: 5, categoria: 'Pre-Veteranos', torneo: 'Torneo Oficial Pre-Veteranos 2026' },
+  { id: 'sc-pv-4', posicion: 4, jugador_nombre: 'Rubén Martínez', equipo: 'C.A. Nueva Vizcaya', equipo_logo_url: '/escudo.png', goles: 4, partidos: 6, es_canv: true, categoria: 'Pre-Veteranos', torneo: 'Torneo Oficial Pre-Veteranos 2026' },
+  { id: 'sc-pv-5', posicion: 5, jugador_nombre: 'Jorge Alvez', equipo: 'Los Amigos F.C.', equipo_logo_url: '/images/escudos/el-silbido.png', goles: 4, partidos: 6, categoria: 'Pre-Veteranos', torneo: 'Torneo Oficial Pre-Veteranos 2026' },
 ];
 
 // ============================================================
@@ -654,8 +686,20 @@ export const STANDARD_REGIONAL_CLUBS: StandardClub[] = [
   },
 ];
 
+export const PREVETERANOS_CLUBS: StandardClub[] = [
+  { nombre: 'C.A. Nueva Vizcaya', logo_url: '/escudo.png', es_canv: true },
+  { nombre: 'Veteranos Federal', logo_url: '/images/escudos/Talleres.png' },
+  { nombre: 'San Martín Pre-Vet', logo_url: '/images/escudos/Defensores.png' },
+  { nombre: 'Los Amigos F.C.', logo_url: '/images/escudos/el-silbido.png' },
+  { nombre: 'Deportivo Feliciano Seniors', logo_url: '/images/escudos/Ateneo.png' },
+  { nombre: 'Unión del Norte Pre-Vet', logo_url: '/images/escudos/4-hachazos.png' },
+  { nombre: 'La Florida Veteranos', logo_url: '/images/escudos/Dieguito.png' },
+  { nombre: 'Don Bosco Seniors', logo_url: '/images/escudos/Malvinas.png' },
+];
+
 export function createDefaultTeamsForTournament(
   mode: 'official' | 'canv_only' | 'empty' = 'official',
+  categoria?: string,
 ): TournamentTeam[] {
   if (mode === 'empty') return [];
 
@@ -678,7 +722,13 @@ export function createDefaultTeamsForTournament(
     ];
   }
 
-  return STANDARD_REGIONAL_CLUBS.map((club, idx) => ({
+  const clubs =
+    categoria &&
+    (categoria.toLowerCase().includes('veteran') || categoria.toLowerCase().includes('senior'))
+      ? PREVETERANOS_CLUBS
+      : STANDARD_REGIONAL_CLUBS;
+
+  return clubs.map((club, idx) => ({
     id: `team-${idx + 1}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     nombre: club.nombre,
     logo_url: club.logo_url,
@@ -728,7 +778,7 @@ export function createNewTournament(params: {
     mostrar_goleadores_top: params.mostrar_goleadores_top ?? 10,
     created_at: nowIso,
     updated_at: nowIso,
-    equipos: createDefaultTeamsForTournament(params.initialMode || 'official'),
+    equipos: createDefaultTeamsForTournament(params.initialMode || 'official', params.categoria),
   };
 }
 

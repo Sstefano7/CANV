@@ -59,7 +59,9 @@ export default function FixturePage() {
       ? 'Primera División Femenino'
       : catParam.toLowerCase().includes('reserva') || catParam.toLowerCase().includes('sub25')
         ? 'Reserva Sub-25'
-        : 'Primera División'
+        : catParam.toLowerCase().includes('veteran')
+          ? 'Pre-Veteranos'
+          : 'Primera División'
     : 'Todas';
 
   const [activeCategory, setActiveCategory] = useState(initialCat);
@@ -108,7 +110,7 @@ export default function FixturePage() {
     fetchData();
   }, []);
 
-  const categories = ['Todas', 'Primera División', 'Reserva Sub-25', 'Primera División Femenino'];
+  const categories = ['Todas', 'Primera División', 'Reserva Sub-25', 'Primera División Femenino', 'Pre-Veteranos'];
 
   const filteredMatches = matches.filter((m) => {
     if (activeCategory === 'Todas') return true;
