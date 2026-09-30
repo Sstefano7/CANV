@@ -15,7 +15,11 @@ import {
   Shield,
   Eye,
 } from '../../icons';
-import { getSiteAnalytics, type SiteAnalyticsData } from '../../lib/analyticsService';
+import {
+  getSiteAnalytics,
+  resetSiteAnalytics,
+  type SiteAnalyticsData,
+} from '../../lib/analyticsService';
 import './Admin.css';
 
 interface Stats {
@@ -210,9 +214,33 @@ export default function AdminDashboardHome() {
             <Eye size={18} color="var(--color-primary)" />
             <h2 className="admin-card-title">Audiencia y Personas que visitaron la página</h2>
           </div>
-          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-            Actualizado en tiempo real
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={async () => {
+                if (window.confirm('¿Deseas reiniciar las estadísticas de visitas y personas a 0?')) {
+                  const fresh = await resetSiteAnalytics();
+                  setAnalytics(fresh);
+                }
+              }}
+              style={{
+                fontSize: '0.72rem',
+                padding: '3px 9px',
+                background: 'transparent',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-md)',
+                color: 'var(--color-text-muted)',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+              title="Reiniciar contador de visitas a 0"
+            >
+              Reiniciar a 0
+            </button>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+              Actualizado en tiempo real
+            </span>
+          </div>
         </div>
         <div className="admin-card-body">
           <div
@@ -282,7 +310,7 @@ export default function AdminDashboardHome() {
           </div>
 
           {/* Páginas más visitadas */}
-          {analytics?.pageViews && Object.keys(analytics.pageViews).length > 0 && (
+          {analytics?.pageViews && Object.keys(analytics.pageViews).length > 0 ? (
             <div>
               <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-secondary)', marginBottom: 'var(--space-3)' }}>
                 Secciones más vistas por los usuarios:
@@ -336,6 +364,19 @@ export default function AdminDashboardHome() {
                     );
                   })}
               </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                padding: 'var(--space-4)',
+                background: 'var(--color-surface-2)',
+                borderRadius: 'var(--radius-md)',
+                fontSize: '0.82rem',
+                color: 'var(--color-text-muted)',
+                textAlign: 'center',
+              }}
+            >
+              El contador está iniciado en cero. A medida que las personas naveguen el sitio, aparecerán aquí las secciones más visitadas en tiempo real.
             </div>
           )}
         </div>

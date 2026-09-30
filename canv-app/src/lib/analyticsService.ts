@@ -9,10 +9,9 @@ export interface SiteAnalyticsData {
   dailyHistory: Record<string, number>; // YYYY-MM-DD -> count
 }
 
-const SETTINGS_KEY = 'site_visits_analytics';
-const LOCAL_STORAGE_KEY = 'canv_site_analytics_cache';
+const SETTINGS_KEY = 'site_visits_analytics_v2';
+const LOCAL_STORAGE_KEY = 'canv_site_analytics_v2';
 const VISITOR_ID_KEY = 'canv_visitor_uuid';
-const SESSION_FLAG_KEY = 'canv_session_page_viewed';
 
 function getTodayStr(): string {
   return new Date().toISOString().split('T')[0];
@@ -33,20 +32,12 @@ function getVisitorId(): { id: string; isNew: boolean } {
 }
 
 const DEFAULT_ANALYTICS: SiteAnalyticsData = {
-  totalVisits: 1485,
-  uniqueVisitors: 412,
-  todayVisits: 28,
+  totalVisits: 0,
+  uniqueVisitors: 0,
+  todayVisits: 0,
   lastUpdated: new Date().toISOString(),
-  pageViews: {
-    '/': 920,
-    '/fixture': 480,
-    '/tienda': 295,
-    '/noticias': 210,
-    '/asociarse': 185,
-  },
-  dailyHistory: {
-    [getTodayStr()]: 28,
-  },
+  pageViews: {},
+  dailyHistory: {},
 };
 
 function getLocalCache(): SiteAnalyticsData {
@@ -171,4 +162,41 @@ export async function recordPageView(pathname: string): Promise<SiteAnalyticsDat
   } finally {
     isRecording = false;
   }
+}
+
+/**
+ * Reiniciar métricas a cero absoluto
+ */
+export async function resetSiteAnalytics(): Promise<SiteAnalyticsData> {
+  const fresh: SiteAnalyticsData = {
+    totalVisits: 0,
+    uniqueVisitors: 0,
+    todayVisits: 0,
+    lastUpdated: new Date().toISOString(),
+    pageViews: {},
+    dailyHistory: {},
+  };
+  setLocalCache(fresh);
+  try {
+    const nowIso = new Date().toISOString();
+    const { data: existing } = await db
+      .from('system_settings')
+      .select('key')
+      .eq('key', SETTINGS_KEY)
+      .maybeSingle();
+
+    if (existing) {
+      await db
+        .from('system_settings')
+        .update({ value: fresh, updated_at: nowIso })
+        .eq('key', SETTINGS_KEY);
+    } else {
+      await db
+        .from('system_settings')
+        .insert({ key: SETTINGS_KEY, value: fresh, updated_at: nowIso });
+    }
+  } catch (err) {
+    console.warn('Analytics: could not reset db', err);
+  }
+  return fresh;
 }
