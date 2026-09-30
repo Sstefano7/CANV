@@ -60,6 +60,7 @@ export default function RosterPage() {
   const [disciplines, setDisciplines] = useState<Discipline[]>(mockDisciplines);
   const [players, setPlayers] = useState<PlayerRow[]>(mockPlayers as unknown as PlayerRow[]);
   const [staff, setStaff] = useState<StaffRow[]>(mockStaff as unknown as StaffRow[]);
+  const [categoryPhotos, setCategoryPhotos] = useState<Record<string, string>>(CATEGORY_PHOTO);
   const [loading, setLoading] = useState(false);
   const [activeCategory, setActiveCategory] = useState('Primera División');
 
@@ -67,21 +68,33 @@ export default function RosterPage() {
     let cancelled = false;
     const fetchAll = async () => {
       try {
-        const [{ data: discs }, { data: jugs }, { data: staffData }] = await Promise.all([
-          db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
-          db
-            .from('jugadores')
-            .select('*, disciplinas(name, category, positions)')
-            .eq('is_archived', false),
-          db
-            .from('cuerpo_tecnico')
-            .select('*, disciplinas(name, category)')
-            .eq('is_archived', false),
-        ]);
+        const [{ data: discs }, { data: jugs }, { data: staffData }, { data: photosData }] =
+          await Promise.all([
+            db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+            db
+              .from('jugadores')
+              .select('*, disciplinas(name, category, positions)')
+              .eq('is_archived', false),
+            db
+              .from('cuerpo_tecnico')
+              .select('*, disciplinas(name, category)')
+              .eq('is_archived', false),
+            db
+              .from('system_settings')
+              .select('value')
+              .eq('key', 'plantel_category_photos')
+              .maybeSingle(),
+          ]);
         if (cancelled) return;
         if (discs && discs.length > 0) setDisciplines(discs as Discipline[]);
         if (jugs && jugs.length > 0) setPlayers(jugs as PlayerRow[]);
         if (staffData && staffData.length > 0) setStaff(staffData as StaffRow[]);
+        if (photosData?.value && typeof photosData.value === 'object') {
+          setCategoryPhotos((prev) => ({
+            ...prev,
+            ...(photosData.value as Record<string, string>),
+          }));
+        }
       } catch {
         // Mock data already initialized
       } finally {
@@ -246,7 +259,7 @@ export default function RosterPage() {
           >
             <div style={{ position: 'relative', maxHeight: '520px', overflow: 'hidden' }}>
               <img
-                src={CATEGORY_PHOTO[activeCategory] || '/images/club/primera.jpg'}
+                src={categoryPhotos[activeCategory] || CATEGORY_PHOTO[activeCategory] || '/images/club/primera.jpg'}
                 alt={`Plantel Oficial ${activeCategory}`}
                 style={{
                   width: '100%',

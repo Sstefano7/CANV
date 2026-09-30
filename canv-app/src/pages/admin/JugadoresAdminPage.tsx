@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { db } from '../../lib/db';
 import { logAdminError, getErrorMessage } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
+import AdminModal from '../../components/admin/AdminModal';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import { User, Edit } from '../../icons';
@@ -89,12 +90,24 @@ export default function JugadoresAdminPage() {
   const { toast } = useToast();
   const [confirmArchive, setConfirmArchive] = useState<string | null>(null);
 
+  // Foto Oficial del Plantel (Banner Grupal)
+  const [showPlantelPhotoModal, setShowPlantelPhotoModal] = useState(false);
+  const [plantelPhotos, setPlantelPhotos] = useState<Record<string, string>>({
+    'Primera División': '/images/club/primera.jpg',
+    'Reserva Sub-25': '/images/club/reserva-3.jpg',
+    'Primera División Femenino': '/images/club/femenino.jpg',
+    'Pre-Veteranos': '/images/club/primera-2.jpg',
+  });
+  const [selectedPhotoCategory, setSelectedPhotoCategory] = useState('Primera División');
+  const [savingPhoto, setSavingPhoto] = useState(false);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     const [
       { data: jugs, error: jugsError },
       { data: discs, error: discsError },
       { data: profs, error: profsError },
+      { data: photoSetting },
     ] = await Promise.all([
       db
         .from('jugadores')
@@ -111,6 +124,11 @@ export default function JugadoresAdminPage() {
         .select('id, full_name, email')
         .eq('account_status', 'aprobado')
         .order('full_name'),
+      db
+        .from('system_settings')
+        .select('value')
+        .eq('key', 'plantel_category_photos')
+        .maybeSingle(),
     ]);
     logAdminError('cargar jugadores', jugsError);
     logAdminError('cargar disciplinas', discsError);
@@ -118,8 +136,43 @@ export default function JugadoresAdminPage() {
     if (jugs) setJugadores(jugs as unknown as Jugador[]);
     if (discs) setDisciplinas(discs as Disciplina[]);
     if (profs) setProfiles(profs);
+    if (photoSetting?.value && typeof photoSetting.value === 'object') {
+      setPlantelPhotos((prev) => ({
+        ...prev,
+        ...(photoSetting.value as Record<string, string>),
+      }));
+    }
     setLoading(false);
   }, []);
+
+  const handleSavePlantelPhoto = async () => {
+    setSavingPhoto(true);
+    try {
+      const nowIso = new Date().toISOString();
+      const { data: existing } = await db
+        .from('system_settings')
+        .select('key')
+        .eq('key', 'plantel_category_photos')
+        .maybeSingle();
+
+      if (existing) {
+        await db
+          .from('system_settings')
+          .update({ value: plantelPhotos, updated_at: nowIso })
+          .eq('key', 'plantel_category_photos');
+      } else {
+        await db
+          .from('system_settings')
+          .insert({ key: 'plantel_category_photos', value: plantelPhotos, updated_at: nowIso });
+      }
+      toast('Fotografía oficial del plantel guardada correctamente.', 'success');
+      setShowPlantelPhotoModal(false);
+    } catch {
+      toast('Error al guardar la fotografía oficial del plantel.', 'error');
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -247,9 +300,19 @@ export default function JugadoresAdminPage() {
           <h1 className="admin-page-title">Gestión de Jugadores</h1>
           <p className="admin-page-subtitle">Administrá los planteles de fútbol</p>
         </div>
-        <button className="btn btn-primary" onClick={openCreate}>
-          + Agregar jugador
-        </button>
+        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => setShowPlantelPhotoModal(true)}
+            title="Subir o cambiar la foto grupal del equipo completo por categoría"
+          >
+            📸 Foto Grupal del Plantel
+          </button>
+          <button className="btn btn-primary" onClick={openCreate}>
+            + Agregar jugador
+          </button>
+        </div>
       </div>
 
       {/* Form modal */}
@@ -613,6 +676,104 @@ export default function JugadoresAdminPage() {
           </div>
         )}
       </div>
+
+      {/* ========================================================
+          MODAL: FOTOGRAFÍA OFICIAL DEL PLANTEL (BANNER GRUPAL)
+          ======================================================== */}
+      <AdminModal
+        isOpen={showPlantelPhotoModal}
+        onClose={() => setShowPlantelPhotoModal(false)}
+        title="Fotografía Oficial del Plantel (Banner Grupal)"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+            Esta imagen es la fotografía oficial del equipo completo que se exhibe en el encabezado de la página pública de <strong>Planteles Oficiales</strong> (/plantel) para cada categoría.
+          </p>
+
+          {/* Selector de Categoría */}
+          <div className="admin-field">
+            <label className="admin-label">Seleccionar Categoría del Plantel *</label>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+              {['Primera División', 'Reserva Sub-25', 'Primera División Femenino', 'Pre-Veteranos'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`btn btn-xs ${selectedPhotoCategory === cat ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => setSelectedPhotoCategory(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Vista previa de la foto actual */}
+          <div className="admin-field">
+            <label className="admin-label">Fotografía actual para {selectedPhotoCategory}:</label>
+            <div
+              style={{
+                width: '100%',
+                maxHeight: '220px',
+                borderRadius: 'var(--radius-lg)',
+                overflow: 'hidden',
+                background: '#09090b',
+                border: '1px solid var(--color-border)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <img
+                src={plantelPhotos[selectedPhotoCategory] || '/images/club/primera.jpg'}
+                alt={`Plantel ${selectedPhotoCategory}`}
+                style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }}
+              />
+            </div>
+          </div>
+
+          {/* Subir nueva foto */}
+          <div className="admin-field">
+            <ImageUpload
+              bucket="club"
+              value={plantelPhotos[selectedPhotoCategory] || ''}
+              onChange={(url) =>
+                setPlantelPhotos((prev) => ({
+                  ...prev,
+                  [selectedPhotoCategory]: url,
+                }))
+              }
+              label={`Subir o cambiar foto para ${selectedPhotoCategory}`}
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              justifyContent: 'flex-end',
+              marginTop: 'var(--space-3)',
+              borderTop: '1px solid var(--color-border)',
+              paddingTop: 'var(--space-4)',
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setShowPlantelPhotoModal(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleSavePlantelPhoto}
+              disabled={savingPhoto}
+            >
+              {savingPhoto ? 'Guardando...' : 'Guardar Fotografía'}
+            </button>
+          </div>
+        </div>
+      </AdminModal>
     </div>
   );
 }

@@ -197,8 +197,10 @@ function RouteChangeTracker() {
   const location = useLocation();
 
   useEffect(() => {
-    // Registrar visita de página
-    recordPageView(location.pathname);
+    // Solo registrar visitas del sitio público; excluir completamente el panel de administración
+    if (!location.pathname.startsWith('/admin')) {
+      recordPageView(location.pathname);
+    }
   }, [location.pathname]);
 
   return null;

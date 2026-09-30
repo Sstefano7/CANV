@@ -97,6 +97,11 @@ let lastRecordedPath = '';
 let lastRecordedTime = 0;
 
 export async function recordPageView(pathname: string): Promise<SiteAnalyticsData> {
+  // Ignorar absolutamente cualquier navegación dentro del panel de administración
+  if (!pathname || pathname.startsWith('/admin')) {
+    return getLocalCache();
+  }
+
   const now = Date.now();
   // Evitar duplicaciones rápidas (ej. re-renders en < 1.5s de la misma ruta)
   if (lastRecordedPath === pathname && now - lastRecordedTime < 1500) {
