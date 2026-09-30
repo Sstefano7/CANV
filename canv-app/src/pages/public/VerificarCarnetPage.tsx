@@ -77,7 +77,8 @@ export default function VerificarCarnetPage() {
     fetchSocio();
   }, [numeroSocio]);
 
-  const isAlDia = socio?.estado === 'activo' || socio?.estado === 'al_dia';
+  const isVitalicio = socio?.tipo_socio?.toLowerCase() === 'vitalicio';
+  const isAlDia = socio?.estado === 'activo' || socio?.estado === 'al_dia' || isVitalicio;
 
   return (
     <div className="verificar-page">
@@ -106,12 +107,18 @@ export default function VerificarCarnetPage() {
                 {isAlDia ? <CheckCircle size={32} /> : <AlertCircle size={32} />}
                 <div>
                   <div className="verificar-status-title">
-                    {isAlDia ? 'SOCIO HABILITADO / AL DÍA' : 'CUOTA PENDIENTE / MOROSO'}
+                    {isVitalicio
+                      ? 'SOCIO VITALICIO / HABILITADO'
+                      : isAlDia
+                        ? 'SOCIO HABILITADO / AL DÍA'
+                        : 'CUOTA PENDIENTE / MOROSO'}
                   </div>
                   <div className="verificar-status-desc">
-                    {isAlDia
-                      ? 'Credencial válida para ingreso al estadio e instalaciones'
-                      : 'El socio registra pagos pendientes ante el club'}
+                    {isVitalicio
+                      ? 'Membresía vitalicia permanente exenta de cuotas. Acceso pleno a instalaciones y eventos del club.'
+                      : isAlDia
+                        ? 'Credencial válida para ingreso al estadio e instalaciones'
+                        : 'El socio registra pagos pendientes ante el club'}
                   </div>
                 </div>
               </div>

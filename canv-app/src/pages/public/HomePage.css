@@ -104,9 +104,9 @@
 .kits-section {
   position: relative;
   padding: var(--space-20) 0;
-  background: radial-gradient(circle at 50% 15%, rgba(229, 37, 33, 0.16) 0%, transparent 55%),
-              radial-gradient(circle at 85% 80%, rgba(37, 99, 235, 0.14) 0%, transparent 50%),
-              #09090d;
+  background: radial-gradient(circle at 50% 15%, rgba(229, 37, 33, 0.18) 0%, transparent 55%),
+              radial-gradient(circle at 85% 80%, rgba(185, 28, 28, 0.14) 0%, transparent 50%),
+              #08080a;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
@@ -265,7 +265,7 @@
   position: absolute;
   bottom: -18px;
   right: -18px;
-  background: linear-gradient(135deg, #e52521 0%, #1e3a8a 100%);
+  background: linear-gradient(135deg, #e52521 0%, #0d0d10 100%);
   color: #ffffff;
   font-family: var(--font-heading);
   font-weight: 800;
@@ -274,7 +274,7 @@
   padding: 10px 20px;
   border-radius: 18px;
   box-shadow: 0 14px 32px rgba(229, 37, 33, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(229, 37, 33, 0.4);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -358,10 +358,21 @@
 }
 
 .hero-kit-pill--active {
-  background: linear-gradient(135deg, rgba(229, 37, 33, 0.45) 0%, rgba(37, 99, 235, 0.45) 100%);
+  background: linear-gradient(135deg, rgba(229, 37, 33, 0.6) 0%, rgba(18, 18, 22, 0.95) 100%);
   color: #ffffff;
   border-color: #e52521;
   box-shadow: 0 0 24px rgba(229, 37, 33, 0.5), inset 0 0 12px rgba(229, 37, 33, 0.25);
+}
+
+.hero-kit-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary-light);
+}
+
+.hero-kit-pill--active .hero-kit-pill-icon {
+  color: #ffffff;
 }
 
 /* Miniaturas selectoras horizontales */

@@ -38,6 +38,7 @@ const MAX_BIRTH_DATE = new Date(Date.now() - MIN_AGE_YEARS * 365.25 * 24 * 60 * 
 const TIPO_SOCIO_OPTIONS: { value: TipoSocio; label: string; desc: string }[] = [
   { value: 'activo', label: 'Socio Activo', desc: 'Desde 18 años' },
   { value: 'cadete', label: 'Cadete', desc: 'De 5 a 17 años' },
+  { value: 'vitalicio', label: 'Socio Vitalicio', desc: 'Exento de cuotas (honorario / trayectoria)' },
 ];
 
 export default function RegisterPage() {

@@ -1,10 +1,11 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import './styles/index.css';
 import './styles/layout.css';
 import './styles/components.css';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AlertCircle, Search } from './icons';
+import { recordPageView } from './lib/analyticsService';
 
 // Layout público
 import PublicLayout from './components/layout/PublicLayout';
@@ -192,12 +193,24 @@ function StaticPage({ title }: { title: string }) {
   );
 }
 
+function RouteChangeTracker() {
+  const location = useLocation();
+
+  useEffect(() => {
+    // Registrar visita de página
+    recordPageView(location.pathname);
+  }, [location.pathname]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
+            <RouteChangeTracker />
             <Routes>
               {/* ─── Rutas públicas ─── */}
               <Route element={<PublicLayout />}>

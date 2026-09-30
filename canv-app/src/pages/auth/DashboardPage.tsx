@@ -23,6 +23,7 @@ const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'O
 const TIPO_SOCIO_LABEL: Record<string, string> = {
   cadete: 'Cadete',
   activo: 'Activo',
+  vitalicio: 'Socio Vitalicio',
 };
 
 export default function DashboardPage() {
@@ -263,9 +264,10 @@ export default function DashboardPage() {
 
   const getMontoCuota = () => {
     if (!cuotasConfig || !profile?.tipo_socio) return null;
-    // Integrante de grupo familiar: la societaria la cubre el titular
+    const esVitalicio = profile.tipo_socio === 'vitalicio';
+    // Integrante de grupo familiar o socio vitalicio: societaria exenta
     const esIntegrante = grupoInfo?.esTitular === false;
-    const societaria = esIntegrante ? 0 : (cuotasConfig[profile.tipo_socio] ?? 0);
+    const societaria = (esIntegrante || esVitalicio) ? 0 : (cuotasConfig[profile.tipo_socio] ?? 0);
     const deportiva = misDisciplinas.reduce((acc, curr) => acc + curr.monto, 0);
     return { societaria, deportiva, total: societaria + deportiva };
   };
@@ -357,11 +359,17 @@ export default function DashboardPage() {
                       </div>
 
                       <div
-                        className={`carnet-estado ${socio.estado === 'activo' ? 'carnet-estado--ok' : 'carnet-estado--warn'}`}
+                        className={`carnet-estado ${
+                          socio.estado === 'activo' || profile?.tipo_socio === 'vitalicio'
+                            ? 'carnet-estado--ok'
+                            : 'carnet-estado--warn'
+                        }`}
                       >
-                        {socio.estado === 'activo'
-                          ? 'Al día'
-                          : socio.estado.charAt(0).toUpperCase() + socio.estado.slice(1)}
+                        {profile?.tipo_socio === 'vitalicio'
+                          ? 'Vitalicio (Al día)'
+                          : socio.estado === 'activo'
+                            ? 'Al día'
+                            : socio.estado.charAt(0).toUpperCase() + socio.estado.slice(1)}
                       </div>
                     </div>
 
@@ -413,7 +421,14 @@ export default function DashboardPage() {
             <div className="cuotas-resumen">
               <div className="cuota-item">
                 <span className="cuota-item-label">Cuota Societaria</span>
-                {grupoInfo?.esTitular === false ? (
+                {profile?.tipo_socio === 'vitalicio' ? (
+                  <span
+                    className="cuota-item-monto"
+                    style={{ color: 'var(--color-success)', fontSize: 'var(--text-sm)', fontWeight: 700 }}
+                  >
+                    Exento (Socio Vitalicio)
+                  </span>
+                ) : grupoInfo?.esTitular === false ? (
                   <span
                     className="cuota-item-monto"
                     style={{ color: 'var(--color-success)', fontSize: 'var(--text-sm)' }}
@@ -452,12 +467,13 @@ export default function DashboardPage() {
           ) : (
             <div className="cuotas-grid">
               {MESES.map((mes, idx) => {
+                const esVitalicio = profile?.tipo_socio === 'vitalicio';
                 const pagosMes = getPagosMes(idx + 1);
                 const todosAprobados =
-                  pagosMes.length > 0 && pagosMes.every((p) => p.estado === 'aprobado');
-                const algunPendiente = pagosMes.some(
-                  (p) => p.estado === 'pendiente' || p.estado === 'rechazado',
-                );
+                  esVitalicio || (pagosMes.length > 0 && pagosMes.every((p) => p.estado === 'aprobado'));
+                const algunPendiente =
+                  !esVitalicio &&
+                  pagosMes.some((p) => p.estado === 'pendiente' || p.estado === 'rechazado');
                 const mesActual = new Date().getMonth();
                 const esPasado = idx < mesActual;
                 const esActual = idx === mesActual;
@@ -494,15 +510,17 @@ export default function DashboardPage() {
                       }}
                     >
                       <span>
-                        {todosAprobados
-                          ? 'Pagada'
-                          : esPasado && pagosMes.length === 0
-                            ? 'Moroso'
-                            : algunPendiente
-                              ? 'Pendiente'
-                              : esActual
-                                ? 'Vence'
-                                : '—'}
+                        {esVitalicio
+                          ? 'Exento'
+                          : todosAprobados
+                            ? 'Pagada'
+                            : esPasado && pagosMes.length === 0
+                              ? 'Moroso'
+                              : algunPendiente
+                                ? 'Pendiente'
+                                : esActual
+                                  ? 'Vence'
+                                  : '—'}
                       </span>
 
                       {reciboPago && (

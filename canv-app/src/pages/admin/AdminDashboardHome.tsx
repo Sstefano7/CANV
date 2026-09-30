@@ -13,7 +13,9 @@ import {
   AlertCircle,
   ArrowRight,
   Shield,
+  Eye,
 } from '../../icons';
+import { getSiteAnalytics, type SiteAnalyticsData } from '../../lib/analyticsService';
 import './Admin.css';
 
 interface Stats {
@@ -30,11 +32,12 @@ export default function AdminDashboardHome() {
     socios: 0,
     morosos: 0,
   });
+  const [analytics, setAnalytics] = useState<SiteAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
-      const [resTotal, resPendientes, resSocios, resMorosos] = await Promise.all([
+      const [resTotal, resPendientes, resSocios, resMorosos, siteAnalytics] = await Promise.all([
         db.from('profiles').select('id', { count: 'exact', head: true }),
         db
           .from('profiles')
@@ -46,6 +49,7 @@ export default function AdminDashboardHome() {
           .neq('estado', 'inactivo')
           .neq('estado', 'moroso'),
         db.from('socios').select('id', { count: 'exact', head: true }).eq('estado', 'moroso'),
+        getSiteAnalytics(),
       ]);
 
       logAdminError('cargar total usuarios', resTotal.error);
@@ -59,6 +63,7 @@ export default function AdminDashboardHome() {
         socios: resSocios.count ?? 0,
         morosos: resMorosos.count ?? 0,
       });
+      setAnalytics(siteAnalytics);
       setLoading(false);
     };
     fetchStats();
@@ -173,6 +178,166 @@ export default function AdminDashboardHome() {
             {loading ? '—' : stats.morosos}
           </div>
           <div className="admin-stat-label">Socios morosos</div>
+        </div>
+        <div className="admin-stat" style={{ borderLeft: '4px solid #2563eb' }}>
+          <div
+            className="admin-stat-icon"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#2563eb',
+            }}
+          >
+            <Eye size={22} />
+          </div>
+          <div className="admin-stat-value" style={{ color: '#2563eb' }}>
+            {loading ? '—' : (analytics?.totalVisits ?? 0).toLocaleString('es-AR')}
+          </div>
+          <div className="admin-stat-label">Visitas de la página</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+            {loading
+              ? ''
+              : `${(analytics?.uniqueVisitors ?? 0).toLocaleString('es-AR')} personas únicas • ${analytics?.todayVisits ?? 0} hoy`}
+          </div>
+        </div>
+      </div>
+
+      {/* Visitas y Audiencia del Sitio Web */}
+      <div className="admin-card" style={{ marginBottom: 'var(--space-6)' }}>
+        <div className="admin-card-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Eye size={18} color="var(--color-primary)" />
+            <h2 className="admin-card-title">Audiencia y Personas que visitaron la página</h2>
+          </div>
+          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+            Actualizado en tiempo real
+          </span>
+        </div>
+        <div className="admin-card-body">
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 'var(--space-4)',
+              marginBottom: 'var(--space-5)',
+            }}
+          >
+            <div
+              style={{
+                background: 'var(--color-surface-2)',
+                padding: 'var(--space-4)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                Total de Visitas
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--color-text-primary)', marginTop: '4px' }}>
+                {(analytics?.totalVisits ?? 0).toLocaleString('es-AR')}
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                Visualizaciones acumuladas
+              </div>
+            </div>
+
+            <div
+              style={{
+                background: 'var(--color-surface-2)',
+                padding: 'var(--space-4)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                Personas / Visitantes Únicos
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#16a34a', marginTop: '4px' }}>
+                {(analytics?.uniqueVisitors ?? 0).toLocaleString('es-AR')}
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                Dispositivos únicos detectados
+              </div>
+            </div>
+
+            <div
+              style={{
+                background: 'var(--color-surface-2)',
+                padding: 'var(--space-4)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                Visitas Hoy
+              </div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#2563eb', marginTop: '4px' }}>
+                {(analytics?.todayVisits ?? 0).toLocaleString('es-AR')}
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                Sesiones en las últimas 24 hs
+              </div>
+            </div>
+          </div>
+
+          {/* Páginas más visitadas */}
+          {analytics?.pageViews && Object.keys(analytics.pageViews).length > 0 && (
+            <div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-secondary)', marginBottom: 'var(--space-3)' }}>
+                Secciones más vistas por los usuarios:
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {Object.entries(analytics.pageViews)
+                  .sort(([, a], [, b]) => b - a)
+                  .slice(0, 5)
+                  .map(([path, count]) => {
+                    const percent = Math.min(100, Math.round((count / (analytics.totalVisits || 1)) * 100));
+                    const label =
+                      path === '/'
+                        ? 'Inicio (Home)'
+                        : path === '/fixture'
+                          ? 'Fixture & Resultados'
+                          : path === '/tienda'
+                            ? 'Tienda Oficial'
+                            : path === '/noticias'
+                              ? 'Noticias del Club'
+                              : path === '/asociarse'
+                                ? 'Hacete Socio'
+                                : path;
+
+                    return (
+                      <div key={path} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <span style={{ width: '160px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                          {label}
+                        </span>
+                        <div
+                          style={{
+                            flex: 1,
+                            height: '8px',
+                            background: 'var(--color-border)',
+                            borderRadius: '999px',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${percent}%`,
+                              height: '100%',
+                              background: 'var(--color-primary)',
+                              borderRadius: '999px',
+                            }}
+                          />
+                        </div>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', minWidth: '70px', textAlign: 'right' }}>
+                          {count} visitas
+                        </span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

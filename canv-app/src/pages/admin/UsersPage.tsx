@@ -24,6 +24,7 @@ const ROLE_LABELS: Record<string, string> = {
 const TIPO_LABELS: Record<string, string> = {
   cadete: 'Cadete',
   activo: 'Activo',
+  vitalicio: 'Socio Vitalicio (Sin cuota)',
 };
 
 export default function UsersPage() {
@@ -109,7 +110,7 @@ export default function UsersPage() {
           profile_id: user.id,
           tipo_socio: tipo,
           estado: 'activo',
-          monto_cuota: cuotasConfig[tipo] ?? 0,
+          monto_cuota: tipo === 'vitalicio' ? 0 : (cuotasConfig[tipo] ?? 0),
         })
         .select('id, numero_socio')
         .single();
@@ -119,8 +120,8 @@ export default function UsersPage() {
       socioId = existing.id;
     }
 
-    if (socioId) {
-      // Generar cuotas retroactivas desde el mes de alta
+    if (socioId && tipo !== 'vitalicio') {
+      // Generar cuotas retroactivas desde el mes de alta solo si paga cuotas
       const { error: cuotasError } = await db.rpc('generar_cuotas_desde_alta', {
         p_profile: user.id,
       });
@@ -181,7 +182,7 @@ export default function UsersPage() {
       .from('socios')
       .update({
         tipo_socio: tipo,
-        monto_cuota: cuotasConfig[tipo] ?? 0,
+        monto_cuota: tipo === 'vitalicio' ? 0 : (cuotasConfig[tipo] ?? 0),
       })
       .eq('profile_id', user.id);
     logAdminError('actualizar socio', socioError);

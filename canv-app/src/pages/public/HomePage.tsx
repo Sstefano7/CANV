@@ -13,6 +13,9 @@ import {
   ShoppingBag,
   ChevronRight,
   X,
+  Shield,
+  Award,
+  Target,
 } from '../../icons';
 import { formatMatchDate, formatRelativeDate } from '../../utils/dateUtils';
 import type { NewsArticle, Sponsor, PalmaresEntry, Discipline } from '../../types';
@@ -47,10 +50,10 @@ const CANV_KITS: KitItem[] = [
     shortName: 'Primera',
     image: '/images/indumentaria/primera-web.jpg',
     imageHighRes: '/images/indumentaria/primera.jpg',
-    badge: '🔴🔵 Primera División',
+    badge: 'Primera División',
     accentColor: '#e52521',
     description:
-      'Conjunto oficial de juego de la Primera División del C.A.N.V. Colores tradicionales rojinegros y azul con tecnología de alto rendimiento.',
+      'Conjunto oficial de juego de la Primera División del C.A.N.V. Colores tradicionales rojinegros con tecnología de alto rendimiento.',
   },
   {
     id: 'reserva',
@@ -60,23 +63,10 @@ const CANV_KITS: KitItem[] = [
     shortName: 'Reserva',
     image: '/images/indumentaria/reserva-web.jpg',
     imageHighRes: '/images/indumentaria/reserva.jpg',
-    badge: '⭐ Reserva Sub-25',
-    accentColor: '#2563eb',
+    badge: 'Reserva Sub-25',
+    accentColor: '#c81e1e',
     description:
-      'Indumentaria oficial de la Reserva Sub-25. El semillero que defiende la camiseta con orgullo y pasión.',
-  },
-  {
-    id: 'femenino',
-    category: 'Fútbol Femenino',
-    label: 'Fútbol Femenino',
-    tag: 'Plantel Femenino • Oficial 2026',
-    shortName: 'Femenino',
-    image: '/images/indumentaria/femenino-web.jpg',
-    imageHighRes: '/images/indumentaria/femenino.jpg',
-    badge: '⚡ Fútbol Femenino',
-    accentColor: '#ec4899',
-    description:
-      'Indumentaria oficial del Fútbol Femenino del C.A.N.V. Fuerza, talento y pertenencia en la liga regional.',
+      'Indumentaria oficial de la Reserva Sub-25. El semillero que defiende la camiseta rojinegra con orgullo y pasión.',
   },
   {
     id: 'sub17',
@@ -86,40 +76,47 @@ const CANV_KITS: KitItem[] = [
     shortName: 'Sub-17',
     image: '/images/indumentaria/sub17-web.jpg',
     imageHighRes: '/images/indumentaria/sub17.jpg',
-    badge: '🔥 Juveniles Sub-17',
-    accentColor: '#f59e0b',
+    badge: 'Juveniles Sub-17',
+    accentColor: '#b91c1c',
     description:
       'La indumentaria de las formativas Sub-17. Formando deportistas y personas con los valores del club.',
   },
   {
-    id: 'preveteranos',
-    category: 'Pre-Veteranos',
-    label: 'Pre-Veteranos',
-    tag: 'Categoría Pre-Veteranos • Oficial 2026',
-    shortName: 'Pre-Vet',
-    image: '/images/indumentaria/primera-web.jpg',
-    imageHighRes: '/images/indumentaria/primera.jpg',
-    badge: '🎖️ Pre-Veteranos',
-    accentColor: '#10b981',
+    id: 'femenino',
+    category: 'Fútbol Femenino',
+    label: 'Fútbol Femenino',
+    tag: 'Plantel Femenino • Oficial 2026',
+    shortName: 'Femenino',
+    image: '/images/indumentaria/femenino-web.jpg',
+    imageHighRes: '/images/indumentaria/femenino.jpg',
+    badge: 'Fútbol Femenino',
+    accentColor: '#dc2626',
     description:
-      'Indumentaria oficial de Pre-Veteranos. Próximamente presentación del nuevo diseño exclusivo de la temporada 2026.',
+      'Indumentaria oficial del Fútbol Femenino del C.A.N.V. Fuerza, talento y sentido de pertenencia en la liga regional.',
   },
 ];
+
+const KIT_ICONS: Record<string, React.ReactNode> = {
+  primera: <Shield size={16} />,
+  reserva: <Award size={16} />,
+  sub17: <Target size={16} />,
+  femenino: <Star size={16} />,
+};
 
 const CATEGORY_BG: Record<string, string> = {
   'Primera División': '/images/club/primera.jpg',
   'Reserva (Sub 25)': '/images/club/reserva-3.jpg',
   'Reserva Sub-25': '/images/club/reserva-3.jpg',
+  'Juveniles Sub-17': '/images/club/reserva-2.jpg',
   'Primera División Femenino': '/images/club/femenino.jpg',
-  'Pre-Veteranos': '/images/club/primera-2.jpg',
 };
 
 const CATEGORY_POSITION: Record<string, string> = {
   'Primera División': 'center 35%',
   'Reserva (Sub 25)': 'center 45%',
   'Reserva Sub-25': 'center 45%',
+  'Juveniles Sub-17': 'center 45%',
   'Primera División Femenino': 'center 30%',
-  'Pre-Veteranos': 'center 40%',
 };
 
 interface MatchData {
@@ -342,7 +339,7 @@ export default function HomePage() {
               La Piel del <span style={{ color: 'var(--color-primary-light)' }}>C.A.N.V.</span>
             </h2>
             <p className="kits-header-desc">
-              Diseñada para la alta competencia y el sentido de pertenencia. Conocé los conjuntos oficiales que visten a cada una de nuestras divisiones con orgullo rojinegro y azul.
+              Diseñada para la alta competencia y el sentido de pertenencia. Conocé los conjuntos oficiales que visten a cada una de nuestras divisiones con orgullo rojinegro.
             </p>
           </div>
 
@@ -353,11 +350,11 @@ export default function HomePage() {
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
             >
-              {/* Glow backdrop con colores CANV */}
+              {/* Glow backdrop con colores CANV rojinegros */}
               <div
                 className="hero-kit-glow"
                 style={{
-                  background: `radial-gradient(circle at 50% 50%, ${activeKit.accentColor}66 0%, rgba(30, 58, 138, 0.45) 50%, rgba(229, 37, 33, 0.22) 100%)`,
+                  background: `radial-gradient(circle at 50% 50%, rgba(229, 37, 33, 0.45) 0%, rgba(185, 28, 28, 0.22) 50%, rgba(0, 0, 0, 0.85) 100%)`,
                 }}
               />
 
@@ -389,8 +386,9 @@ export default function HomePage() {
                   <img src="/escudo.png" alt="Escudo C.A.N.V." />
                 </div>
 
-                {/* Badge flotante inferior derecho: Categoría activa */}
+                {/* Badge flotante inferior derecho: Categoría activa con icono profesional */}
                 <div className="hero-kit-badge-bottom animate-float">
+                  {KIT_ICONS[activeKit.id]}
                   <span>{activeKit.badge}</span>
                 </div>
               </div>
@@ -411,7 +409,7 @@ export default function HomePage() {
                   className={`hero-kit-pill ${idx === selectedKitIndex ? 'hero-kit-pill--active' : ''}`}
                   onClick={() => setSelectedKitIndex(idx)}
                 >
-                  <span>{kit.badge.split(' ')[0]}</span>
+                  <span className="hero-kit-pill-icon">{KIT_ICONS[kit.id]}</span>
                   <span>{kit.label}</span>
                 </button>
               ))}

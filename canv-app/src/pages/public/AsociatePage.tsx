@@ -11,6 +11,7 @@ import {
   Ticket,
   Newspaper,
   User,
+  Award,
   ChevronDown,
 } from '../../icons';
 import './AsociatePage.css';
@@ -60,6 +61,7 @@ interface TierItem {
 const TIERS: TierItem[] = [
   { key: 'cadete', icon: <User size={26} />, title: 'Cadete', subtitle: 'De 5 a 17 años' },
   { key: 'activo', icon: <Users size={26} />, title: 'Socio Activo', subtitle: 'Desde 18 años' },
+  { key: 'vitalicio', icon: <Award size={26} />, title: 'Socio Vitalicio', subtitle: 'Honorario & permanente' },
 ];
 
 export default function AsociatePage() {
@@ -175,22 +177,38 @@ export default function AsociatePage() {
                   <h3 className="plan-title">{t.title}</h3>
                   <p className="plan-subtitle">{t.subtitle}</p>
                   <div className="plan-price">
-                    <span className="plan-price-amount">
-                      ${getMonto(t.key).toLocaleString('es-AR')}
-                    </span>
-                    <span className="plan-price-period">/mes</span>
+                    {t.key === 'vitalicio' ? (
+                      <>
+                        <span className="plan-price-amount" style={{ fontSize: 'var(--text-3xl)' }}>
+                          Sin cuota
+                        </span>
+                        <span className="plan-price-period">vitalicia</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="plan-price-amount">
+                          ${getMonto(t.key).toLocaleString('es-AR')}
+                        </span>
+                        <span className="plan-price-period">/mes</span>
+                      </>
+                    )}
                   </div>
                   {getDescripcion(t.key) && <p className="plan-desc">{getDescripcion(t.key)}</p>}
                   <ul className="plan-features">
                     <li>
-                      <Check size={14} /> Carnet digital
+                      <Check size={14} /> Carnet digital oficial
                     </li>
                     <li>
                       <Check size={14} /> Descuentos en tienda
                     </li>
                     <li>
-                      <Check size={14} /> Acceso a eventos
+                      <Check size={14} /> Acceso a eventos y sede
                     </li>
+                    {t.key === 'vitalicio' && (
+                      <li>
+                        <Check size={14} /> Exento de pago mensual
+                      </li>
+                    )}
                     {t.key === 'cadete' && (
                       <li>
                         <Check size={14} /> Participación en disciplina

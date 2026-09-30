@@ -29,9 +29,11 @@
   --color-border-dark: rgba(255, 255, 255, 0.12);
 
   /* Text */
+  --color-text: #0f1013;
   --color-text-primary: #0f1013;
   --color-text-secondary: #3f3f46;
   --color-text-muted: #71717a;
+  --color-text-light: #52525b;
   --color-text-on-dark: #ffffff;
   --color-text-on-dark-muted: rgba(255, 255, 255, 0.72);
 
@@ -124,9 +126,11 @@ body.no-ribbon {
   --color-surface: #141418;
   --color-surface-2: #1c1c22;
   --color-border: #27272e;
+  --color-text: #f4f4f5;
   --color-text-primary: #f4f4f5;
-  --color-text-secondary: #a1a1aa;
-  --color-text-muted: #71717a;
+  --color-text-secondary: #d4d4d8;
+  --color-text-muted: #a1a1aa;
+  --color-text-light: #d4d4d8;
   --color-white: #ffffff;
   --color-off-white: #111115;
 }
@@ -258,7 +262,29 @@ h6 {
   background-color: var(--color-bg-page, #ffffff);
 }
 [data-theme='dark'] .bg-white {
-  background-color: #0e0e12 !important;
+  background-color: var(--color-bg-page) !important;
+  color: var(--color-text-primary);
+}
+
+[data-theme='dark'] .card {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+[data-theme='dark'] .section-title {
+  color: var(--color-text-primary);
+}
+
+[data-theme='dark'] .section-subtitle {
+  color: var(--color-text-muted);
+}
+
+[data-theme='dark'] .input,
+[data-theme='dark'] .select,
+[data-theme='dark'] select {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
   color: var(--color-text-primary);
 }
 
