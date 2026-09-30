@@ -109,6 +109,8 @@ const CATEGORY_BG: Record<string, string> = {
   'Reserva Sub-25': '/images/club/reserva-3.jpg',
   'Juveniles Sub-17': '/images/club/reserva-2.jpg',
   'Primera División Femenino': '/images/club/femenino.jpg',
+  'Pre-Veteranos': '/images/club/primera-2.jpg',
+  'Fútbol Pre-Veteranos': '/images/club/primera-2.jpg',
 };
 
 const CATEGORY_POSITION: Record<string, string> = {
@@ -117,6 +119,8 @@ const CATEGORY_POSITION: Record<string, string> = {
   'Reserva Sub-25': 'center 45%',
   'Juveniles Sub-17': 'center 45%',
   'Primera División Femenino': 'center 30%',
+  'Pre-Veteranos': 'center 35%',
+  'Fútbol Pre-Veteranos': 'center 35%',
 };
 
 interface MatchData {
@@ -148,6 +152,7 @@ export default function HomePage() {
   const [activeSponsors, setActiveSponsors] = useState<Sponsor[]>(mockSponsors);
   const [palmares, setPalmares] = useState<PalmaresEntry[]>(mockPalmares);
   const [disciplines, setDisciplines] = useState<Discipline[]>(mockDisciplines);
+  const [plantelPhotos, setPlantelPhotos] = useState<Record<string, string>>({});
   const [, setLoading] = useState(true);
 
   // Rotación automática suave de la indumentaria si el usuario no interactúa
@@ -170,6 +175,7 @@ export default function HomePage() {
           { data: sponsorsData },
           { data: palmaresData },
           { data: disciplinesData },
+          { data: photosData },
         ] = await Promise.all([
           db
             .from('partidos')
@@ -201,6 +207,11 @@ export default function HomePage() {
             .order('year', { ascending: false })
             .limit(4),
           db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
+          db
+            .from('system_settings')
+            .select('value')
+            .eq('key', 'plantel_category_photos')
+            .maybeSingle(),
         ]);
 
         if (upcomingData && upcomingData.length > 0)
@@ -211,6 +222,9 @@ export default function HomePage() {
         if (palmaresData && palmaresData.length > 0) setPalmares(palmaresData);
         if (disciplinesData && disciplinesData.length > 0)
           setDisciplines(disciplinesData as Discipline[]);
+        if (photosData?.value && typeof photosData.value === 'object') {
+          setPlantelPhotos(photosData.value as Record<string, string>);
+        }
       } catch {
         // Fallbacks already initialized from mockData
       } finally {
@@ -219,6 +233,23 @@ export default function HomePage() {
     };
     fetchAll();
   }, []);
+
+  const getPlantelImage = (category: string) => {
+    return (
+      plantelPhotos[category] ||
+      (category.includes('Reserva')
+        ? plantelPhotos['Reserva Sub-25'] || plantelPhotos['Reserva (Sub 25)']
+        : undefined) ||
+      (category.includes('Femenino')
+        ? plantelPhotos['Primera División Femenino'] || plantelPhotos['Fútbol Femenino']
+        : undefined) ||
+      (category.includes('Pre-Veteranos') || category.includes('Veteranos')
+        ? plantelPhotos['Pre-Veteranos'] || plantelPhotos['Fútbol Pre-Veteranos']
+        : undefined) ||
+      CATEGORY_BG[category] ||
+      CATEGORY_BG['Primera División']
+    );
+  };
 
   const featuredMatch = upcomingMatches[0];
   const activeKit = CANV_KITS[selectedKitIndex] || CANV_KITS[0];
@@ -639,7 +670,7 @@ export default function HomePage() {
               return (
                 <Link key={d.id} to={`/plantel?c=${catSlug}`} className="discipline-card">
                   <img
-                    src={CATEGORY_BG[d.category] || CATEGORY_BG['Primera División']}
+                    src={getPlantelImage(d.category)}
                     alt={d.category}
                     className="discipline-bg"
                     style={{ objectPosition: CATEGORY_POSITION[d.category] || 'center 35%' }}

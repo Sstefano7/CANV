@@ -149,6 +149,21 @@ export default function JugadoresAdminPage() {
     setSavingPhoto(true);
     try {
       const nowIso = new Date().toISOString();
+      const photosToSave = { ...plantelPhotos };
+      // Normalizar alias para garantizar compatibilidad con todas las páginas y tablas
+      if (photosToSave['Reserva Sub-25']) {
+        photosToSave['Reserva (Sub 25)'] = photosToSave['Reserva Sub-25'];
+      }
+      if (photosToSave['Reserva (Sub 25)']) {
+        photosToSave['Reserva Sub-25'] = photosToSave['Reserva (Sub 25)'];
+      }
+      if (photosToSave['Pre-Veteranos']) {
+        photosToSave['Fútbol Pre-Veteranos'] = photosToSave['Pre-Veteranos'];
+      }
+      if (photosToSave['Primera División Femenino']) {
+        photosToSave['Fútbol Femenino'] = photosToSave['Primera División Femenino'];
+      }
+
       const { data: existing } = await db
         .from('system_settings')
         .select('key')
@@ -158,13 +173,14 @@ export default function JugadoresAdminPage() {
       if (existing) {
         await db
           .from('system_settings')
-          .update({ value: plantelPhotos, updated_at: nowIso })
+          .update({ value: photosToSave, updated_at: nowIso })
           .eq('key', 'plantel_category_photos');
       } else {
         await db
           .from('system_settings')
-          .insert({ key: 'plantel_category_photos', value: plantelPhotos, updated_at: nowIso });
+          .insert({ key: 'plantel_category_photos', value: photosToSave, updated_at: nowIso });
       }
+      setPlantelPhotos(photosToSave);
       toast('Fotografía oficial del plantel guardada correctamente.', 'success');
       setShowPlantelPhotoModal(false);
     } catch {
