@@ -9,9 +9,9 @@ export interface SiteAnalyticsData {
   dailyHistory: Record<string, number>; // YYYY-MM-DD -> count
 }
 
-const SETTINGS_KEY = 'site_visits_analytics_v2';
-const LOCAL_STORAGE_KEY = 'canv_site_analytics_v2';
-const VISITOR_ID_KEY = 'canv_visitor_uuid';
+const SETTINGS_KEY = 'site_visits_analytics_v3';
+const LOCAL_STORAGE_KEY = 'canv_site_analytics_v3';
+const VISITOR_ID_KEY = 'canv_visitor_uuid_v3';
 
 function getTodayStr(): string {
   return new Date().toISOString().split('T')[0];
@@ -182,6 +182,14 @@ export async function resetSiteAnalytics(): Promise<SiteAnalyticsData> {
     dailyHistory: {},
   };
   setLocalCache(fresh);
+  try {
+    localStorage.removeItem(VISITOR_ID_KEY);
+    localStorage.removeItem('canv_visitor_uuid');
+    localStorage.removeItem('canv_site_analytics_v2');
+    localStorage.removeItem('canv_site_analytics');
+  } catch {
+    // ignore
+  }
   try {
     const nowIso = new Date().toISOString();
     const { data: existing } = await db
