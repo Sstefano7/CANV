@@ -205,6 +205,18 @@ export default function FixtureAdminPage() {
   const [editingTeamLogo, setEditingTeamLogo] = useState<{ id: string; nombre: string; logo_url: string } | null>(null);
   const [confirmDeleteTeam, setConfirmDeleteTeam] = useState<{ tournamentId: string; teamId: string; teamName: string } | null>(null);
 
+  // Modal de Nuevo Goleador
+  const [showAddScorerModal, setShowAddScorerModal] = useState(false);
+  const [addScorerForm, setAddScorerForm] = useState({
+    jugador_nombre: '',
+    equipo: 'C.A. Nueva Vizcaya',
+    equipo_personalizado: '',
+    goles: 1,
+    partidos: 1,
+    es_canv: true,
+    categoria: 'Primera División',
+  });
+
   // Carga inicial
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -1077,6 +1089,82 @@ export default function FixtureAdminPage() {
     }
   };
 
+  // Crear un nuevo goleador manualmente
+  const handleCreateScorer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const playerName = addScorerForm.jugador_nombre.trim();
+    if (!playerName) {
+      toast('Por favor ingresá el nombre del jugador/goleador.', 'info');
+      return;
+    }
+
+    const teamName =
+      addScorerForm.equipo === '__otro__'
+        ? addScorerForm.equipo_personalizado.trim() || 'Club Regional'
+        : addScorerForm.equipo;
+
+    const club = STANDARD_REGIONAL_CLUBS.find(
+      (c) => c.nombre.toLowerCase().trim() === teamName.toLowerCase().trim(),
+    );
+    const isCanv =
+      addScorerForm.es_canv ||
+      teamName.toLowerCase().includes('vizcaya') ||
+      teamName.toLowerCase().includes('canv');
+    const logoUrl = club?.logo_url || (isCanv ? '/escudo.png' : undefined);
+
+    const targetCat = addScorerForm.categoria || scorersCategory;
+    const tourn = tournaments.find((t) => isSameCategory(t.categoria, targetCat));
+    const tournamentTitle = tourn ? `${tourn.nombre} ${tourn.temporada}` : 'Liga Federalense 2026';
+
+    const newScorer: ScorerRow = {
+      id: `sc-custom-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      posicion: 99,
+      jugador_nombre: playerName,
+      equipo: teamName,
+      equipo_logo_url: logoUrl,
+      goles: Math.max(0, Number(addScorerForm.goles) || 0),
+      partidos: Math.max(0, Number(addScorerForm.partidos) || 0),
+      es_canv: isCanv,
+      categoria: targetCat,
+      torneo: tournamentTitle,
+    };
+
+    // Reordenar categoría por goles descendente
+    const updated = [...scorers, newScorer];
+    const inCat = updated
+      .filter((s) => isSameCategory(s.categoria, targetCat))
+      .sort((a, b) => b.goles - a.goles)
+      .map((s, idx) => ({ ...s, posicion: idx + 1 }));
+
+    const finalScorers = [
+      ...updated.filter((s) => !isSameCategory(s.categoria, targetCat)),
+      ...inCat,
+    ];
+
+    setScorers(finalScorers);
+    setShowAddScorerModal(false);
+    setSavingTournament(true);
+    const ok = await persistScorers(finalScorers);
+    setSavingTournament(false);
+
+    if (ok) {
+      toast(`Goleador "${playerName}" agregado exitosamente a ${targetCat}.`, 'success');
+      logAuditEvent({
+        action: 'fixture_create_scorer',
+        entity: 'scorer',
+        details: {
+          jugador: playerName,
+          equipo: teamName,
+          categoria: targetCat,
+          goles: newScorer.goles,
+        },
+        user,
+      });
+    } else {
+      toast('Error al guardar el nuevo goleador en la base de datos.', 'error');
+    }
+  };
+
   // Actualizar un campo de un equipo en posiciones
   const updateStandingField = (id: string, field: keyof StandingRow, value: any) => {
     setStandings((prev) =>
@@ -1156,13 +1244,33 @@ export default function FixtureAdminPage() {
           )}
 
           {activeTab === 'goleadores' && (
-            <button
-              className="btn btn-primary"
-              onClick={handleSaveScorers}
-              disabled={savingTournament}
-            >
-              <Check size={16} /> {savingTournament ? 'Guardando...' : 'Guardar Goleadores'}
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  setAddScorerForm({
+                    jugador_nombre: '',
+                    equipo: 'C.A. Nueva Vizcaya',
+                    equipo_personalizado: '',
+                    goles: 1,
+                    partidos: 1,
+                    es_canv: true,
+                    categoria: scorersCategory,
+                  });
+                  setShowAddScorerModal(true);
+                }}
+              >
+                <Plus size={16} /> + Agregar Goleador
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={handleSaveScorers}
+                disabled={savingTournament}
+              >
+                <Check size={16} /> {savingTournament ? 'Guardando...' : 'Guardar Goleadores'}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -2225,7 +2333,25 @@ export default function FixtureAdminPage() {
             })()}
 
             {/* Acciones */}
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  setAddScorerForm({
+                    jugador_nombre: '',
+                    equipo: 'C.A. Nueva Vizcaya',
+                    equipo_personalizado: '',
+                    goles: 1,
+                    partidos: 1,
+                    es_canv: true,
+                    categoria: scorersCategory,
+                  });
+                  setShowAddScorerModal(true);
+                }}
+              >
+                <Plus size={14} /> + Agregar Goleador
+              </button>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -2236,7 +2362,7 @@ export default function FixtureAdminPage() {
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-outline btn-sm"
                 onClick={handleSaveScorers}
                 disabled={savingTournament}
               >
@@ -2355,6 +2481,36 @@ export default function FixtureAdminPage() {
                 ))}
               </tbody>
             </table>
+
+            <div
+              style={{
+                padding: 'var(--space-4)',
+                display: 'flex',
+                justifyContent: 'center',
+                borderTop: '1px solid var(--color-border)',
+                background: 'var(--color-surface-2)',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  setAddScorerForm({
+                    jugador_nombre: '',
+                    equipo: 'C.A. Nueva Vizcaya',
+                    equipo_personalizado: '',
+                    goles: 1,
+                    partidos: 1,
+                    es_canv: true,
+                    categoria: scorersCategory,
+                  });
+                  setShowAddScorerModal(true);
+                }}
+                style={{ gap: '6px' }}
+              >
+                <Plus size={15} /> + Agregar Nuevo Goleador a {scorersCategory}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -3596,6 +3752,155 @@ export default function FixtureAdminPage() {
             </button>
           </div>
         </div>
+      </AdminModal>
+
+      {/* ========================================================
+          MODAL: AGREGAR NUEVO GOLEADOR A LA TABLA
+          ======================================================== */}
+      <AdminModal
+        isOpen={showAddScorerModal}
+        onClose={() => setShowAddScorerModal(false)}
+        title="Agregar Goleador a la Tabla"
+      >
+        <form onSubmit={handleCreateScorer} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {/* Categoría */}
+          <div className="admin-field">
+            <label className="admin-label">Categoría *</label>
+            <select
+              className="admin-input"
+              value={addScorerForm.categoria}
+              onChange={(e) => setAddScorerForm((f) => ({ ...f, categoria: e.target.value }))}
+            >
+              {TOURNAMENT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Club / Equipo */}
+          <div className="admin-field">
+            <label className="admin-label">Club / Equipo *</label>
+            <select
+              className="admin-input"
+              value={addScorerForm.equipo}
+              onChange={(e) => {
+                const val = e.target.value;
+                setAddScorerForm((f) => ({
+                  ...f,
+                  equipo: val,
+                  es_canv: val.includes('Vizcaya') || val.includes('CANV'),
+                }));
+              }}
+            >
+              {STANDARD_REGIONAL_CLUBS.map((c) => (
+                <option key={c.nombre} value={c.nombre}>
+                  {c.nombre} {c.es_canv ? '(Nuestro Club)' : ''}
+                </option>
+              ))}
+              <option value="__otro__">Otro club (ingresar nombre manual)...</option>
+            </select>
+          </div>
+
+          {addScorerForm.equipo === '__otro__' && (
+            <div className="admin-field">
+              <label className="admin-label">Nombre del Club Personalizado *</label>
+              <input
+                type="text"
+                className="admin-input"
+                placeholder="Ej. San Martín, Deportivo Federal, etc."
+                value={addScorerForm.equipo_personalizado}
+                onChange={(e) => setAddScorerForm((f) => ({ ...f, equipo_personalizado: e.target.value }))}
+                required
+              />
+            </div>
+          )}
+
+          {/* Nombre del Jugador */}
+          <div className="admin-field">
+            <label className="admin-label">Nombre y Apellido del Jugador / Goleador *</label>
+            <input
+              type="text"
+              className="admin-input"
+              placeholder="Ej. Alexis Cis, Juan Pérez..."
+              value={addScorerForm.jugador_nombre}
+              onChange={(e) => setAddScorerForm((f) => ({ ...f, jugador_nombre: e.target.value }))}
+              required
+              autoFocus
+            />
+
+            {/* Sugerencias de jugadores del plantel si es CANV */}
+            {addScorerForm.es_canv && players.length > 0 && (
+              <div style={{ marginTop: '8px' }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
+                  Sugerir del plantel oficial de CANV:
+                </span>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '90px', overflowY: 'auto' }}>
+                  {players.slice(0, 12).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="admin-chip"
+                      style={{ fontSize: '0.72rem', padding: '2px 8px' }}
+                      onClick={() => setAddScorerForm((f) => ({ ...f, jugador_nombre: p.full_name }))}
+                    >
+                      {p.full_name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Goles y Partidos */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+            <div className="admin-field">
+              <label className="admin-label">Cantidad de Goles *</label>
+              <input
+                type="number"
+                min="0"
+                className="admin-input"
+                value={addScorerForm.goles}
+                onChange={(e) => setAddScorerForm((f) => ({ ...f, goles: Number(e.target.value) }))}
+                required
+              />
+            </div>
+
+            <div className="admin-field">
+              <label className="admin-label">Partidos Jugados</label>
+              <input
+                type="number"
+                min="0"
+                className="admin-input"
+                value={addScorerForm.partidos}
+                onChange={(e) => setAddScorerForm((f) => ({ ...f, partidos: Number(e.target.value) }))}
+              />
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              justifyContent: 'flex-end',
+              marginTop: 'var(--space-4)',
+              borderTop: '1px solid var(--color-border)',
+              paddingTop: 'var(--space-4)',
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setShowAddScorerModal(false)}
+            >
+              Cancelar
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={savingTournament}>
+              <Plus size={16} /> Guardar Goleador
+            </button>
+          </div>
+        </form>
       </AdminModal>
 
       {/* ========================================================
