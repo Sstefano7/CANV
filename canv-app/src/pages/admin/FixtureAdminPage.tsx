@@ -96,24 +96,45 @@ function toDatetimeLocal(val: any): string {
 }
 
 export default function FixtureAdminPage() {
-  const { user } = useAuth();
+  const { user, isDelegado, delegatedCategory, delegatedRole } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const canMatches = !isDelegado || delegatedRole?.permissions.matches !== false;
+  const canStandings = !isDelegado || delegatedRole?.permissions.standings !== false;
+  const canScorers = !isDelegado || delegatedRole?.permissions.scorers !== false;
+
   const tabParam = searchParams.get('tab');
   const initialTab =
-    tabParam === 'posiciones' || tabParam === 'torneos'
+    (tabParam === 'posiciones' || tabParam === 'torneos') && canStandings
       ? 'posiciones'
-      : tabParam === 'goleadores'
+      : tabParam === 'goleadores' && canScorers
         ? 'goleadores'
-        : 'partidos';
+        : canMatches
+          ? 'partidos'
+          : canStandings
+            ? 'posiciones'
+            : 'goleadores';
 
   const [activeTab, setActiveTab] = useState<'partidos' | 'posiciones' | 'goleadores'>(initialTab);
 
   useEffect(() => {
     const t = searchParams.get('tab');
-    if (t === 'posiciones' || t === 'torneos') setActiveTab('posiciones');
-    else if (t === 'goleadores') setActiveTab('goleadores');
-    else if (t === 'partidos') setActiveTab('partidos');
-  }, [searchParams]);
+    if ((t === 'posiciones' || t === 'torneos') && canStandings) setActiveTab('posiciones');
+    else if (t === 'goleadores' && canScorers) setActiveTab('goleadores');
+    else if (t === 'partidos' && canMatches) setActiveTab('partidos');
+  }, [searchParams, canMatches, canStandings, canScorers]);
+
+  useEffect(() => {
+    if (isDelegado) {
+      if (activeTab === 'partidos' && !canMatches) {
+        setActiveTab(canStandings ? 'posiciones' : 'goleadores');
+      } else if (activeTab === 'posiciones' && !canStandings) {
+        setActiveTab(canMatches ? 'partidos' : 'goleadores');
+      } else if (activeTab === 'goleadores' && !canScorers) {
+        setActiveTab(canMatches ? 'partidos' : 'posiciones');
+      }
+    }
+  }, [isDelegado, canMatches, canStandings, canScorers, activeTab]);
 
   // Partidos
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -269,13 +290,31 @@ export default function FixtureAdminPage() {
     fetchData();
   }, [fetchData]);
 
+  // Forzar categoría si el usuario es delegado
+  useEffect(() => {
+    if (isDelegado && delegatedCategory) {
+      setStandingsCategory(delegatedCategory);
+      setScorersCategory(delegatedCategory);
+      setNewTournamentForm((f) => ({ ...f, categoria: delegatedCategory }));
+      setAddScorerForm((f) => ({ ...f, categoria: delegatedCategory }));
+    }
+  }, [isDelegado, delegatedCategory]);
+
+  const availableDisciplines = isDelegado && delegatedCategory
+    ? disciplines.filter((d) => isSameCategory(d.category || d.name, delegatedCategory))
+    : disciplines;
+
+  const visibleMatches = isDelegado && delegatedCategory
+    ? matches.filter((m) => isSameCategory(m.disciplina?.category || m.disciplina?.name, delegatedCategory))
+    : matches;
+
   // Jugadores filtrados para la disciplina seleccionada en el formulario
   const activeDisciplinePlayers = players.filter(
     (p) => !form.disciplina_id || p.disciplina_id === form.disciplina_id,
   );
 
   const openCreate = () => {
-    const defaultDiscId = disciplines[0]?.id || '';
+    const defaultDiscId = availableDisciplines[0]?.id || disciplines[0]?.id || '';
     setForm({
       disciplina_id: defaultDiscId,
       opponent_name: '',
@@ -1284,36 +1323,42 @@ export default function FixtureAdminPage() {
           marginBottom: 'var(--space-6)',
         }}
       >
-        <button
-          className={`tab ${activeTab === 'partidos' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('partidos');
-            setSearchParams({ tab: 'partidos' });
-          }}
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-        >
-          <Calendar size={16} /> Partidos y Fixture ({matches.length})
-        </button>
-        <button
-          className={`tab ${activeTab === 'posiciones' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('posiciones');
-            setSearchParams({ tab: 'posiciones' });
-          }}
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-        >
-          <Trophy size={16} /> Torneos y Posiciones
-        </button>
-        <button
-          className={`tab ${activeTab === 'goleadores' ? 'active' : ''}`}
-          onClick={() => {
-            setActiveTab('goleadores');
-            setSearchParams({ tab: 'goleadores' });
-          }}
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-        >
-          <Target size={16} /> Tabla de Goleadores
-        </button>
+        {canMatches && (
+          <button
+            className={`tab ${activeTab === 'partidos' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('partidos');
+              setSearchParams({ tab: 'partidos' });
+            }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Calendar size={16} /> Partidos y Fixture ({visibleMatches.length})
+          </button>
+        )}
+        {canStandings && (
+          <button
+            className={`tab ${activeTab === 'posiciones' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('posiciones');
+              setSearchParams({ tab: 'posiciones' });
+            }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Trophy size={16} /> Torneos y Posiciones
+          </button>
+        )}
+        {canScorers && (
+          <button
+            className={`tab ${activeTab === 'goleadores' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('goleadores');
+              setSearchParams({ tab: 'goleadores' });
+            }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Target size={16} /> Tabla de Goleadores
+          </button>
+        )}
       </div>
 
       <ConfirmDialog
@@ -1346,7 +1391,7 @@ export default function FixtureAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {matches.map((m) => {
+                {visibleMatches.map((m) => {
                   const scorersData = parseMatchScorers(m.notes);
                   const hasScorers = scorersData.canv_goals.length > 0;
 
@@ -1484,7 +1529,7 @@ export default function FixtureAdminPage() {
                   );
                 })}
 
-                {matches.length === 0 && (
+                {visibleMatches.length === 0 && (
                   <tr>
                     <td colSpan={7}>
                       <div className="admin-empty">
@@ -1495,21 +1540,27 @@ export default function FixtureAdminPage() {
                           className="admin-empty-text"
                           style={{ fontWeight: 700, fontSize: '1.05rem' }}
                         >
-                          No hay partidos registrados en la base de datos
+                          {isDelegado && delegatedCategory
+                            ? `No hay partidos registrados para ${delegatedCategory}`
+                            : 'No hay partidos registrados en la base de datos'}
                         </p>
                         <p
                           className="admin-empty-sub"
                           style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-4)' }}
                         >
-                          Podés crear tu primer encuentro con el botón "+ Cargar Partido" o cargar partidos de muestra con escudos y goles.
+                          {isDelegado && delegatedCategory
+                            ? `Hacé clic en "+ Cargar Partido" para agendar el primer encuentro de ${delegatedCategory}.`
+                            : 'Podés crear tu primer encuentro con el botón "+ Cargar Partido" o cargar partidos de muestra con escudos y goles.'}
                         </p>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          onClick={handleSeedSampleMatches}
-                          disabled={seeding}
-                        >
-                          <Trophy size={16} /> Cargar Partidos de Muestra
-                        </button>
+                        {!isDelegado && (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={handleSeedSampleMatches}
+                            disabled={seeding}
+                          >
+                            <Trophy size={16} /> Cargar Partidos de Muestra
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1542,24 +1593,33 @@ export default function FixtureAdminPage() {
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
                 Categoría:
               </span>
-              {TOURNAMENT_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`btn btn-xs ${
-                    isSameCategory(standingsCategory, cat) ? 'btn-primary' : 'btn-outline'
-                  }`}
-                  onClick={() => {
-                    setStandingsCategory(cat);
-                    const matching =
-                      tournaments.find((t) => isSameCategory(t.categoria, cat) && t.is_active) ||
-                      tournaments.find((t) => isSameCategory(t.categoria, cat));
-                    if (matching) setSelectedTournamentId(matching.id);
-                  }}
+              {isDelegado && delegatedCategory ? (
+                <span
+                  className="btn btn-xs btn-primary"
+                  style={{ cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
-                  {cat}
-                </button>
-              ))}
+                  🛡️ {delegatedCategory} (Categoría Asignada)
+                </span>
+              ) : (
+                TOURNAMENT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`btn btn-xs ${
+                      isSameCategory(standingsCategory, cat) ? 'btn-primary' : 'btn-outline'
+                    }`}
+                    onClick={() => {
+                      setStandingsCategory(cat);
+                      const matching =
+                        tournaments.find((t) => isSameCategory(t.categoria, cat) && t.is_active) ||
+                        tournaments.find((t) => isSameCategory(t.categoria, cat));
+                      if (matching) setSelectedTournamentId(matching.id);
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))
+              )}
             </div>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -2273,18 +2333,27 @@ export default function FixtureAdminPage() {
               <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
                 Categoría:
               </span>
-              {TOURNAMENT_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`btn btn-xs ${
-                    isSameCategory(scorersCategory, cat) ? 'btn-primary' : 'btn-outline'
-                  }`}
-                  onClick={() => setScorersCategory(cat)}
+              {isDelegado && delegatedCategory ? (
+                <span
+                  className="btn btn-xs btn-primary"
+                  style={{ cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
-                  {cat}
-                </button>
-              ))}
+                  🛡️ {delegatedCategory} (Categoría Asignada)
+                </span>
+              ) : (
+                TOURNAMENT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`btn btn-xs ${
+                      isSameCategory(scorersCategory, cat) ? 'btn-primary' : 'btn-outline'
+                    }`}
+                    onClick={() => setScorersCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))
+              )}
             </div>
 
             {/* Control de visibilidad de goleadores en web pública */}
@@ -2531,13 +2600,19 @@ export default function FixtureAdminPage() {
               className="admin-input"
               value={form.disciplina_id}
               onChange={(e) => setForm((f) => ({ ...f, disciplina_id: e.target.value }))}
+              disabled={isDelegado && availableDisciplines.length <= 1}
             >
-              {disciplines.map((d) => (
+              {availableDisciplines.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} {d.category ? `— ${d.category}` : ''}
                 </option>
               ))}
             </select>
+            {isDelegado && delegatedCategory && (
+              <span style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                Solo podés gestionar partidos para tu categoría ({delegatedCategory}).
+              </span>
+            )}
           </div>
 
           {/* Equipo Rival y Equipos del Torneo Activo */}
@@ -3037,19 +3112,28 @@ export default function FixtureAdminPage() {
             </div>
             <div className="admin-field">
               <label className="admin-label">Categoría *</label>
-              <select
-                className="admin-input"
-                value={newTournamentForm.categoria}
-                onChange={(e) =>
-                  setNewTournamentForm((f) => ({ ...f, categoria: e.target.value }))
-                }
-              >
-                {TOURNAMENT_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              {isDelegado && delegatedCategory ? (
+                <input
+                  className="admin-input"
+                  value={delegatedCategory}
+                  disabled
+                  style={{ background: 'var(--color-surface-2)', fontWeight: 700 }}
+                />
+              ) : (
+                <select
+                  className="admin-input"
+                  value={newTournamentForm.categoria}
+                  onChange={(e) =>
+                    setNewTournamentForm((f) => ({ ...f, categoria: e.target.value }))
+                  }
+                >
+                  {TOURNAMENT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           </div>
 
@@ -3766,17 +3850,26 @@ export default function FixtureAdminPage() {
           {/* Categoría */}
           <div className="admin-field">
             <label className="admin-label">Categoría *</label>
-            <select
-              className="admin-input"
-              value={addScorerForm.categoria}
-              onChange={(e) => setAddScorerForm((f) => ({ ...f, categoria: e.target.value }))}
-            >
-              {TOURNAMENT_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+            {isDelegado && delegatedCategory ? (
+              <input
+                className="admin-input"
+                value={delegatedCategory}
+                disabled
+                style={{ background: 'var(--color-surface-2)', fontWeight: 700 }}
+              />
+            ) : (
+              <select
+                className="admin-input"
+                value={addScorerForm.categoria}
+                onChange={(e) => setAddScorerForm((f) => ({ ...f, categoria: e.target.value }))}
+              >
+                {TOURNAMENT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Club / Equipo */}

@@ -1,4 +1,6 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { isSameCategory } from '../../lib/tournamentService';
 import { db } from '../../lib/db';
 import { logAdminError, getErrorMessage } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
@@ -77,6 +79,7 @@ const EMPTY_FORM = {
 };
 
 export default function JugadoresAdminPage() {
+  const { isDelegado, delegatedCategory } = useAuth();
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [disciplinas, setDisciplinas] = useState<Disciplina[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,6 +103,28 @@ export default function JugadoresAdminPage() {
   });
   const [selectedPhotoCategory, setSelectedPhotoCategory] = useState('Primera División');
   const [savingPhoto, setSavingPhoto] = useState(false);
+
+  const availableDisciplines = useMemo(() => {
+    if (isDelegado && delegatedCategory) {
+      return disciplinas.filter((d) => isSameCategory(d.category || d.name, delegatedCategory));
+    }
+    return disciplinas;
+  }, [disciplinas, isDelegado, delegatedCategory]);
+
+  const visibleJugadores = useMemo(() => {
+    if (isDelegado && delegatedCategory) {
+      return jugadores.filter((j) =>
+        isSameCategory(j.disciplinas?.category || j.disciplinas?.name, delegatedCategory),
+      );
+    }
+    return jugadores;
+  }, [jugadores, isDelegado, delegatedCategory]);
+
+  useEffect(() => {
+    if (isDelegado && delegatedCategory) {
+      setSelectedPhotoCategory(delegatedCategory);
+    }
+  }, [isDelegado, delegatedCategory]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -146,6 +171,13 @@ export default function JugadoresAdminPage() {
   }, []);
 
   const handleSavePlantelPhoto = async () => {
+    if (isDelegado && delegatedCategory) {
+      if (!isSameCategory(selectedPhotoCategory, delegatedCategory)) {
+        toast(`Solo podés actualizar la foto oficial de ${delegatedCategory}.`, 'error');
+        return;
+      }
+    }
+
     setSavingPhoto(true);
     try {
       const nowIso = new Date().toISOString();
@@ -195,9 +227,16 @@ export default function JugadoresAdminPage() {
   }, [fetchData]);
 
   const openCreate = () => {
-    setForm(EMPTY_FORM);
+    const defaultDiscId = availableDisciplines[0]?.id || disciplinas[0]?.id || '';
+    setForm({
+      ...EMPTY_FORM,
+      disciplina_id: defaultDiscId,
+    });
     setEditing(null);
     setShowForm(true);
+    if (defaultDiscId) {
+      handleDisciplinaChange(defaultDiscId);
+    }
   };
 
   const openEdit = (j: Jugador) => {
@@ -247,6 +286,15 @@ export default function JugadoresAdminPage() {
       toast('Nombre y disciplina son obligatorios.', 'error');
       return;
     }
+
+    if (isDelegado && delegatedCategory) {
+      const allowed = availableDisciplines.some((d) => d.id === form.disciplina_id);
+      if (!allowed) {
+        toast(`Solo podés registrar jugadores para tu categoría (${delegatedCategory}).`, 'error');
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -297,6 +345,16 @@ export default function JugadoresAdminPage() {
   };
 
   const handleArchive = async (id: string) => {
+    if (isDelegado && delegatedCategory) {
+      const jug = jugadores.find((j) => j.id === id);
+      const isAllowed = isSameCategory(jug?.disciplinas?.category || jug?.disciplinas?.name, delegatedCategory);
+      if (!isAllowed) {
+        toast(`Solo podés archivar jugadores de ${delegatedCategory}.`, 'error');
+        setConfirmArchive(null);
+        return;
+      }
+    }
+
     const { error } = await db.from('jugadores').update({ is_archived: true }).eq('id', id);
     logAdminError('archivar jugador', error);
     if (error) toast('Error al archivar el jugador.', 'error');
@@ -305,7 +363,7 @@ export default function JugadoresAdminPage() {
     setConfirmArchive(null);
   };
 
-  const filtered = jugadores.filter(
+  const filtered = (isDelegado && delegatedCategory ? visibleJugadores : jugadores).filter(
     (j) => !filtroDisciplina || j.disciplina_id === filtroDisciplina,
   );
 
@@ -418,14 +476,20 @@ export default function JugadoresAdminPage() {
                   className="admin-select"
                   value={form.disciplina_id}
                   onChange={(e) => handleDisciplinaChange(e.target.value)}
+                  disabled={isDelegado && availableDisciplines.length <= 1}
                 >
                   <option value="">Seleccioná...</option>
-                  {disciplinas.map((d) => (
+                  {availableDisciplines.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name} — {d.category}
                     </option>
                   ))}
                 </select>
+                {isDelegado && delegatedCategory && (
+                  <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '2px', display: 'block' }}>
+                    Asignado a: {delegatedCategory}
+                  </span>
+                )}
               </div>
             </div>
             <div className="admin-form-row">
@@ -584,19 +648,28 @@ export default function JugadoresAdminPage() {
 
       <div className="admin-card">
         <div className="admin-filters">
-          <select
-            className="admin-select"
-            style={{ width: 'auto' }}
-            value={filtroDisciplina}
-            onChange={(e) => setFiltroDisciplina(e.target.value)}
-          >
-            <option value="">Todas las disciplinas</option>
-            {disciplinas.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} — {d.category}
-              </option>
-            ))}
-          </select>
+          {isDelegado && delegatedCategory ? (
+            <span
+              className="btn btn-sm btn-primary"
+              style={{ cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+            >
+              🛡️ {delegatedCategory}
+            </span>
+          ) : (
+            <select
+              className="admin-select"
+              style={{ width: 'auto' }}
+              value={filtroDisciplina}
+              onChange={(e) => setFiltroDisciplina(e.target.value)}
+            >
+              <option value="">Todas las disciplinas</option>
+              {disciplinas.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} — {d.category}
+                </option>
+              ))}
+            </select>
+          )}
           <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
             {filtered.length} jugadores
           </span>
@@ -710,16 +783,22 @@ export default function JugadoresAdminPage() {
           <div className="admin-field">
             <label className="admin-label">Seleccionar Categoría del Plantel *</label>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-              {['Primera División', 'Reserva Sub-25', 'Primera División Femenino', 'Pre-Veteranos'].map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`btn btn-xs ${selectedPhotoCategory === cat ? 'btn-primary' : 'btn-outline'}`}
-                  onClick={() => setSelectedPhotoCategory(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
+              {isDelegado && delegatedCategory ? (
+                <span className="btn btn-xs btn-primary" style={{ cursor: 'default' }}>
+                  🛡️ {delegatedCategory} (Categoría Asignada)
+                </span>
+              ) : (
+                ['Primera División', 'Reserva Sub-25', 'Primera División Femenino', 'Pre-Veteranos'].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`btn btn-xs ${selectedPhotoCategory === cat ? 'btn-primary' : 'btn-outline'}`}
+                    onClick={() => setSelectedPhotoCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))
+              )}
             </div>
           </div>
 

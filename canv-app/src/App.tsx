@@ -54,6 +54,7 @@ const DisciplinasAdminPage = lazy(() => import('./pages/admin/DisciplinasAdminPa
 const FixtureAdminPage = lazy(() => import('./pages/admin/FixtureAdminPage'));
 const SponsorsAdminPage = lazy(() => import('./pages/admin/SponsorsAdminPage'));
 const AuditoriaBackupsPage = lazy(() => import('./pages/admin/AuditoriaBackupsPage'));
+const RolesAdminPage = lazy(() => import('./pages/admin/RolesAdminPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -331,6 +332,7 @@ export default function App() {
                 <Route path="tienda" element={<TiendaAdminPage />} />
                 <Route path="sponsors" element={<SponsorsAdminPage />} />
                 <Route path="auditoria" element={<AuditoriaBackupsPage />} />
+                <Route path="roles" element={<RolesAdminPage />} />
                 <Route
                   path="*"
                   element={

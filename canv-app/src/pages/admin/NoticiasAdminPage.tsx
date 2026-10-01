@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import ImageUpload from '../../components/admin/ImageUpload';
@@ -36,6 +37,7 @@ const EMPTY: Partial<Noticia> = {
 
 export default function NoticiasAdminPage() {
   const { toast } = useToast();
+  const { isDelegado, delegatedCategory } = useAuth();
   const [noticias, setNoticias] = useState<Noticia[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Partial<Noticia>>(EMPTY);
@@ -43,6 +45,27 @@ export default function NoticiasAdminPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  // Mapear categoría delegada a la lista de categorías de noticias
+  const targetNewsCategory = useMemo(() => {
+    if (!delegatedCategory) return 'Institucional';
+    const s = delegatedCategory.toLowerCase();
+    if (s.includes('femenino')) return 'Femenino';
+    if (s.includes('reserva') || s.includes('sub25')) return 'Reserva Sub-25';
+    if (s.includes('veteran')) return 'Pre-Veteranos';
+    return 'Primera División';
+  }, [delegatedCategory]);
+
+  const visibleNoticias = useMemo(() => {
+    if (isDelegado && delegatedCategory) {
+      return noticias.filter((n) => {
+        const c1 = (n.category || '').toLowerCase();
+        const t = targetNewsCategory.toLowerCase();
+        return c1 === t || c1.includes(t) || t.includes(c1);
+      });
+    }
+    return noticias;
+  }, [noticias, isDelegado, delegatedCategory, targetNewsCategory]);
 
   const fetchNoticias = useCallback(async () => {
     setLoading(true);
@@ -60,7 +83,10 @@ export default function NoticiasAdminPage() {
   }, [fetchNoticias]);
 
   const openCreate = () => {
-    setForm(EMPTY);
+    setForm({
+      ...EMPTY,
+      category: isDelegado && delegatedCategory ? targetNewsCategory : 'Institucional',
+    });
     setEditing(null);
     setShowForm(true);
   };
@@ -94,7 +120,7 @@ export default function NoticiasAdminPage() {
         excerpt: form.excerpt?.trim() || null,
         content: form.content || '',
         image_url: form.image_url?.trim() || null,
-        category: form.category ?? 'Institucional',
+        category: isDelegado && delegatedCategory ? targetNewsCategory : (form.category ?? 'Institucional'),
         is_published: form.is_published ?? false,
         is_featured: form.is_featured ?? false,
         published_at: form.is_published ? (form.published_at || new Date().toISOString()) : null,
@@ -151,8 +177,14 @@ export default function NoticiasAdminPage() {
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">Gestión de Noticias</h1>
-          <p className="admin-page-subtitle">Creá, editá y publicá noticias del club</p>
+          <h1 className="admin-page-title">
+            Gestión de Noticias {isDelegado && delegatedCategory ? `— ${delegatedCategory}` : ''}
+          </h1>
+          <p className="admin-page-subtitle">
+            {isDelegado && delegatedCategory
+              ? `Creá, editá y publicá noticias exclusivas para ${delegatedCategory}`
+              : 'Creá, editá y publicá noticias del club'}
+          </p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
           + Nueva noticia
@@ -209,17 +241,27 @@ export default function NoticiasAdminPage() {
               </div>
               <div>
                 <label className="form-label">Categoría</label>
-                <select
-                  className="admin-select"
-                  value={form.category ?? 'Institucional'}
-                  onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                >
-                  {CATEGORIAS.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                {isDelegado && delegatedCategory ? (
+                  <input
+                    type="text"
+                    className="admin-input"
+                    value={targetNewsCategory}
+                    disabled
+                    style={{ background: 'var(--color-surface-2)', fontWeight: 700 }}
+                  />
+                ) : (
+                  <select
+                    className="admin-select"
+                    value={form.category ?? 'Institucional'}
+                    onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+                  >
+                    {CATEGORIAS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
 
@@ -325,12 +367,16 @@ export default function NoticiasAdminPage() {
           <div style={{ textAlign: 'center', padding: 'var(--space-12)' }}>
             <span className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
           </div>
-        ) : noticias.length === 0 ? (
+        ) : visibleNoticias.length === 0 ? (
           <div className="admin-empty">
             <div className="admin-empty-icon">
               <Newspaper size={40} />
             </div>
-            <p className="admin-empty-text">No hay noticias todavía</p>
+            <p className="admin-empty-text">
+              {isDelegado && delegatedCategory
+                ? `No hay noticias todavía para ${delegatedCategory}`
+                : 'No hay noticias todavía'}
+            </p>
           </div>
         ) : (
           <div className="admin-table-wrap">
@@ -345,7 +391,7 @@ export default function NoticiasAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {noticias.map((n) => (
+                {visibleNoticias.map((n) => (
                   <tr key={n.id}>
                     <td>
                       <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>

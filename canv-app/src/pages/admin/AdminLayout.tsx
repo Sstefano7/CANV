@@ -43,6 +43,13 @@ const sidebarItems: SidebarItem[] = [
     label: 'Auditoría y Backups',
     href: '/admin/auditoria',
     icon: <Shield size={iconSize} />,
+    superAdminOnly: true,
+  },
+  {
+    label: 'Roles y Delegados',
+    href: '/admin/roles',
+    icon: <Shield size={iconSize} />,
+    superAdminOnly: true,
   },
   { label: 'Usuarios', href: '/admin/usuarios', icon: <Users size={iconSize} /> },
   {
@@ -65,7 +72,7 @@ const sidebarItems: SidebarItem[] = [
 ];
 
 export default function AdminLayout() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, isSuperAdmin, isDelegado, delegatedRole, delegatedCategory } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
@@ -75,6 +82,24 @@ export default function AdminLayout() {
     await signOut();
     navigate('/');
   };
+
+  // Filtrado de elementos del menú lateral según rol
+  const filteredNavItems = sidebarItems.filter((item) => {
+    if (isSuperAdmin) return true;
+
+    if (isDelegado && delegatedRole) {
+      if (item.href === '/admin') return true;
+      if (item.href === '/admin/partidos' && delegatedRole.permissions.matches) return true;
+      if (item.href === '/admin/partidos?tab=posiciones' && delegatedRole.permissions.standings) return true;
+      if (item.href === '/admin/jugadores' && delegatedRole.permissions.roster) return true;
+      if (item.href === '/admin/noticias' && delegatedRole.permissions.news) return true;
+      if (item.href === '/admin/galeria' && delegatedRole.permissions.gallery) return true;
+      return false;
+    }
+
+    if (item.superAdminOnly) return false;
+    return true;
+  });
 
   return (
     <div className="admin-layout">
@@ -87,12 +112,14 @@ export default function AdminLayout() {
           <img src="/escudo.png" alt="CANV" className="admin-sidebar-logo" />
           <div>
             <div className="admin-sidebar-club">C.A.N.V.</div>
-            <div className="admin-sidebar-sub">Panel Admin</div>
+            <div className="admin-sidebar-sub">
+              {isDelegado && delegatedCategory ? `Delegado ${delegatedCategory}` : 'Panel Admin'}
+            </div>
           </div>
         </div>
 
         <nav className="admin-nav">
-          {sidebarItems.map((item) => {
+          {filteredNavItems.map((item) => {
             const currentFull = location.pathname + location.search;
             const isCustomActive = item.href.includes('?tab=')
               ? currentFull === item.href
@@ -126,7 +153,11 @@ export default function AdminLayout() {
             <div>
               <div className="admin-user-name">{profile?.full_name}</div>
               <div className="admin-user-role">
-                {profile?.role === 'superadmin' ? 'Super Admin' : 'Administrador'}
+                {isSuperAdmin
+                  ? 'Super Admin'
+                  : isDelegado && delegatedCategory
+                    ? `Delegado (${delegatedCategory})`
+                    : 'Administrador'}
               </div>
             </div>
           </div>
@@ -170,14 +201,16 @@ export default function AdminLayout() {
                 <Moon size={16} className="theme-moon-icon" />
               )}
             </button>
-            <Link
-              to="/admin/auditoria"
-              className="btn btn-ghost btn-sm"
-              style={{ gap: 'var(--space-1)', color: '#ef4444' }}
-              title="Auditoría y Backups"
-            >
-              <Shield size={14} /> Auditoría
-            </Link>
+            {isSuperAdmin && (
+              <Link
+                to="/admin/auditoria"
+                className="btn btn-ghost btn-sm"
+                style={{ gap: 'var(--space-1)', color: '#ef4444' }}
+                title="Auditoría y Backups"
+              >
+                <Shield size={14} /> Auditoría
+              </Link>
+            )}
             <Link
               to="/"
               className="btn btn-ghost btn-sm"
@@ -197,7 +230,37 @@ export default function AdminLayout() {
         <main className="admin-content">
           <AdminErrorBoundary>
             <ToastProvider>
-              <Outlet />
+              {(() => {
+                if (isDelegado && delegatedRole) {
+                  const p = location.pathname;
+                  const isAllowed =
+                    p === '/admin' ||
+                    ((p.startsWith('/admin/partidos') || p.startsWith('/admin/fixture') || p.startsWith('/admin/posiciones') || p.startsWith('/admin/torneos')) &&
+                      (delegatedRole.permissions.matches || delegatedRole.permissions.standings || delegatedRole.permissions.scorers)) ||
+                    (p.startsWith('/admin/jugadores') && delegatedRole.permissions.roster) ||
+                    (p.startsWith('/admin/noticias') && delegatedRole.permissions.news) ||
+                    (p.startsWith('/admin/galeria') && delegatedRole.permissions.gallery);
+
+                  if (!isAllowed) {
+                    return (
+                      <div className="empty-state" style={{ paddingTop: 'var(--space-12)' }}>
+                        <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                          <Shield size={44} color="#ef4444" />
+                        </div>
+                        <h2 className="empty-state-title">Acceso Restringido a Delegados</h2>
+                        <p className="empty-state-text">
+                          Tu cuenta tiene un rol delegado exclusivo para la categoría <strong>{delegatedCategory}</strong>.
+                          No tenés autorización para acceder a esta sección general.
+                        </p>
+                        <Link to="/admin" className="btn btn-primary" style={{ marginTop: 'var(--space-4)' }}>
+                          Volver al Panel de Delegado
+                        </Link>
+                      </div>
+                    );
+                  }
+                }
+                return <Outlet />;
+              })()}
             </ToastProvider>
           </AdminErrorBoundary>
         </main>

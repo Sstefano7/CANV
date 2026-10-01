@@ -3,8 +3,13 @@ import type { User, Session } from '../types/neon';
 import { db } from '../lib/db';
 
 import type { UserRole, AccountStatus, TipoSocio, Profile, Socio, CuotasConfig } from '../types';
+import {
+  getDelegatedRoleForUser,
+  type DelegatedRole,
+  type DelegatedCategory,
+} from '../lib/delegatesService';
 
-export type { UserRole, AccountStatus, TipoSocio, Profile, Socio, CuotasConfig };
+export type { UserRole, AccountStatus, TipoSocio, Profile, Socio, CuotasConfig, DelegatedRole, DelegatedCategory };
 
 interface AuthContextValue {
   user: User | null;
@@ -17,6 +22,9 @@ interface AuthContextValue {
   isSuperAdmin: boolean;
   isJugador: boolean;
   isProfesor: boolean;
+  isDelegado: boolean;
+  delegatedRole: DelegatedRole | null;
+  delegatedCategory: DelegatedCategory | null;
   isApproved: boolean;
   accountStatus: AccountStatus | null;
   signIn: (
@@ -49,13 +57,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [socio, setSocio] = useState<Socio | null>(null);
   const [cuotasConfig, setCuotasConfig] = useState<CuotasConfig | null>(null);
+  const [delegatedRole, setDelegatedRole] = useState<DelegatedRole | null>(null);
   // Empieza en true hasta que obtengamos la sesión inicial
   const [loading, setLoading] = useState(true);
   // Referencia al canal Realtime activo (para poder cancelarlo al hacer logout)
   const realtimeChannelRef = { current: null as ReturnType<typeof db.channel> | null };
 
-  const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin';
   const isSuperAdmin = profile?.role === 'superadmin';
+  const isDelegado = !!delegatedRole && !isSuperAdmin;
+  const delegatedCategory = delegatedRole?.category ?? null;
+  const isAdmin = profile?.role === 'admin' || profile?.role === 'superadmin' || isDelegado;
   const isJugador = profile?.role === 'jugador';
   const isProfesor = profile?.role === 'profesor';
   const isApproved = profile?.account_status === 'aprobado';
@@ -105,15 +116,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(newSession?.user ?? null);
 
     if (newSession?.user) {
-      const [p, s] = await Promise.all([
+      const [p, s, d] = await Promise.all([
         fetchProfile(newSession.user.id),
         fetchSocio(newSession.user.id),
+        getDelegatedRoleForUser(newSession.user.id),
       ]);
       setProfile(p);
       setSocio(s);
+      setDelegatedRole(d);
     } else {
       setProfile(null);
       setSocio(null);
+      setDelegatedRole(null);
     }
   };
 
@@ -238,8 +252,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = async () => {
     if (user) {
-      const p = await fetchProfile(user.id);
+      const [p, d] = await Promise.all([
+        fetchProfile(user.id),
+        getDelegatedRoleForUser(user.id),
+      ]);
       setProfile(p);
+      setDelegatedRole(d);
     }
   };
 
@@ -256,6 +274,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isSuperAdmin,
         isJugador,
         isProfesor,
+        isDelegado,
+        delegatedRole,
+        delegatedCategory,
         isApproved,
         accountStatus,
         signIn,

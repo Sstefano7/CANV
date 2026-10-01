@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
 import { logAuditEvent } from '../../lib/auditService';
@@ -31,11 +31,21 @@ export const CATEGORIAS_GALERIA = [
 
 export default function GaleriaAdminPage() {
   const { toast } = useToast();
-  const { user, profile } = useAuth();
+  const { user, profile, isDelegado, delegatedCategory } = useAuth();
   const [fotos, setFotos] = useState<GaleriaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [activeFilter, setActiveFilter] = useState('Todas');
+
+  // Mapear categoría delegada a la categoría de la galería
+  const targetGalleryCategory = useMemo(() => {
+    if (!delegatedCategory) return 'Primera División';
+    const s = delegatedCategory.toLowerCase();
+    if (s.includes('femenino')) return 'Fútbol Femenino';
+    if (s.includes('reserva') || s.includes('sub25')) return 'Reserva Sub-25';
+    if (s.includes('veteran')) return 'Pre-Veteranos';
+    return 'Primera División';
+  }, [delegatedCategory]);
 
   const [form, setForm] = useState({
     title: '',
@@ -44,6 +54,13 @@ export default function GaleriaAdminPage() {
     year: '',
     image_url: '',
   });
+
+  useEffect(() => {
+    if (isDelegado && delegatedCategory) {
+      setActiveFilter(targetGalleryCategory);
+      setForm((f) => ({ ...f, category: targetGalleryCategory }));
+    }
+  }, [isDelegado, delegatedCategory, targetGalleryCategory]);
 
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -93,11 +110,13 @@ export default function GaleriaAdminPage() {
       return;
     }
 
+    const finalCategory = isDelegado && delegatedCategory ? targetGalleryCategory : form.category;
+
     const payload: Record<string, unknown> = {
       image_url: form.image_url,
       title: form.title.trim() || null,
-      category: form.category,
-      event_name: form.event_name.trim() || form.category,
+      category: finalCategory,
+      event_name: form.event_name.trim() || finalCategory,
       year: form.year.trim() || null,
       is_featured: false,
     };
@@ -118,7 +137,7 @@ export default function GaleriaAdminPage() {
       entity: 'galeria',
       details: {
         titulo: form.title || 'Sin título',
-        categoria: form.category,
+        categoria: finalCategory,
         año: form.year || null,
         url: form.image_url,
       },
@@ -127,7 +146,7 @@ export default function GaleriaAdminPage() {
 
     setForm({
       title: '',
-      category: 'Primera División',
+      category: isDelegado && delegatedCategory ? targetGalleryCategory : 'Primera División',
       event_name: '',
       year: '',
       image_url: '',
@@ -137,6 +156,17 @@ export default function GaleriaAdminPage() {
 
   const handleDelete = async (id: string) => {
     const foto = fotos.find((f) => f.id === id);
+
+    if (isDelegado && delegatedCategory) {
+      const cat = (foto?.category || foto?.event_name || '').toLowerCase();
+      const t = targetGalleryCategory.toLowerCase();
+      if (!cat.includes(t) && !t.includes(cat)) {
+        toast(`Solo podés eliminar fotos correspondientes a ${delegatedCategory}.`, 'error');
+        setConfirmDelete(null);
+        return;
+      }
+    }
+
     const { error } = await db.from('galeria').delete().eq('id', id);
     logAdminError('eliminar foto', error);
 
@@ -222,17 +252,27 @@ export default function GaleriaAdminPage() {
               <label className="form-label">
                 Categoría / División <span style={{ color: 'var(--color-primary)' }}>*</span>
               </label>
-              <select
-                className="admin-select"
-                value={form.category}
-                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-              >
-                {CATEGORIAS_GALERIA.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.icon} {cat.label}
-                  </option>
-                ))}
-              </select>
+              {isDelegado && delegatedCategory ? (
+                <input
+                  type="text"
+                  className="admin-input"
+                  value={targetGalleryCategory}
+                  disabled
+                  style={{ background: 'var(--color-surface-2)', fontWeight: 700 }}
+                />
+              ) : (
+                <select
+                  className="admin-select"
+                  value={form.category}
+                  onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+                >
+                  {CATEGORIAS_GALERIA.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.icon} {cat.label}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div>
@@ -357,24 +397,32 @@ export default function GaleriaAdminPage() {
 
       {/* Filtros de la Galería */}
       <div style={{ marginBottom: 'var(--space-4)', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <button
-          className={`btn btn-sm ${activeFilter === 'Todas' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setActiveFilter('Todas')}
-        >
-          Todas ({fotos.length})
-        </button>
-        {CATEGORIAS_GALERIA.map((cat) => {
-          const count = fotos.filter((f) => (f.category || f.event_name) === cat.id).length;
-          return (
+        {isDelegado && delegatedCategory ? (
+          <button className="btn btn-sm btn-primary" style={{ cursor: 'default' }}>
+            🛡️ {targetGalleryCategory} ({filteredFotos.length})
+          </button>
+        ) : (
+          <>
             <button
-              key={cat.id}
-              className={`btn btn-sm ${activeFilter === cat.id ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveFilter(cat.id)}
+              className={`btn btn-sm ${activeFilter === 'Todas' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setActiveFilter('Todas')}
             >
-              <span>{cat.icon}</span> {cat.label} ({count})
+              Todas ({fotos.length})
             </button>
-          );
-        })}
+            {CATEGORIAS_GALERIA.map((cat) => {
+              const count = fotos.filter((f) => (f.category || f.event_name) === cat.id).length;
+              return (
+                <button
+                  key={cat.id}
+                  className={`btn btn-sm ${activeFilter === cat.id ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => setActiveFilter(cat.id)}
+                >
+                  <span>{cat.icon}</span> {cat.label} ({count})
+                </button>
+              );
+            })}
+          </>
+        )}
       </div>
 
       {/* Grid de fotos */}

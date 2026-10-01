@@ -22,6 +22,15 @@ import {
   resetSiteAnalytics,
   type SiteAnalyticsData,
 } from '../../lib/analyticsService';
+import { useAuth } from '../../context/AuthContext';
+import {
+  Calendar,
+  Trophy,
+  Target,
+  Dumbbell,
+} from '../../icons';
+import { isSameCategory } from '../../lib/tournamentService';
+import { formatMatchDate } from '../../utils/dateUtils';
 import './Admin.css';
 
 interface Stats {
@@ -31,18 +40,102 @@ interface Stats {
   morosos: number;
 }
 
+interface DelegateStats {
+  matchesCount: number;
+  playersCount: number;
+  newsCount: number;
+  photosCount: number;
+  recentMatches: any[];
+}
+
 export default function AdminDashboardHome() {
+  const { profile, isDelegado, delegatedRole, delegatedCategory } = useAuth();
+
   const [stats, setStats] = useState<Stats>({
     totalUsuarios: 0,
     pendientes: 0,
     socios: 0,
     morosos: 0,
   });
+  const [delegateStats, setDelegateStats] = useState<DelegateStats>({
+    matchesCount: 0,
+    playersCount: 0,
+    newsCount: 0,
+    photosCount: 0,
+    recentMatches: [],
+  });
   const [analytics, setAnalytics] = useState<SiteAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
+      setLoading(true);
+      if (isDelegado && delegatedCategory) {
+        try {
+          // Cargar datos exclusivos para la categoría del delegado
+          const [discsRes, newsRes, photosRes] = await Promise.all([
+            db.from('disciplinas').select('id, name, category'),
+            db.from('noticias').select('id, category'),
+            db.from('galeria').select('id, category, event_name'),
+          ]);
+
+          const matchingDiscs = (discsRes.data || []).filter((d: any) =>
+            isSameCategory(d.category || d.name, delegatedCategory)
+          );
+          const discIds = matchingDiscs.map((d: any) => d.id);
+
+          let matchesCount = 0;
+          let playersCount = 0;
+          let recentMatches: any[] = [];
+
+          if (discIds.length > 0) {
+            const [matchesRes, playersRes] = await Promise.all([
+              db
+                .from('partidos')
+                .select('id, opponent_name, match_date, location, result, home_score, away_score, competition')
+                .in('disciplina_id', discIds)
+                .order('match_date', { ascending: false })
+                .limit(5),
+              db
+                .from('jugadores')
+                .select('id', { count: 'exact', head: true })
+                .in('disciplina_id', discIds)
+                .eq('is_archived', false),
+            ]);
+
+            recentMatches = matchesRes.data || [];
+            matchesCount = recentMatches.length;
+            playersCount = playersRes.count ?? 0;
+          }
+
+          const filteredNews = (newsRes.data || []).filter((n: any) => {
+            const cat = n.category?.toLowerCase() || '';
+            const delCat = delegatedCategory.toLowerCase();
+            return cat.includes(delCat) || delCat.includes(cat) || (delCat.includes('femenino') && cat.includes('femenino'));
+          });
+
+          const filteredPhotos = (photosRes.data || []).filter((f: any) => {
+            const cat = (f.category || f.event_name || '').toLowerCase();
+            const delCat = delegatedCategory.toLowerCase();
+            return cat.includes(delCat) || delCat.includes(cat) || (delCat.includes('femenino') && cat.includes('femenino'));
+          });
+
+          setDelegateStats({
+            matchesCount,
+            playersCount,
+            newsCount: filteredNews.length,
+            photosCount: filteredPhotos.length,
+            recentMatches,
+          });
+        } catch (err) {
+          console.error('Error fetching delegate stats:', err);
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Flujo normal para Admin / Superadmin
       const [resTotal, resPendientes, resSocios, resMorosos, siteAnalytics] = await Promise.all([
         db.from('profiles').select('id', { count: 'exact', head: true }),
         db
@@ -73,7 +166,7 @@ export default function AdminDashboardHome() {
       setLoading(false);
     };
     fetchStats();
-  }, []);
+  }, [isDelegado, delegatedCategory]);
 
   const quickActions = [
     {
@@ -112,6 +205,227 @@ export default function AdminDashboardHome() {
       desc: 'Administrar galería del club',
     },
   ];
+
+  if (isDelegado && delegatedCategory) {
+    const p = delegatedRole?.permissions;
+    const delegateActions = [
+      p?.matches && {
+        label: 'Fixture y Resultados',
+        href: '/admin/partidos',
+        icon: <Calendar size={22} />,
+        color: '#2563eb',
+        desc: 'Cargar partidos, resultados y goles en vivo',
+      },
+      p?.standings && {
+        label: 'Tabla de Posiciones',
+        href: '/admin/partidos?tab=posiciones',
+        icon: <Trophy size={22} />,
+        color: '#16a34a',
+        desc: 'Actualizar puntos, goles y clasificados',
+      },
+      p?.scorers && {
+        label: 'Tabla de Goleadores',
+        href: '/admin/partidos?tab=goleadores',
+        icon: <Target size={22} />,
+        color: '#d97706',
+        desc: 'Goleadores y máximos artilleros',
+      },
+      p?.roster && {
+        label: 'Plantel y Jugadores',
+        href: '/admin/jugadores',
+        icon: <Dumbbell size={22} />,
+        color: '#9333ea',
+        desc: 'Dorsales, fotos de plantel y lista de buena fe',
+      },
+      p?.news && {
+        label: 'Noticias de la Categoría',
+        href: '/admin/noticias',
+        icon: <Newspaper size={22} />,
+        color: '#ea580c',
+        desc: 'Publicar novedades y crónicas de partidos',
+      },
+      p?.gallery && {
+        label: 'Galería de Fotos',
+        href: '/admin/galeria',
+        icon: <Image size={22} />,
+        color: '#0284c7',
+        desc: 'Subir fotografías oficiales de los encuentros',
+      },
+    ].filter(Boolean) as { label: string; href: string; icon: React.ReactNode; color: string; desc: string }[];
+
+    return (
+      <div>
+        <div className="admin-page-header">
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <span
+                style={{
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: 'rgba(37, 99, 235, 0.15)',
+                  color: 'var(--color-primary)',
+                }}
+              >
+                {delegatedRole?.roleTitle || `Delegado ${delegatedCategory}`}
+              </span>
+            </div>
+            <h1 className="admin-page-title">Panel de Delegado — {delegatedCategory}</h1>
+            <p className="admin-page-subtitle">
+              Bienvenido, {profile?.full_name || 'Delegado'}. Tu acceso está configurado exclusivamente para gestionar los módulos de {delegatedCategory}.
+            </p>
+          </div>
+        </div>
+
+        {/* Stats de la categoría */}
+        <div className="admin-stats">
+          <div className="admin-stat" style={{ borderLeft: '4px solid #2563eb' }}>
+            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
+              <Calendar size={22} />
+            </div>
+            <div className="admin-stat-value" style={{ color: '#2563eb' }}>
+              {loading ? '—' : delegateStats.matchesCount}
+            </div>
+            <div className="admin-stat-label">Partidos Registrados</div>
+          </div>
+          <div className="admin-stat" style={{ borderLeft: '4px solid #16a34a' }}>
+            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a' }}>
+              <Dumbbell size={22} />
+            </div>
+            <div className="admin-stat-value" style={{ color: '#16a34a' }}>
+              {loading ? '—' : delegateStats.playersCount}
+            </div>
+            <div className="admin-stat-label">Jugadores en Plantel</div>
+          </div>
+          <div className="admin-stat" style={{ borderLeft: '4px solid #ea580c' }}>
+            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ea580c' }}>
+              <Newspaper size={22} />
+            </div>
+            <div className="admin-stat-value" style={{ color: '#ea580c' }}>
+              {loading ? '—' : delegateStats.newsCount}
+            </div>
+            <div className="admin-stat-label">Noticias de la Categoría</div>
+          </div>
+          <div className="admin-stat" style={{ borderLeft: '4px solid #0284c7' }}>
+            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0284c7' }}>
+              <Image size={22} />
+            </div>
+            <div className="admin-stat-value" style={{ color: '#0284c7' }}>
+              {loading ? '—' : delegateStats.photosCount}
+            </div>
+            <div className="admin-stat-label">Fotos en Galería</div>
+          </div>
+        </div>
+
+        {/* Acciones Rápidas */}
+        <div className="admin-card" style={{ marginBottom: 'var(--space-6)' }}>
+          <div className="admin-card-header">
+            <h2 className="admin-card-title">Módulos Asignados a tu Función</h2>
+          </div>
+          <div className="admin-card-body">
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gap: 'var(--space-4)',
+              }}
+            >
+              {delegateActions.map((action) => (
+                <Link
+                  key={action.href}
+                  to={action.href}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-3)',
+                    padding: 'var(--space-4)',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    textDecoration: 'none',
+                    color: 'inherit',
+                    transition: 'border-color 0.15s, transform 0.15s',
+                  }}
+                  className="admin-quick-action"
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 44,
+                      height: 44,
+                      borderRadius: 'var(--radius-md)',
+                      background: `${action.color}15`,
+                      color: action.color,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {action.icon}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{action.label}</div>
+                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                      {action.desc}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Últimos partidos registrados de la categoría */}
+        {p?.matches && (
+          <div className="admin-card">
+            <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 className="admin-card-title">Últimos Partidos de {delegatedCategory}</h2>
+              <Link to="/admin/partidos" className="btn btn-sm btn-primary">
+                Ver todos / Cargar resultado
+              </Link>
+            </div>
+            <div className="admin-card-body" style={{ padding: 0 }}>
+              {delegateStats.recentMatches.length === 0 ? (
+                <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                  Aún no hay partidos cargados para {delegatedCategory}.
+                </div>
+              ) : (
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Fecha</th>
+                        <th>Rival</th>
+                        <th>Condición</th>
+                        <th>Torneo</th>
+                        <th>Resultado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {delegateStats.recentMatches.map((m) => (
+                        <tr key={m.id}>
+                          <td>{formatMatchDate(m.match_date)}</td>
+                          <td><strong>{m.opponent_name}</strong></td>
+                          <td>{m.location === 'local' ? '🏠 Local' : '✈️ Visitante'}</td>
+                          <td>{m.competition || 'Liga Federalense'}</td>
+                          <td>
+                            <span className={`status-badge status-badge--${m.result === 'Pendiente' ? 'pendiente' : 'aprobado'}`}>
+                              {m.result}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div>
