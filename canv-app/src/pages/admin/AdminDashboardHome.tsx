@@ -14,6 +14,8 @@ import {
   ArrowRight,
   Shield,
   Eye,
+  MapPin,
+  Globe,
 } from '../../icons';
 import {
   getSiteAnalytics,
@@ -285,7 +287,9 @@ export default function AdminDashboardHome() {
                 {(analytics?.uniqueVisitors ?? 0).toLocaleString('es-AR')}
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                Dispositivos únicos detectados
+                {analytics?.locations && Object.keys(analytics.locations).length > 0
+                  ? `Dispositivos únicos • ${Object.keys(analytics.locations).length} ${Object.keys(analytics.locations).length === 1 ? 'localidad' : 'localidades'}`
+                  : 'Dispositivos únicos detectados'}
               </div>
             </div>
 
@@ -309,76 +313,178 @@ export default function AdminDashboardHome() {
             </div>
           </div>
 
-          {/* Páginas más visitadas */}
-          {analytics?.pageViews && Object.keys(analytics.pageViews).length > 0 ? (
-            <div>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-secondary)', marginBottom: 'var(--space-3)' }}>
-                Secciones más vistas por los usuarios:
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {Object.entries(analytics.pageViews)
-                  .sort(([, a], [, b]) => b - a)
-                  .slice(0, 5)
-                  .map(([path, count]) => {
-                    const percent = Math.min(100, Math.round((count / (analytics.totalVisits || 1)) * 100));
-                    const label =
-                      path === '/'
-                        ? 'Inicio (Home)'
-                        : path === '/fixture'
-                          ? 'Fixture & Resultados'
-                          : path === '/tienda'
-                            ? 'Tienda Oficial'
-                            : path === '/noticias'
-                              ? 'Noticias del Club'
-                              : path === '/asociarse'
-                                ? 'Hacete Socio'
-                                : path;
-
-                    return (
-                      <div key={path} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <span style={{ width: '160px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                          {label}
-                        </span>
-                        <div
-                          style={{
-                            flex: 1,
-                            height: '8px',
-                            background: 'var(--color-border)',
-                            borderRadius: '999px',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: `${percent}%`,
-                              height: '100%',
-                              background: 'var(--color-primary)',
-                              borderRadius: '999px',
-                            }}
-                          />
-                        </div>
-                        <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', minWidth: '70px', textAlign: 'right' }}>
-                          {count} visitas
-                        </span>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          ) : (
+          {/* Grilla: Secciones más vistas & Procedencia de visitantes */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+              gap: 'var(--space-4)',
+            }}
+          >
+            {/* Columna 1: Páginas más visitadas */}
             <div
               style={{
-                padding: 'var(--space-4)',
                 background: 'var(--color-surface-2)',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '0.82rem',
-                color: 'var(--color-text-muted)',
-                textAlign: 'center',
+                padding: 'var(--space-4)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--color-border)',
               }}
             >
-              El contador está iniciado en cero. A medida que las personas naveguen el sitio, aparecerán aquí las secciones más visitadas en tiempo real.
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 'var(--space-3)' }}>
+                <Eye size={16} color="var(--color-primary)" />
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                  Secciones más vistas por los usuarios:
+                </span>
+              </div>
+              {analytics?.pageViews && Object.keys(analytics.pageViews).length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {Object.entries(analytics.pageViews)
+                    .sort(([, a], [, b]) => b - a)
+                    .slice(0, 5)
+                    .map(([path, count]) => {
+                      const percent = Math.min(100, Math.round((count / (analytics.totalVisits || 1)) * 100));
+                      const label =
+                        path === '/'
+                          ? 'Inicio (Home)'
+                          : path === '/fixture'
+                            ? 'Fixture & Resultados'
+                            : path === '/tienda'
+                              ? 'Tienda Oficial'
+                              : path === '/noticias'
+                                ? 'Noticias del Club'
+                                : path === '/asociarse'
+                                  ? 'Hacete Socio'
+                                  : path;
+
+                      return (
+                        <div key={path} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <span
+                            style={{
+                              width: '140px',
+                              fontSize: '0.8rem',
+                              fontWeight: 600,
+                              color: 'var(--color-text-primary)',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                            title={label}
+                          >
+                            {label}
+                          </span>
+                          <div
+                            style={{
+                              flex: 1,
+                              height: '8px',
+                              background: 'var(--color-border)',
+                              borderRadius: '999px',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${percent}%`,
+                                height: '100%',
+                                background: 'var(--color-primary)',
+                                borderRadius: '999px',
+                              }}
+                            />
+                          </div>
+                          <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', minWidth: '65px', textAlign: 'right' }}>
+                            {count} visitas
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', padding: 'var(--space-3) 0' }}>
+                  Aún no hay navegación registrada.
+                </div>
+              )}
             </div>
-          )}
+
+            {/* Columna 2: Ubicación geográfica de los visitantes */}
+            <div
+              style={{
+                background: 'var(--color-surface-2)',
+                padding: 'var(--space-4)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <MapPin size={16} color="#16a34a" />
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                    Procedencia de los Visitantes:
+                  </span>
+                </div>
+                {analytics?.countries && Object.keys(analytics.countries).length > 0 && (
+                  <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Globe size={13} />
+                    {Object.keys(analytics.countries).slice(0, 2).join(', ')}
+                  </span>
+                )}
+              </div>
+
+              {analytics?.locations && Object.keys(analytics.locations).length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {Object.entries(analytics.locations)
+                    .sort(([, a], [, b]) => b - a)
+                    .slice(0, 5)
+                    .map(([loc, count]) => {
+                      const totalLocCount = Object.values(analytics.locations || {}).reduce((s, c) => s + c, 0) || 1;
+                      const percent = Math.min(100, Math.round((count / totalLocCount) * 100));
+
+                      return (
+                        <div key={loc} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <span
+                            style={{
+                              width: '140px',
+                              fontSize: '0.8rem',
+                              fontWeight: 600,
+                              color: 'var(--color-text-primary)',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                            title={loc}
+                          >
+                            📍 {loc}
+                          </span>
+                          <div
+                            style={{
+                              flex: 1,
+                              height: '8px',
+                              background: 'var(--color-border)',
+                              borderRadius: '999px',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: `${percent}%`,
+                                height: '100%',
+                                background: '#16a34a',
+                                borderRadius: '999px',
+                              }}
+                            />
+                          </div>
+                          <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', minWidth: '65px', textAlign: 'right' }}>
+                            {count} {count === 1 ? 'persona' : 'personas'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', padding: 'var(--space-3) 0', lineHeight: 1.4 }}>
+                  Detectando ubicaciones automáticamente vía GeoIP (Campana, Zárate, CABA, etc.) de forma no invasiva para cada visitante único.
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

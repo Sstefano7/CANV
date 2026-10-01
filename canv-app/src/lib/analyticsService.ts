@@ -1,5 +1,12 @@
 import { db } from './db';
 
+export interface VisitorGeoInfo {
+  city: string;
+  region: string;
+  country: string;
+  countryCode?: string;
+}
+
 export interface SiteAnalyticsData {
   totalVisits: number;
   uniqueVisitors: number;
@@ -7,11 +14,15 @@ export interface SiteAnalyticsData {
   lastUpdated: string;
   pageViews: Record<string, number>;
   dailyHistory: Record<string, number>; // YYYY-MM-DD -> count
+  locations: Record<string, number>; // "Ciudad, Provincia" -> count
+  countries: Record<string, number>; // "País" -> count
 }
 
 const SETTINGS_KEY = 'site_visits_analytics_v3';
 const LOCAL_STORAGE_KEY = 'canv_site_analytics_v3';
 const VISITOR_ID_KEY = 'canv_visitor_uuid_v3';
+const VISITOR_GEO_KEY = 'canv_visitor_geo_v3';
+const GEO_RECORDED_KEY = 'canv_geo_recorded_v3';
 
 function getTodayStr(): string {
   return new Date().toISOString().split('T')[0];
@@ -31,6 +42,88 @@ function getVisitorId(): { id: string; isNew: boolean } {
   }
 }
 
+/**
+ * Obtener la geolocalización aproximada (por IP) de forma transparente y sin pedir permisos invasivos
+ */
+export async function fetchVisitorGeo(): Promise<VisitorGeoInfo | null> {
+  try {
+    const cached = localStorage.getItem(VISITOR_GEO_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed && typeof parsed.city === 'string') {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  // Servicio 1: ipwho.is (rápido, sin auth, datos precisos de Ciudad y Provincia)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch('https://ipwho.is/', { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success !== false && (data.city || data.country)) {
+        const info: VisitorGeoInfo = {
+          city: data.city || 'Desconocida',
+          region: data.region ? String(data.region).replace(/\s+Province$/i, '') : '',
+          country: data.country || 'Argentina',
+          countryCode: data.country_code || 'AR',
+        };
+        try {
+          localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(info));
+        } catch {
+          // ignore
+        }
+        return info;
+      }
+    }
+  } catch {
+    // Fallback silencioso
+  }
+
+  // Servicio 2: freeipapi.com como respaldo secundario
+  try {
+    const controller2 = new AbortController();
+    const timer2 = setTimeout(() => controller2.abort(), 2500);
+    const res2 = await fetch('https://freeipapi.com/api/json', { signal: controller2.signal });
+    clearTimeout(timer2);
+    if (res2.ok) {
+      const data2 = await res2.json();
+      if (data2 && (data2.cityName || data2.countryName)) {
+        const info: VisitorGeoInfo = {
+          city: data2.cityName || 'Desconocida',
+          region: data2.regionName || '',
+          country: data2.countryName || 'Argentina',
+          countryCode: data2.countryCode || 'AR',
+        };
+        try {
+          localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(info));
+        } catch {
+          // ignore
+        }
+        return info;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return null;
+}
+
+export function formatLocationName(geo: VisitorGeoInfo): string {
+  const city = geo.city && geo.city !== 'Desconocida' ? geo.city.trim() : '';
+  const region = geo.region ? geo.region.trim() : '';
+  if (city && region && city.toLowerCase() !== region.toLowerCase()) {
+    return `${city}, ${region}`;
+  }
+  return city || region || geo.country || 'Desconocida';
+}
+
 const DEFAULT_ANALYTICS: SiteAnalyticsData = {
   totalVisits: 0,
   uniqueVisitors: 0,
@@ -38,6 +131,8 @@ const DEFAULT_ANALYTICS: SiteAnalyticsData = {
   lastUpdated: new Date().toISOString(),
   pageViews: {},
   dailyHistory: {},
+  locations: {},
+  countries: {},
 };
 
 function getLocalCache(): SiteAnalyticsData {
@@ -48,6 +143,8 @@ function getLocalCache(): SiteAnalyticsData {
       if (typeof parsed.totalVisits === 'number') {
         const today = getTodayStr();
         parsed.todayVisits = parsed.dailyHistory?.[today] || 0;
+        parsed.locations = parsed.locations || {};
+        parsed.countries = parsed.countries || {};
         return parsed;
       }
     }
@@ -80,6 +177,8 @@ export async function getSiteAnalytics(): Promise<SiteAnalyticsData> {
       const val = data.value as unknown as SiteAnalyticsData;
       const today = getTodayStr();
       val.todayVisits = val.dailyHistory?.[today] || 0;
+      val.locations = val.locations || {};
+      val.countries = val.countries || {};
       setLocalCache(val);
       return val;
     }
@@ -122,6 +221,26 @@ export async function recordPageView(pathname: string): Promise<SiteAnalyticsDat
 
     const normalizedPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 
+    // Registrar ubicación geográfica para nuevos visitantes o si aún no se registró en este navegador
+    const isGeoAlreadyRecorded = localStorage.getItem(GEO_RECORDED_KEY) === 'true';
+    const newLocations = { ...(current.locations || {}) };
+    const newCountries = { ...(current.countries || {}) };
+
+    if (!isGeoAlreadyRecorded) {
+      const geo = await fetchVisitorGeo();
+      if (geo) {
+        const locName = formatLocationName(geo);
+        const countryName = geo.country || 'Argentina';
+        newLocations[locName] = (newLocations[locName] || 0) + 1;
+        newCountries[countryName] = (newCountries[countryName] || 0) + 1;
+        try {
+          localStorage.setItem(GEO_RECORDED_KEY, 'true');
+        } catch {
+          // ignore
+        }
+      }
+    }
+
     // Solo incrementar visitas si es una nueva página o sesión
     const updated: SiteAnalyticsData = {
       ...current,
@@ -137,6 +256,8 @@ export async function recordPageView(pathname: string): Promise<SiteAnalyticsDat
         ...(current.dailyHistory || {}),
         [today]: ((current.dailyHistory || {})[today] || 0) + 1,
       },
+      locations: newLocations,
+      countries: newCountries,
     };
 
     setLocalCache(updated);
@@ -180,10 +301,14 @@ export async function resetSiteAnalytics(): Promise<SiteAnalyticsData> {
     lastUpdated: new Date().toISOString(),
     pageViews: {},
     dailyHistory: {},
+    locations: {},
+    countries: {},
   };
   setLocalCache(fresh);
   try {
     localStorage.removeItem(VISITOR_ID_KEY);
+    localStorage.removeItem(GEO_RECORDED_KEY);
+    localStorage.removeItem(VISITOR_GEO_KEY);
     localStorage.removeItem('canv_visitor_uuid');
     localStorage.removeItem('canv_site_analytics_v2');
     localStorage.removeItem('canv_site_analytics');
