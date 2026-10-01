@@ -10,6 +10,7 @@ export interface DelegatedPermissions {
   matches: boolean; // Fixture, partidos y resultados
   standings: boolean; // Torneos y tabla de posiciones
   scorers: boolean; // Tabla de goleadores
+  cards: boolean; // Control de tarjetas amarillas y rojas
   news: boolean; // Publicar y editar noticias
   gallery: boolean; // Subir fotos a la galería
   roster: boolean; // Gestión de jugadores y plantel
@@ -19,6 +20,7 @@ export const DEFAULT_DELEGATE_PERMISSIONS: DelegatedPermissions = {
   matches: true,
   standings: true,
   scorers: true,
+  cards: true,
   news: true,
   gallery: true,
   roster: true,

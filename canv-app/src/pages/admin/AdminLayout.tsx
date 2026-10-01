@@ -59,6 +59,7 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Disciplinas', href: '/admin/disciplinas', icon: <Target size={iconSize} /> },
   { label: 'Fixture / Partidos', href: '/admin/partidos', icon: <Calendar size={iconSize} /> },
   { label: 'Torneos y Posiciones', href: '/admin/partidos?tab=posiciones', icon: <Trophy size={iconSize} /> },
+  { label: 'Tarjetas y Sanciones', href: '/admin/partidos?tab=tarjetas', icon: <Shield size={iconSize} /> },
   { label: 'Jugadores', href: '/admin/jugadores', icon: <Dumbbell size={iconSize} /> },
   { label: 'Cuerpo Técnico / DT', href: '/admin/cuerpo-tecnico', icon: <Users2 size={iconSize} /> },
   { label: 'Logros y Títulos', href: '/admin/logros', icon: <Trophy size={iconSize} /> },
@@ -86,6 +87,7 @@ export default function AdminLayout() {
       if (item.href === '/admin') return true;
       if (item.href === '/admin/partidos' && delegatedRole.permissions.matches) return true;
       if (item.href === '/admin/partidos?tab=posiciones' && delegatedRole.permissions.standings) return true;
+      if (item.href === '/admin/partidos?tab=tarjetas' && delegatedRole.permissions.cards !== false) return true;
       if (item.href === '/admin/jugadores' && delegatedRole.permissions.roster) return true;
       if (item.href === '/admin/noticias' && delegatedRole.permissions.news) return true;
       if (item.href === '/admin/galeria' && delegatedRole.permissions.gallery) return true;

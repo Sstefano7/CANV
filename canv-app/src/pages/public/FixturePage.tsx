@@ -17,6 +17,7 @@ import {
   type Tournament,
   type TournamentFormat,
 } from '../../lib/tournamentService';
+import TarjetasPublicView from '../../components/fixture/TarjetasPublicView';
 import './FixturePage.css';
 
 interface FixtureMatch {
@@ -46,13 +47,15 @@ export default function FixturePage() {
   const catParam = searchParams.get('categoria') || searchParams.get('cat') || searchParams.get('c');
 
   const initialView =
-    viewParam === 'posiciones' || viewParam === 'tabla'
-      ? 'posiciones'
-      : viewParam === 'goleadores'
-        ? 'goleadores'
-        : 'fixture';
+    viewParam === 'tarjetas' || viewParam === 'sanciones'
+      ? 'tarjetas'
+      : viewParam === 'posiciones' || viewParam === 'tabla'
+        ? 'posiciones'
+        : viewParam === 'goleadores'
+          ? 'goleadores'
+          : 'fixture';
 
-  const [activeView, setActiveView] = useState<'fixture' | 'posiciones' | 'goleadores'>(initialView);
+  const [activeView, setActiveView] = useState<'fixture' | 'posiciones' | 'goleadores' | 'tarjetas'>(initialView);
 
   const initialCat = catParam
     ? catParam.toLowerCase().includes('femenin')
@@ -78,7 +81,8 @@ export default function FixturePage() {
 
   useEffect(() => {
     const v = searchParams.get('view') || searchParams.get('tab');
-    if (v === 'posiciones' || v === 'tabla') setActiveView('posiciones');
+    if (v === 'tarjetas' || v === 'sanciones') setActiveView('tarjetas');
+    else if (v === 'posiciones' || v === 'tabla') setActiveView('posiciones');
     else if (v === 'goleadores') setActiveView('goleadores');
     else if (v === 'fixture') setActiveView('fixture');
   }, [searchParams]);
@@ -230,6 +234,17 @@ export default function FixturePage() {
               >
                 <Target size={18} />
                 <span>Goleadores</span>
+              </button>
+              <button
+                type="button"
+                className={`fixture-view-tab ${activeView === 'tarjetas' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveView('tarjetas');
+                  setSearchParams({ view: 'tarjetas' });
+                }}
+              >
+                <span>🟨🟥</span>
+                <span>Tarjetas</span>
               </button>
             </div>
           </div>
@@ -1003,6 +1018,13 @@ export default function FixturePage() {
                     </div>
                   </div>
                 </div>
+              )}
+
+              {/* ====================================================
+                  VISTA 4: TARJETAS Y SANCIONES
+                  ==================================================== */}
+              {activeView === 'tarjetas' && (
+                <TarjetasPublicView activeCategory={activeCategory} />
               )}
             </>
           )}

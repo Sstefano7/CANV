@@ -37,6 +37,7 @@ import {
   type Tournament,
   type TournamentTeam,
 } from '../../lib/tournamentService';
+import TarjetasAdminTab from '../../components/admin/TarjetasAdminTab';
 import './Admin.css';
 
 interface MatchRow {
@@ -102,39 +103,47 @@ export default function FixtureAdminPage() {
   const canMatches = !isDelegado || delegatedRole?.permissions.matches !== false;
   const canStandings = !isDelegado || delegatedRole?.permissions.standings !== false;
   const canScorers = !isDelegado || delegatedRole?.permissions.scorers !== false;
+  const canCards = !isDelegado || delegatedRole?.permissions.cards !== false;
 
   const tabParam = searchParams.get('tab');
   const initialTab =
-    (tabParam === 'posiciones' || tabParam === 'torneos') && canStandings
-      ? 'posiciones'
-      : tabParam === 'goleadores' && canScorers
-        ? 'goleadores'
-        : canMatches
-          ? 'partidos'
-          : canStandings
-            ? 'posiciones'
-            : 'goleadores';
+    tabParam === 'tarjetas' && canCards
+      ? 'tarjetas'
+      : (tabParam === 'posiciones' || tabParam === 'torneos') && canStandings
+        ? 'posiciones'
+        : tabParam === 'goleadores' && canScorers
+          ? 'goleadores'
+          : canMatches
+            ? 'partidos'
+            : canStandings
+              ? 'posiciones'
+              : canScorers
+                ? 'goleadores'
+                : 'tarjetas';
 
-  const [activeTab, setActiveTab] = useState<'partidos' | 'posiciones' | 'goleadores'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'partidos' | 'posiciones' | 'goleadores' | 'tarjetas'>(initialTab);
 
   useEffect(() => {
     const t = searchParams.get('tab');
-    if ((t === 'posiciones' || t === 'torneos') && canStandings) setActiveTab('posiciones');
+    if (t === 'tarjetas' && canCards) setActiveTab('tarjetas');
+    else if ((t === 'posiciones' || t === 'torneos') && canStandings) setActiveTab('posiciones');
     else if (t === 'goleadores' && canScorers) setActiveTab('goleadores');
     else if (t === 'partidos' && canMatches) setActiveTab('partidos');
-  }, [searchParams, canMatches, canStandings, canScorers]);
+  }, [searchParams, canMatches, canStandings, canScorers, canCards]);
 
   useEffect(() => {
     if (isDelegado) {
       if (activeTab === 'partidos' && !canMatches) {
-        setActiveTab(canStandings ? 'posiciones' : 'goleadores');
+        setActiveTab(canStandings ? 'posiciones' : canScorers ? 'goleadores' : 'tarjetas');
       } else if (activeTab === 'posiciones' && !canStandings) {
-        setActiveTab(canMatches ? 'partidos' : 'goleadores');
+        setActiveTab(canMatches ? 'partidos' : canScorers ? 'goleadores' : 'tarjetas');
       } else if (activeTab === 'goleadores' && !canScorers) {
-        setActiveTab(canMatches ? 'partidos' : 'posiciones');
+        setActiveTab(canMatches ? 'partidos' : canStandings ? 'posiciones' : 'tarjetas');
+      } else if (activeTab === 'tarjetas' && !canCards) {
+        setActiveTab(canMatches ? 'partidos' : canStandings ? 'posiciones' : 'goleadores');
       }
     }
-  }, [isDelegado, canMatches, canStandings, canScorers, activeTab]);
+  }, [isDelegado, canMatches, canStandings, canScorers, canCards, activeTab]);
 
   // Partidos
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -1357,6 +1366,18 @@ export default function FixtureAdminPage() {
             style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
           >
             <Target size={16} /> Tabla de Goleadores
+          </button>
+        )}
+        {canCards && (
+          <button
+            className={`tab ${activeTab === 'tarjetas' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('tarjetas');
+              setSearchParams({ tab: 'tarjetas' });
+            }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <span>🟨🟥</span> Tarjetas y Sanciones
           </button>
         )}
       </div>
@@ -2582,6 +2603,13 @@ export default function FixtureAdminPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ========================================================
+          PESTAÑA 4: CONTROL DE TARJETAS Y SANCIONES
+          ======================================================== */}
+      {activeTab === 'tarjetas' && canCards && (
+        <TarjetasAdminTab />
       )}
 
       {/* ========================================================

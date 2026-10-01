@@ -369,6 +369,11 @@ export default function RolesAdminPage() {
                               Goleadores
                             </span>
                           )}
+                          {del.permissions.cards && (
+                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'rgba(234, 179, 8, 0.15)', color: '#854d0e', borderRadius: '4px', fontWeight: 600 }}>
+                              Tarjetas
+                            </span>
+                          )}
                           {del.permissions.roster && (
                             <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'var(--color-surface-2)', borderRadius: '4px' }}>
                               Plantel
@@ -564,6 +569,14 @@ export default function RolesAdminPage() {
                     onChange={(e) => setPermissions({ ...permissions, scorers: e.target.checked })}
                   />
                   <span>🎯 Tabla de Goleadores</span>
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={permissions.cards ?? true}
+                    onChange={(e) => setPermissions({ ...permissions, cards: e.target.checked })}
+                  />
+                  <span>🟨 Tarjetas y Sanciones</span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
                   <input
