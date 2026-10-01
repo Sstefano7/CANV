@@ -44,8 +44,9 @@ export async function requestPasswordReset(email: string): Promise<RequestResetR
     }
 
     const errData = await res.json().catch(() => ({}));
-    if (res.status === 404 || res.status === 502) {
-      // Si el endpoint no existe (p. ej. en preview estático), usamos fallback directo con DB
+    if (res.status === 404 || res.status === 405 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504) {
+      // Si el endpoint no existe, no permite POST o falla el servidor, usamos fallback directo con DB
+      console.warn(`[PasswordReset] El endpoint /api/send-reset devolvió estado ${res.status}. Ejecutando fallback directo.`);
       return await fallbackDirectReset(normalizedEmail, origin);
     }
 
@@ -56,7 +57,7 @@ export async function requestPasswordReset(email: string): Promise<RequestResetR
     };
   } catch (err: unknown) {
     // Si fetch falla por red o endpoint ausente, probamos fallback directo
-    console.warn('[PasswordReset] Error calling /api/send-reset, falling back to direct DB:', err);
+    console.warn('[PasswordReset] Error llamando /api/send-reset, recurriendo a DB directa:', err);
     return await fallbackDirectReset(normalizedEmail, origin);
   }
 }

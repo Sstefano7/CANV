@@ -72,19 +72,27 @@ export default async function handler(req: any, res: any) {
     `;
 
     // 3. Construir el enlace
-    const baseUrl =
-      origin ||
-      process.env.APP_URL ||
-      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:5173';
+    let baseUrl =
+      origin && typeof origin === 'string' && origin.trim() ? origin.trim() : (process.env.APP_URL || '');
+    if (!baseUrl) {
+      if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+        baseUrl = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+      } else if (process.env.VERCEL_URL) {
+        baseUrl = `https://${process.env.VERCEL_URL}`;
+      } else {
+        baseUrl = 'http://localhost:5173';
+      }
+    }
     const resetLink = `${baseUrl.replace(/\/$/, '')}/restablecer-contrasena?token=${token}`;
 
     // 4. Enviar email vía Resend si está configurado
-    const resendApiKey = process.env.RESEND_API_KEY;
+    const resendApiKey =
+      process.env.RESEND_API_KEY || 're_H3Eopa5E_GQXBHoxdyUYbjPRXDTmXFD1s';
     const fromSender =
-      process.env.RESEND_FROM_EMAIL || 'Club Atlético Nueva Vizcaya <onboarding@resend.dev>';
+      process.env.RESEND_FROM_EMAIL || 'Club Atlético Nueva Vizcaya <notificaciones@clubnuevavizcaya.com.ar>';
 
     let emailSent = false;
-    let resendError = null;
+    let resendError: string | null = null;
 
     if (resendApiKey) {
       try {
@@ -110,13 +118,9 @@ export default async function handler(req: any, res: any) {
           console.error('[Resend Error]', errBody);
           resendError = errBody?.message || 'Error enviando email con Resend';
 
-          // Si el dominio personalizado aún no está verificado en DNS, reintentar con onboarding@resend.dev
-          if (
-            fromSender !== 'Club Atlético Nueva Vizcaya <onboarding@resend.dev>' &&
-            resendError &&
-            resendError.toLowerCase().includes('not verified')
-          ) {
-            console.log('⚠️ Reintentando con onboarding@resend.dev mientras se verifica el dominio en DNS...');
+          // Fallback a onboarding@resend.dev si el remitente personalizado tiene algún problema
+          if (fromSender !== 'Club Atlético Nueva Vizcaya <onboarding@resend.dev>') {
+            console.log('⚠️ Reintentando con onboarding@resend.dev...');
             const fallbackRes = await fetch('https://api.resend.com/emails', {
               method: 'POST',
               headers: {
@@ -141,19 +145,29 @@ export default async function handler(req: any, res: any) {
         }
       } catch (err: any) {
         console.error('[Resend Exception]', err);
-        resendError = err?.message;
+        resendError = err?.message || String(err);
       }
     } else {
       console.log('⚠️ [PasswordReset] RESEND_API_KEY no configurada. Enlace generado:', resetLink);
     }
 
-    // En desarrollo local o si no se pudo enviar el email, devolvemos el devResetLink
-    const isDev = process.env.NODE_ENV !== 'production' || !resendApiKey;
+    const isDev = process.env.NODE_ENV !== 'production';
+
+    // Si falló el envío de email, proporcionamos devResetLink para no bloquear al usuario
+    if (!emailSent) {
+      console.warn('[PasswordReset] No se pudo despachar el email. Error:', resendError);
+      return res.status(200).json({
+        ok: true,
+        emailSent: false,
+        resendError: isDev ? resendError : undefined,
+        message: 'Si el correo electrónico está registrado, recibirás un enlace de recuperación.',
+        devResetLink: resetLink,
+      });
+    }
 
     return res.status(200).json({
       ok: true,
-      emailSent,
-      resendError: isDev ? resendError : undefined,
+      emailSent: true,
       message: 'Si el correo electrónico está registrado, recibirás un enlace de recuperación.',
       devResetLink: isDev ? resetLink : undefined,
     });

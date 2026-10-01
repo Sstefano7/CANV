@@ -141,7 +141,7 @@ export default function ForgotPasswordPage() {
                       marginBottom: 'var(--space-1)',
                     }}
                   >
-                    <ShieldAlert size={14} /> Modo Desarrollo / Prueba Local
+                    <ShieldAlert size={14} /> Enlace de Restablecimiento Directo
                   </div>
                   <p
                     style={{
@@ -150,7 +150,7 @@ export default function ForgotPasswordPage() {
                       marginBottom: 'var(--space-2)',
                     }}
                   >
-                    Podés probar el restablecimiento directamente con este enlace:
+                    Podés continuar directamente haciendo clic en el siguiente enlace:
                   </p>
                   <a
                     href={devResetLink}

@@ -37,8 +37,11 @@ export default defineConfig(({ mode }) => {
                     end: () => res.end(),
                   };
 
-                  if (!process.env.DATABASE_URL && env.DATABASE_URL) {
-                    process.env.DATABASE_URL = env.DATABASE_URL;
+                  if (!process.env.DATABASE_URL && (env.DATABASE_URL || env.VITE_DATABASE_URL)) {
+                    process.env.DATABASE_URL = env.DATABASE_URL || env.VITE_DATABASE_URL;
+                  }
+                  if (!process.env.VITE_DATABASE_URL && (env.VITE_DATABASE_URL || env.DATABASE_URL)) {
+                    process.env.VITE_DATABASE_URL = env.VITE_DATABASE_URL || env.DATABASE_URL;
                   }
                   if (!process.env.RESEND_API_KEY && env.RESEND_API_KEY) {
                     process.env.RESEND_API_KEY = env.RESEND_API_KEY;
@@ -47,7 +50,8 @@ export default defineConfig(({ mode }) => {
                     process.env.RESEND_FROM_EMAIL = env.RESEND_FROM_EMAIL;
                   }
 
-                  const { default: handler } = await import('./api/send-reset');
+                  const mod = await server.ssrLoadModule('./api/send-reset.ts');
+                  const handler = mod.default || mod;
                   await handler(fakeReq, fakeRes);
                 } catch (e: unknown) {
                   const msg = e instanceof Error ? e.message : 'Error en Vite dev API';
