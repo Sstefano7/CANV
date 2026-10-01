@@ -134,7 +134,7 @@ async function hydrateRelations(sql: any, actualTable: string, rows: any[], sele
         );
         const map = new Map<string, any>(profs.map((p: any) => [p.id, p]));
         rows.forEach((r) => {
-          r.profiles = map.get(r.profile_id) || { full_name: '—', email: '', role: 'socio', tipo_socio: 'activo' };
+          r.profiles = map.get(r.profile_id) || { full_name: '—', email: '', role: 'socio', tipo_socio: 'socio' };
         });
       }
     }
@@ -517,7 +517,7 @@ export async function handleRegister(payload: {
       'socio',
       'pendiente',
       'pendiente',
-      ${payload.tipo_socio || 'activo'}
+      ${payload.tipo_socio || 'socio'}
     )
     RETURNING 
       id, full_name, email, phone, birth_date, dni,

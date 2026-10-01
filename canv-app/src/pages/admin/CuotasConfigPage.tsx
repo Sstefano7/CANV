@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
+import { Check, Shield, AlertCircle, ChevronDown, ChevronUp } from '../../icons';
 import './Admin.css';
 
 interface CuotaConfig {
@@ -10,9 +11,11 @@ interface CuotaConfig {
   descripcion: string;
 }
 
-const TIPO_INFO: Record<string, { label: string; color: string }> = {
-  cadete: { label: 'Cadete', color: '#3b82f6' },
-  activo: { label: 'Activo', color: '#16a34a' },
+const TIPO_INFO: Record<string, { label: string; color: string; badge?: string }> = {
+  socio: { label: 'Socio General', color: '#e30613', badge: 'Cuota Oficial Única' },
+  activo: { label: 'Activo', color: '#64748b', badge: 'Histórico / En desuso' },
+  cadete: { label: 'Cadete', color: '#64748b', badge: 'Histórico / En desuso' },
+  grupo_familiar: { label: 'Grupo Familiar', color: '#64748b', badge: 'Inactivo' },
   deportiva: { label: 'Cuota Deportiva', color: '#ea580c' },
 };
 
@@ -25,6 +28,8 @@ export default function CuotasConfigPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [valores, setValores] = useState<Record<string, number>>({});
+  const [descripciones, setDescripciones] = useState<Record<string, string>>({});
+  const [showHistoricos, setShowHistoricos] = useState(false);
 
   const fetchConfig = useCallback(async () => {
     const [{ data: cuotasData, error: cuotasError }, { data: discData, error: discError }] =
@@ -41,10 +46,13 @@ export default function CuotasConfigPage() {
     logAdminError('cargar disciplinas', discError);
 
     const vals: Record<string, number> = {};
+    const descs: Record<string, string> = {};
+
     if (cuotasData) {
       setConfigs(cuotasData as CuotaConfig[]);
       cuotasData.forEach((c: CuotaConfig) => {
         vals[c.tipo] = c.monto;
+        descs[c.tipo] = c.descripcion || '';
       });
     }
     if (discData) {
@@ -54,6 +62,7 @@ export default function CuotasConfigPage() {
       });
     }
     setValores(vals);
+    setDescripciones(descs);
     setLoading(false);
   }, []);
 
@@ -73,7 +82,11 @@ export default function CuotasConfigPage() {
     } else {
       ({ error } = await db
         .from('cuotas_config')
-        .update({ monto: valores[tipo], updated_at: new Date().toISOString() })
+        .update({
+          monto: valores[tipo],
+          descripcion: descripciones[tipo] ?? '',
+          updated_at: new Date().toISOString(),
+        })
         .eq('tipo', tipo));
     }
     logAdminError('guardar config cuota', error);
@@ -89,131 +102,334 @@ export default function CuotasConfigPage() {
       </div>
     );
 
+  const socioConfig = configs.find((c) => c.tipo === 'socio') || {
+    id: 'socio-default',
+    tipo: 'socio',
+    monto: 8000,
+    descripcion: 'Cuota social general del club',
+  };
+
+  const historicosConfigs = configs.filter((c) => c.tipo !== 'socio');
+
   return (
     <div>
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title">Configuración de Cuotas</h1>
+          <h1 className="admin-page-title">Configuración de Cuotas y Membresías</h1>
           <p className="admin-page-subtitle">
-            Actualizá los valores de las cuotas societarias y deportivas
+            Gestioná el valor de la cuota societaria única del club y las cuotas deportivas
+          </p>
+        </div>
+      </div>
+
+      <div
+        style={{
+          background: 'linear-gradient(135deg, rgba(227,6,19,0.06), rgba(0,0,0,0.02))',
+          border: '1px solid rgba(227,6,19,0.2)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 'var(--space-4) var(--space-5)',
+          marginBottom: 'var(--space-6)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 'var(--space-3)',
+        }}
+      >
+        <Shield size={24} color="var(--color-primary)" style={{ flexShrink: 0 }} />
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+            Membresía Única Simplificada
+          </div>
+          <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+            Actualmente el club opera con <strong>un único tipo de socio general</strong> («Socio»), sin distinción entre cadetes ni grupos familiares. Podés ajustar el monto mensual y la descripción oficial a continuación.
           </p>
         </div>
       </div>
 
       <h2 style={{ fontSize: 'var(--text-lg)', marginBottom: 'var(--space-4)' }}>
-        Cuotas Societarias (Base)
+        Cuota Societaria Principal
       </h2>
+
+      {/* Tarjeta destacada de Cuota Socio */}
       <div
+        className="admin-card"
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: 'var(--space-5)',
-          marginBottom: 'var(--space-8)',
+          borderLeft: '5px solid var(--color-primary)',
+          boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
+          marginBottom: 'var(--space-6)',
         }}
       >
-        {configs.map((config) => {
-          const info = TIPO_INFO[config.tipo] ?? {
-            label: config.tipo,
-            color: '#64748b',
-          };
-          const isSaving = saving === config.tipo;
-          const isSaved = saved === config.tipo;
+        <div className="admin-card-header">
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <span className="admin-card-title" style={{ fontSize: 'var(--text-lg)' }}>
+                Socio (Cuota General del C.A.N.V.)
+              </span>
+              <span
+                style={{
+                  background: 'rgba(227,6,19,0.1)',
+                  color: 'var(--color-primary)',
+                  fontWeight: 700,
+                  fontSize: '11px',
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                }}
+              >
+                Activa / Pública
+              </span>
+            </div>
+            <p
+              style={{
+                fontSize: 'var(--text-xs)',
+                color: 'var(--color-text-muted)',
+                margin: '4px 0 0',
+              }}
+            >
+              Esta es la membresía que ven todos los socios al registrarse o consultar en la web oficial.
+            </p>
+          </div>
+        </div>
 
-          return (
-            <div key={config.id} className="admin-card">
-              <div className="admin-card-header" style={{ borderLeft: `4px solid ${info.color}` }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    <span className="admin-card-title">{info.label}</span>
-                  </div>
-                  <p
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--color-text-muted)',
-                      margin: '4px 0 0',
-                    }}
-                  >
-                    {config.descripcion}
-                  </p>
-                </div>
-              </div>
-              <div className="admin-card-body">
-                <label
+        <div className="admin-card-body">
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 'var(--space-4)',
+              alignItems: 'flex-start',
+            }}
+          >
+            <div>
+              <label
+                style={{
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 600,
+                  color: 'var(--color-text-muted)',
+                  display: 'block',
+                  marginBottom: 'var(--space-2)',
+                }}
+              >
+                Monto mensual ($)
+              </label>
+              <div style={{ position: 'relative' }}>
+                <span
                   style={{
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: 600,
+                    position: 'absolute',
+                    left: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
                     color: 'var(--color-text-muted)',
-                    display: 'block',
-                    marginBottom: 'var(--space-2)',
+                    fontWeight: 700,
+                    fontSize: 'var(--text-lg)',
                   }}
                 >
-                  Monto mensual ($)
-                </label>
-                <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
-                  <div style={{ position: 'relative', flex: 1 }}>
-                    <span
-                      style={{
-                        position: 'absolute',
-                        left: '12px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        color: 'var(--color-text-muted)',
-                        fontWeight: 700,
-                        fontSize: 'var(--text-lg)',
-                      }}
-                    >
-                      $
-                    </span>
-                    <input
-                      type="number"
-                      className="admin-input"
-                      style={{ paddingLeft: '28px', fontSize: 'var(--text-xl)', fontWeight: 700 }}
-                      value={valores[config.tipo] ?? config.monto}
-                      onChange={(e) =>
-                        setValores((v) => ({ ...v, [config.tipo]: Number(e.target.value) }))
-                      }
-                      min={0}
-                      step={500}
-                    />
-                  </div>
-                  <button
-                    className={`btn btn-sm ${isSaved ? '' : 'btn-primary'}`}
-                    style={isSaved ? { background: '#16a34a', color: 'white' } : {}}
-                    onClick={() => handleSave(config.tipo)}
-                    disabled={isSaving}
-                  >
-                    {isSaving ? (
-                      <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
-                    ) : isSaved ? (
-                      'Guardado'
-                    ) : (
-                      'Guardar'
-                    )}
-                  </button>
-                </div>
-
-                <div
-                  style={{
-                    marginTop: 'var(--space-4)',
-                    padding: 'var(--space-3)',
-                    background: '#f8fafc',
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: 'var(--text-sm)',
-                    color: 'var(--color-text-muted)',
-                  }}
-                >
-                  Valor actual:{' '}
-                  <strong style={{ color: info.color }}>
-                    ${(valores[config.tipo] ?? config.monto).toLocaleString('es-AR')}
-                  </strong>{' '}
-                  /mes
-                </div>
+                  $
+                </span>
+                <input
+                  type="number"
+                  className="admin-input"
+                  style={{ paddingLeft: '28px', fontSize: 'var(--text-xl)', fontWeight: 700 }}
+                  value={valores['socio'] ?? socioConfig.monto}
+                  onChange={(e) =>
+                    setValores((v) => ({ ...v, socio: Number(e.target.value) }))
+                  }
+                  min={0}
+                  step={500}
+                />
               </div>
             </div>
-          );
-        })}
+
+            <div>
+              <label
+                style={{
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 600,
+                  color: 'var(--color-text-muted)',
+                  display: 'block',
+                  marginBottom: 'var(--space-2)',
+                }}
+              >
+                Descripción oficial
+              </label>
+              <input
+                type="text"
+                className="admin-input"
+                value={descripciones['socio'] ?? socioConfig.descripcion}
+                onChange={(e) =>
+                  setDescripciones((d) => ({ ...d, socio: e.target.value }))
+                }
+                placeholder="Ej. Cuota social general del club"
+              />
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginTop: 'var(--space-4)',
+              paddingTop: 'var(--space-4)',
+              borderTop: '1px solid var(--color-border)',
+            }}
+          >
+            <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
+              Valor actual visible al público:{' '}
+              <strong style={{ color: 'var(--color-primary)' }}>
+                ${(valores['socio'] ?? socioConfig.monto).toLocaleString('es-AR')}
+              </strong>{' '}
+              /mes
+            </div>
+
+            <button
+              className={`btn ${saved === 'socio' ? '' : 'btn-primary'}`}
+              style={saved === 'socio' ? { background: '#16a34a', color: 'white' } : {}}
+              onClick={() => handleSave('socio')}
+              disabled={saving === 'socio'}
+            >
+              {saving === 'socio' ? (
+                <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />
+              ) : saved === 'socio' ? (
+                <>
+                  <Check size={16} /> Guardado
+                </>
+              ) : (
+                'Guardar Cambios'
+              )}
+            </button>
+          </div>
+        </div>
       </div>
 
+      {/* Categorías secundarias / archivadas */}
+      {historicosConfigs.length > 0 && (
+        <div style={{ marginBottom: 'var(--space-8)' }}>
+          <button
+            type="button"
+            onClick={() => setShowHistoricos(!showHistoricos)}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+              fontSize: 'var(--text-sm)',
+              color: 'var(--color-text-muted)',
+              padding: 'var(--space-2) 0',
+              fontWeight: 600,
+            }}
+          >
+            {showHistoricos ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            {showHistoricos
+              ? 'Ocultar tipos de socios secundarios o inactivos'
+              : 'Ver tipos de socios secundarios o inactivos (Cadete, Activo, etc.)'}
+          </button>
+
+          {showHistoricos && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gap: 'var(--space-4)',
+                marginTop: 'var(--space-3)',
+              }}
+            >
+              {historicosConfigs.map((config) => {
+                const info = TIPO_INFO[config.tipo] ?? {
+                  label: config.tipo,
+                  color: '#64748b',
+                  badge: 'Inactivo',
+                };
+                const isSaving = saving === config.tipo;
+                const isSaved = saved === config.tipo;
+
+                return (
+                  <div key={config.id} className="admin-card" style={{ opacity: 0.9 }}>
+                    <div
+                      className="admin-card-header"
+                      style={{ borderLeft: `4px solid ${info.color}` }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <span className="admin-card-title">{info.label}</span>
+                          {info.badge && (
+                            <span
+                              style={{
+                                background: '#f1f5f9',
+                                color: '#64748b',
+                                fontSize: '10px',
+                                padding: '1px 6px',
+                                borderRadius: '8px',
+                              }}
+                            >
+                              {info.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          style={{
+                            fontSize: 'var(--text-xs)',
+                            color: 'var(--color-text-muted)',
+                            margin: '4px 0 0',
+                          }}
+                        >
+                          {config.descripcion}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="admin-card-body">
+                      <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+                        <div style={{ position: 'relative', flex: 1 }}>
+                          <span
+                            style={{
+                              position: 'absolute',
+                              left: '12px',
+                              top: '50%',
+                              transform: 'translateY(-50%)',
+                              color: 'var(--color-text-muted)',
+                              fontWeight: 700,
+                              fontSize: 'var(--text-lg)',
+                            }}
+                          >
+                            $
+                          </span>
+                          <input
+                            type="number"
+                            className="admin-input"
+                            style={{ paddingLeft: '28px', fontSize: 'var(--text-base)', fontWeight: 600 }}
+                            value={valores[config.tipo] ?? config.monto}
+                            onChange={(e) =>
+                              setValores((v) => ({ ...v, [config.tipo]: Number(e.target.value) }))
+                            }
+                            min={0}
+                            step={500}
+                          />
+                        </div>
+                        <button
+                          className={`btn btn-sm ${isSaved ? '' : 'btn-primary'}`}
+                          style={isSaved ? { background: '#16a34a', color: 'white' } : {}}
+                          onClick={() => handleSave(config.tipo)}
+                          disabled={isSaving}
+                        >
+                          {isSaving ? (
+                            <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
+                          ) : isSaved ? (
+                            'Guardado'
+                          ) : (
+                            'Guardar'
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Cuotas Deportivas */}
       <div
         style={{
           display: 'flex',
@@ -332,7 +548,7 @@ export default function CuotasConfigPage() {
       {/* Tabla resumen */}
       <div className="admin-card" style={{ marginTop: 'var(--space-6)' }}>
         <div className="admin-card-header">
-          <h2 className="admin-card-title">Resumen de cuotas actuales</h2>
+          <h2 className="admin-card-title">Resumen de cuotas vigentes</h2>
         </div>
         <div className="admin-card-body">
           <table className="admin-table">
@@ -345,19 +561,35 @@ export default function CuotasConfigPage() {
               </tr>
             </thead>
             <tbody>
-              {configs.map((c) => (
-                <tr key={c.id}>
+              <tr>
+                <td>
+                  <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>
+                    Socio (Cuota General)
+                  </span>
+                </td>
+                <td style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
+                  {descripciones['socio'] || socioConfig.descripcion}
+                </td>
+                <td style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>
+                  ${(valores['socio'] ?? socioConfig.monto).toLocaleString('es-AR')}
+                </td>
+                <td style={{ color: 'var(--color-text-muted)' }}>
+                  ${((valores['socio'] ?? socioConfig.monto) * 12).toLocaleString('es-AR')}
+                </td>
+              </tr>
+              {disciplinas.map((d) => (
+                <tr key={d.id}>
                   <td>
-                    <span style={{ fontWeight: 700 }}>{TIPO_INFO[c.tipo]?.label ?? c.tipo}</span>
+                    <span style={{ fontWeight: 600 }}>Deportiva: {d.name}</span>
                   </td>
                   <td style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-                    {c.descripcion}
+                    Cuota mensual disciplina {d.name} ({d.category || 'General'})
                   </td>
-                  <td style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>
-                    ${(valores[c.tipo] ?? c.monto).toLocaleString('es-AR')}
+                  <td style={{ fontWeight: 700, fontSize: 'var(--text-base)' }}>
+                    ${(valores[`disc_${d.id}`] ?? d.monto_mensual).toLocaleString('es-AR')}
                   </td>
                   <td style={{ color: 'var(--color-text-muted)' }}>
-                    ${((valores[c.tipo] ?? c.monto) * 12).toLocaleString('es-AR')}
+                    ${((valores[`disc_${d.id}`] ?? d.monto_mensual) * 12).toLocaleString('es-AR')}
                   </td>
                 </tr>
               ))}
@@ -374,9 +606,7 @@ export default function CuotasConfigPage() {
             }}
           >
             <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#334155' }}>
-              <strong>Nota:</strong> Si un socio Activo participa en el plantel de Primera División
-              o Reserva, su cuota será la suma de la cuota Activa base + la cuota deportiva
-              correspondiente.
+              <strong>Nota:</strong> Todos los nuevos socios abonan la cuota base de <strong>Socio</strong>. Si el socio es además jugador federado en una disciplina, su cuota mensual total será la suma de la cuota social + la cuota deportiva correspondiente.
             </p>
           </div>
         </div>

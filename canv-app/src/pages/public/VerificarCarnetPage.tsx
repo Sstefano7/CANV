@@ -55,7 +55,7 @@ export default function VerificarCarnetPage() {
           setSocio({
             numero_socio: socioData.numero_socio,
             estado: socioData.estado,
-            tipo_socio: socioData.tipo_socio || 'activo',
+            tipo_socio: socioData.tipo_socio || 'socio',
             fecha_alta: socioData.fecha_alta,
             perfil: perfilData
               ? {
@@ -131,7 +131,7 @@ export default function VerificarCarnetPage() {
                 </div>
                 <div className="verificar-info-item">
                   <span className="info-label">Categoría</span>
-                  <span className="info-val">Socio {socio.tipo_socio.toUpperCase()}</span>
+                  <span className="info-val">{isVitalicio ? 'Socio Vitalicio' : 'Socio'}</span>
                 </div>
                 <div className="verificar-info-item full-width">
                   <span className="info-label">Nombre y Apellido</span>

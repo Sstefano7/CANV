@@ -23,9 +23,10 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const TIPO_LABELS: Record<string, string> = {
-  cadete: 'Cadete',
-  activo: 'Activo',
+  socio: 'Socio (General)',
   vitalicio: 'Socio Vitalicio (Sin cuota)',
+  activo: 'Activo (Histórico)',
+  cadete: 'Cadete (Histórico)',
 };
 
 export default function UsersPage() {
@@ -85,7 +86,7 @@ export default function UsersPage() {
   const ejecutarAprobacion = async (user: UserRow) => {
     setProcessing(user.id);
     const role = editRoles[user.id] ?? 'socio';
-    const tipo = editTipos[user.id] ?? user.tipo_socio ?? 'activo';
+    const tipo = editTipos[user.id] ?? user.tipo_socio ?? 'socio';
 
     const { error: updateError } = await db
       .from('profiles')
@@ -114,7 +115,10 @@ export default function UsersPage() {
           profile_id: user.id,
           tipo_socio: tipo,
           estado: 'activo',
-          monto_cuota: tipo === 'vitalicio' ? 0 : (cuotasConfig[tipo] ?? 0),
+          monto_cuota:
+            tipo === 'vitalicio'
+              ? 0
+              : (cuotasConfig[tipo] ?? cuotasConfig['socio'] ?? cuotasConfig['activo'] ?? 8000),
         })
         .select('id, numero_socio')
         .single();
@@ -170,7 +174,7 @@ export default function UsersPage() {
   const handleUpdateSocio = async (user: UserRow) => {
     setProcessing(user.id);
     const role = editRoles[user.id] ?? user.role;
-    const tipo = editTipos[user.id] ?? user.tipo_socio;
+    const tipo = editTipos[user.id] ?? user.tipo_socio ?? 'socio';
 
     const { error: profileError } = await db
       .from('profiles')
@@ -186,7 +190,10 @@ export default function UsersPage() {
       .from('socios')
       .update({
         tipo_socio: tipo,
-        monto_cuota: tipo === 'vitalicio' ? 0 : (cuotasConfig[tipo] ?? 0),
+        monto_cuota:
+          tipo === 'vitalicio'
+            ? 0
+            : (cuotasConfig[tipo] ?? cuotasConfig['socio'] ?? cuotasConfig['activo'] ?? 8000),
       })
       .eq('profile_id', user.id);
     logAdminError('actualizar socio', socioError);
@@ -498,7 +505,7 @@ export default function UsersPage() {
                           <select
                             className="admin-select"
                             style={{ width: 'auto', fontSize: '12px' }}
-                            value={editTipos[user.id] ?? user.tipo_socio ?? 'activo'}
+                            value={editTipos[user.id] ?? user.tipo_socio ?? 'socio'}
                             onChange={(e) =>
                               setEditTipos((t) => ({
                                 ...t,
@@ -555,7 +562,7 @@ export default function UsersPage() {
                                   marginTop: 2,
                                 }}
                               >
-                                {TIPO_LABELS[user.tipo_socio] ?? user.tipo_socio}
+                                {user.tipo_socio === 'socio' ? 'Socio' : TIPO_LABELS[user.tipo_socio] ?? user.tipo_socio}
                               </div>
                             )}
                           </div>

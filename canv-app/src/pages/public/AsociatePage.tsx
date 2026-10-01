@@ -10,8 +10,6 @@ import {
   ShoppingBag,
   Ticket,
   Newspaper,
-  User,
-  Award,
   ChevronDown,
 } from '../../icons';
 import './AsociatePage.css';
@@ -32,36 +30,23 @@ const BENEFITS: BenefitItem[] = [
   {
     icon: <CreditCard size={28} />,
     title: 'Carnet Digital',
-    desc: 'Accedé a tu carnet virtual desde cualquier dispositivo.',
+    desc: 'Accedé a tu carnet virtual desde cualquier dispositivo móvil o computadora.',
   },
   {
     icon: <ShoppingBag size={28} />,
     title: 'Descuentos en Tienda',
-    desc: 'Beneficios exclusivos en indumentaria oficial del club.',
+    desc: 'Beneficios y precios especiales en indumentaria oficial del club.',
   },
   {
     icon: <Ticket size={28} />,
-    title: 'Eventos Exclusivos',
-    desc: 'Participación en sorteos, fiestas y eventos especiales.',
+    title: 'Eventos y Partidos',
+    desc: 'Acceso a partidos de local, eventos comunitarios, fiestas y sorteos.',
   },
   {
     icon: <Newspaper size={28} />,
-    title: 'Información Privilegiada',
-    desc: 'Noticias y novedades del club antes que nadie.',
+    title: 'Comunidad Rojinegra',
+    desc: 'Tu aporte mensual sostiene el deporte de la localidad y las obras del club.',
   },
-];
-
-interface TierItem {
-  key: string;
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-}
-
-const TIERS: TierItem[] = [
-  { key: 'cadete', icon: <User size={26} />, title: 'Cadete', subtitle: 'De 5 a 17 años' },
-  { key: 'activo', icon: <Users size={26} />, title: 'Socio Activo', subtitle: 'Desde 18 años' },
-  { key: 'vitalicio', icon: <Award size={26} />, title: 'Socio Vitalicio', subtitle: 'Honorario & permanente' },
 ];
 
 export default function AsociatePage() {
@@ -81,8 +66,12 @@ export default function AsociatePage() {
     fetchCuotas();
   }, []);
 
-  const getMonto = (key: string) => cuotas.find((c) => c.tipo === key)?.monto ?? 0;
-  const getDescripcion = (key: string) => cuotas.find((c) => c.tipo === key)?.descripcion;
+  const socioConfig = cuotas.find((c) => c.tipo === 'socio') ||
+    cuotas.find((c) => c.tipo === 'activo') || {
+      tipo: 'socio',
+      monto: 8000,
+      descripcion: 'Cuota social general del club',
+    };
 
   return (
     <div>
@@ -148,6 +137,7 @@ export default function AsociatePage() {
         </div>
       </section>
 
+      {/* Sección Plan Único */}
       <section className="section planes-section">
         <div className="container">
           <div className="section-header" style={{ textAlign: 'center', justifyContent: 'center' }}>
@@ -156,11 +146,11 @@ export default function AsociatePage() {
                 className="section-label"
                 style={{ justifyContent: 'center', color: 'rgba(255,255,255,0.6)' }}
               >
-                <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Planes
+                <span style={{ background: 'rgba(255,255,255,0.4)' }} /> Membresía
               </div>
-              <h2 className="section-title section-title-on-dark">Elegí tu Plan</h2>
+              <h2 className="section-title section-title-on-dark">Cuota Social Oficial</h2>
               <p className="section-subtitle-on-dark">
-                Todos los planes incluyen carnet digital, descuentos en tienda y acceso a eventos.
+                Membresía única y accesible para todos los que quieran ser parte del club
               </p>
             </div>
           </div>
@@ -170,60 +160,53 @@ export default function AsociatePage() {
               <span className="spinner" style={{ width: 36, height: 36, borderWidth: 3 }} />
             </div>
           ) : (
-            <div className="planes-grid">
-              {TIERS.map((t) => (
-                <div key={t.key} className="plan-card">
-                  <div className="plan-icon">{t.icon}</div>
-                  <h3 className="plan-title">{t.title}</h3>
-                  <p className="plan-subtitle">{t.subtitle}</p>
-                  <div className="plan-price">
-                    {t.key === 'vitalicio' ? (
-                      <>
-                        <span className="plan-price-amount" style={{ fontSize: 'var(--text-3xl)' }}>
-                          Sin cuota
-                        </span>
-                        <span className="plan-price-period">vitalicia</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="plan-price-amount">
-                          ${getMonto(t.key).toLocaleString('es-AR')}
-                        </span>
-                        <span className="plan-price-period">/mes</span>
-                      </>
-                    )}
-                  </div>
-                  {getDescripcion(t.key) && <p className="plan-desc">{getDescripcion(t.key)}</p>}
-                  <ul className="plan-features">
-                    <li>
-                      <Check size={14} /> Carnet digital oficial
-                    </li>
-                    <li>
-                      <Check size={14} /> Descuentos en tienda
-                    </li>
-                    <li>
-                      <Check size={14} /> Acceso a eventos y sede
-                    </li>
-                    {t.key === 'vitalicio' && (
-                      <li>
-                        <Check size={14} /> Exento de pago mensual
-                      </li>
-                    )}
-                    {t.key === 'cadete' && (
-                      <li>
-                        <Check size={14} /> Participación en disciplina
-                      </li>
-                    )}
-                  </ul>
-                  <Link
-                    to={`/registro?tipo=${t.key}`}
-                    className="btn btn-primary"
-                    style={{ width: '100%', justifyContent: 'center', marginTop: 'auto' }}
-                  >
-                    Elegir Plan <ArrowRight size={14} />
-                  </Link>
+            <div style={{ maxWidth: 480, margin: 'var(--space-8) auto 0' }}>
+              <div className="plan-card" style={{ padding: 'var(--space-8)' }}>
+                <div className="plan-icon">
+                  <Users size={36} color="var(--color-primary-light)" />
                 </div>
-              ))}
+                <h3 className="plan-title" style={{ fontSize: 'var(--text-2xl)' }}>
+                  Socio del Club
+                </h3>
+                <p className="plan-subtitle">
+                  Membresía general e individual para hinchas, vecinos y deportistas
+                </p>
+                <div className="plan-price">
+                  <span className="plan-price-amount">
+                    ${socioConfig.monto.toLocaleString('es-AR')}
+                  </span>
+                  <span className="plan-price-period">/mes</span>
+                </div>
+                {socioConfig.descripcion && (
+                  <p className="plan-desc" style={{ fontSize: 'var(--text-sm)' }}>
+                    {socioConfig.descripcion}
+                  </p>
+                )}
+                <ul className="plan-features" style={{ margin: 'var(--space-4) 0 var(--space-6)' }}>
+                  <li>
+                    <Check size={16} /> Carnet digital oficial con código QR
+                  </li>
+                  <li>
+                    <Check size={16} /> Descuentos exclusivos en tienda oficial
+                  </li>
+                  <li>
+                    <Check size={16} /> Acceso a instalaciones y predio deportivo
+                  </li>
+                  <li>
+                    <Check size={16} /> Participación en eventos y sorteos exclusivos
+                  </li>
+                  <li>
+                    <Check size={16} /> Aporte directo a las obras y desarrollo del C.A.N.V.
+                  </li>
+                </ul>
+                <Link
+                  to="/registro"
+                  className="btn btn-primary btn-lg"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  Asociarme Ahora <ArrowRight size={18} />
+                </Link>
+              </div>
             </div>
           )}
         </div>
@@ -271,19 +254,19 @@ export default function AsociatePage() {
               },
               {
                 q: '¿Qué métodos de pago aceptan?',
-                a: 'Actualmente trabajamos con transferencia bancaria y pago en efectivo en la secretaría del club. Pronto implementaremos débito automático.',
+                a: 'Actualmente podés abonar mediante transferencia bancaria o en efectivo en la secretaría del club.',
               },
               {
                 q: '¿Puedo ser socio y jugador?',
-                a: 'Sí. Si formás parte de alguna disciplina, el sistema te reconocerá como jugador y socio activo simultáneamente.',
+                a: 'Sí. Si jugás en alguna disciplina, el club registrará tu ficha deportiva y abonarás tu cuota societaria más la de la disciplina.',
               },
               {
                 q: '¿Cómo obtengo mi carnet digital?',
-                a: 'Una vez aprobada tu solicitud, podrás descargar tu carnet digital desde tu panel de socio en la web.',
+                a: 'Una vez aprobada tu solicitud, podrás ver y descargar tu carnet digital con código QR directamente desde tu panel de socio.',
               },
               {
                 q: '¿Puedo cancelar mi membresía?',
-                a: 'Sí. Podés solicitar la baja contactando a la administración del club.',
+                a: 'Sí. Podés solicitar la baja o cambio de estado en cualquier momento contactando a la secretaría del club.',
               },
             ].map((faq, i) => (
               <details key={i} className="faq-item">

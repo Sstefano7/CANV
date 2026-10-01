@@ -52,11 +52,6 @@ const sidebarItems: SidebarItem[] = [
     superAdminOnly: true,
   },
   { label: 'Usuarios', href: '/admin/usuarios', icon: <Users size={iconSize} /> },
-  {
-    label: 'Grupos Familiares',
-    href: '/admin/grupos-familiares',
-    icon: <Users2 size={iconSize} />,
-  },
   { label: 'Cuotas', href: '/admin/cuotas', icon: <DollarSign size={iconSize} /> },
   { label: 'Config. Cuotas', href: '/admin/cuotas-config', icon: <Settings size={iconSize} /> },
   { label: 'Noticias', href: '/admin/noticias', icon: <Newspaper size={iconSize} /> },

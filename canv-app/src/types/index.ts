@@ -5,7 +5,7 @@
 export type UserRole = 'socio' | 'admin' | 'superadmin' | 'jugador' | 'profesor';
 export type MemberStatus = 'al_dia' | 'moroso' | 'no_socio' | 'pendiente';
 export type AccountStatus = 'pendiente' | 'aprobado' | 'rechazado';
-export type TipoSocio = 'cadete' | 'activo' | 'vitalicio';
+export type TipoSocio = 'socio' | 'cadete' | 'activo' | 'vitalicio';
 export type PaymentMethod = 'mercadopago' | 'transferencia' | 'efectivo';
 export type PaymentStatus = 'pending' | 'approved' | 'rejected';
 export type Location = 'local' | 'visitante';
@@ -39,7 +39,7 @@ export interface Socio {
   id: string;
   profile_id: string;
   numero_socio: string;
-  tipo_socio: 'activo' | 'cadete' | 'honorario' | 'vitalicio';
+  tipo_socio: 'socio' | 'activo' | 'cadete' | 'honorario' | 'vitalicio';
   estado: 'activo' | 'moroso' | 'suspendido' | 'inactivo';
   fecha_alta: string;
   fecha_vencimiento?: string;
@@ -47,10 +47,11 @@ export interface Socio {
 }
 
 export interface CuotasConfig {
-  cadete: number;
-  activo: number;
-  grupo_familiar: number;
-  deportiva: number;
+  socio?: number;
+  cadete?: number;
+  activo?: number;
+  grupo_familiar?: number;
+  deportiva?: number;
   vitalicio?: number;
 }
 

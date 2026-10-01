@@ -168,8 +168,11 @@ export default function CuotasAdminPage() {
     const socio = socios.find((s) => s.id === socio_id);
     if (!socio || !socio.profile_id) return;
 
-    const tipo = socio.profiles?.tipo_socio || 'activo';
-    const baseFee = tipo === 'vitalicio' ? 0 : (baseConfigs[tipo] || 0);
+    const tipo = socio.profiles?.tipo_socio || 'socio';
+    const baseFee =
+      tipo === 'vitalicio'
+        ? 0
+        : (baseConfigs[tipo] || baseConfigs['socio'] || baseConfigs['activo'] || 8000);
 
     let depoFee = 0;
     if (socio.profiles?.role === 'jugador') {

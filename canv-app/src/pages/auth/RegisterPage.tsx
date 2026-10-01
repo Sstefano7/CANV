@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import type { TipoSocio } from '../../context/AuthContext';
 import { Eye, Star, Users, CheckCircle, Mail, AlertCircle } from '../../icons';
@@ -25,7 +25,7 @@ const INITIAL: FormData = {
   phone: '',
   birth_date: '',
   dni: '',
-  tipo_socio: 'activo',
+  tipo_socio: 'socio',
   accept_terms: false,
 };
 
@@ -35,24 +35,10 @@ const MAX_BIRTH_DATE = new Date(Date.now() - MIN_AGE_YEARS * 365.25 * 24 * 60 * 
   .toISOString()
   .split('T')[0];
 
-const TIPO_SOCIO_OPTIONS: { value: TipoSocio; label: string; desc: string }[] = [
-  { value: 'activo', label: 'Socio Activo', desc: 'Desde 18 años' },
-  { value: 'cadete', label: 'Cadete', desc: 'De 5 a 17 años' },
-  { value: 'vitalicio', label: 'Socio Vitalicio', desc: 'Exento de cuotas (honorario / trayectoria)' },
-];
-
 export default function RegisterPage() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-
-  // Pre-selección del tipo de socio elegido en /asociarse (?tipo=cadete|activo)
-  const queryTipo = searchParams.get('tipo');
-  const initialTipo = TIPO_SOCIO_OPTIONS.some((t) => t.value === queryTipo)
-    ? (queryTipo as TipoSocio)
-    : INITIAL.tipo_socio;
-
-  const [form, setForm] = useState<FormData>({ ...INITIAL, tipo_socio: initialTipo });
+  const [form, setForm] = useState<FormData>(INITIAL);
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -292,26 +278,43 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="reg-tipo" className="form-label">
-                Tipo de socio *
+              <label className="form-label">
+                Membresía del Club
               </label>
-              <div className="form-row">
-                {TIPO_SOCIO_OPTIONS.map((t) => (
-                  <label
-                    key={t.value}
-                    className={`reg-tipo-option ${form.tipo_socio === t.value ? 'selected' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="tipo_socio"
-                      value={t.value}
-                      checked={form.tipo_socio === t.value}
-                      onChange={() => setForm((f) => ({ ...f, tipo_socio: t.value }))}
-                    />
-                    <strong>{t.label}</strong>
-                    <small>{t.desc}</small>
-                  </label>
-                ))}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, rgba(227,6,19,0.06), rgba(0,0,0,0.02))',
+                  border: '1px solid rgba(227,6,19,0.2)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: 'var(--space-4)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 'var(--space-3)',
+                }}
+              >
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: '50%',
+                    background: 'var(--color-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#fff',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Users size={20} />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+                    Socio General del C.A.N.V.
+                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                    Membresía única oficial. Acceso al carnet digital y beneficios en el club.
+                  </div>
+                </div>
               </div>
             </div>
 

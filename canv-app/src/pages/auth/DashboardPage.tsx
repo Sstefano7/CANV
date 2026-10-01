@@ -21,8 +21,9 @@ interface PagoMes {
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const TIPO_SOCIO_LABEL: Record<string, string> = {
-  cadete: 'Cadete',
-  activo: 'Activo',
+  socio: 'Socio',
+  cadete: 'Socio',
+  activo: 'Socio',
   vitalicio: 'Socio Vitalicio',
 };
 
@@ -263,11 +264,14 @@ export default function DashboardPage() {
   };
 
   const getMontoCuota = () => {
-    if (!cuotasConfig || !profile?.tipo_socio) return null;
-    const esVitalicio = profile.tipo_socio === 'vitalicio';
-    // Integrante de grupo familiar o socio vitalicio: societaria exenta
-    const esIntegrante = grupoInfo?.esTitular === false;
-    const societaria = (esIntegrante || esVitalicio) ? 0 : (cuotasConfig[profile.tipo_socio] ?? 0);
+    if (!cuotasConfig) return null;
+    const esVitalicio = profile?.tipo_socio === 'vitalicio';
+    const baseSocietaria =
+      (profile?.tipo_socio && cuotasConfig[profile.tipo_socio]) ??
+      cuotasConfig.socio ??
+      cuotasConfig.activo ??
+      8000;
+    const societaria = esVitalicio ? 0 : baseSocietaria;
     const deportiva = misDisciplinas.reduce((acc, curr) => acc + curr.monto, 0);
     return { societaria, deportiva, total: societaria + deportiva };
   };
@@ -348,7 +352,7 @@ export default function DashboardPage() {
 
                     <div className="carnet-data">
                       <div className="carnet-socio-label">
-                        Socio {TIPO_SOCIO_LABEL[profile?.tipo_socio ?? 'activo'] ?? 'Activo'}
+                        {profile?.tipo_socio === 'vitalicio' ? 'Socio Vitalicio' : 'Socio'}
                         {isJugador && <span className="carnet-badge-jugador">Jugador Oficial</span>}
                       </div>
                       <div className="carnet-numero">Nº {socio.numero_socio}</div>
@@ -428,20 +432,13 @@ export default function DashboardPage() {
                   >
                     Exento (Socio Vitalicio)
                   </span>
-                ) : grupoInfo?.esTitular === false ? (
-                  <span
-                    className="cuota-item-monto"
-                    style={{ color: 'var(--color-success)', fontSize: 'var(--text-sm)' }}
-                  >
-                    Cubierta por el grupo
-                  </span>
                 ) : (
                   <span className="cuota-item-monto">
                     ${montos.societaria.toLocaleString('es-AR')}
                   </span>
                 )}
                 <span className="cuota-item-tipo">
-                  {TIPO_SOCIO_LABEL[profile?.tipo_socio ?? ''] ?? ''}
+                  {profile?.tipo_socio === 'vitalicio' ? 'Socio Vitalicio' : 'Cuota Social'}
                 </span>
               </div>
               {misDisciplinas.map((disc, i) => (
@@ -587,125 +584,6 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* === GRUPO FAMILIAR === */}
-        {grupoInfo && (
-          <section className="dashboard-section">
-            <div className="dashboard-section-header">
-              <h2
-                className="dashboard-section-title"
-                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-              >
-                <Users size={20} /> Mi Grupo Familiar
-              </h2>
-            </div>
-
-            {grupoInfo.esTitular ? (
-              <div
-                style={{
-                  background: 'linear-gradient(135deg, rgba(227,6,19,0.06), rgba(0,0,0,0.04))',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-lg)',
-                  padding: 'var(--space-5)',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 'var(--space-3)',
-                    marginBottom: 'var(--space-4)',
-                  }}
-                >
-                  <div style={{ color: 'var(--color-primary)', display: 'flex' }}>
-                    <Shield size={28} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>
-                      Sos el titular del grupo
-                      {grupoInfo.grupoNombre ? ` "${grupoInfo.grupoNombre}"` : ''}
-                    </div>
-                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
-                      Al pagar tu cuota mensual, todos los integrantes quedan al día.
-                    </div>
-                  </div>
-                </div>
-                {grupoInfo.integrantes && grupoInfo.integrantes.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                    {grupoInfo.integrantes.map((int, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 'var(--space-3)',
-                          padding: 'var(--space-3)',
-                          background: 'var(--color-bg)',
-                          borderRadius: 'var(--radius-md)',
-                          border: '1px solid var(--color-border)',
-                        }}
-                      >
-                        <User size={16} color="var(--color-text-muted)" />
-                        <div>
-                          <div style={{ fontWeight: 600 }}>{int.full_name}</div>
-                          <div
-                            style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}
-                          >
-                            Socio Nº {int.numero_socio}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-                    Aún no hay integrantes en tu grupo. Un administrador puede agregarlos.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div
-                style={{
-                  background: 'linear-gradient(135deg, rgba(227,6,19,0.06), rgba(0,0,0,0.04))',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-lg)',
-                  padding: 'var(--space-5)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 'var(--space-4)',
-                }}
-              >
-                <div style={{ color: 'var(--color-primary)', display: 'flex' }}>
-                  <Shield size={32} />
-                </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 'var(--text-lg)', marginBottom: 4 }}>
-                    Tu cuota societaria está cubierta
-                    {grupoInfo.grupoNombre
-                      ? ` por el grupo "${grupoInfo.grupoNombre}"`
-                      : ' por el grupo familiar'}
-                  </div>
-                  <div style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-                    Titular del grupo:{' '}
-                    <strong style={{ color: 'var(--color-text)' }}>
-                      {grupoInfo.titularNombre}
-                    </strong>{' '}
-                    — Nº {grupoInfo.titularNumero}
-                  </div>
-                  <div
-                    style={{
-                      marginTop: 'var(--space-2)',
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--color-text-muted)',
-                    }}
-                  >
-                    Cuando el titular paga la cuota mensual, tu cuota societaria queda al día
-                    automáticamente. Tu cuota deportiva se paga aparte.
-                  </div>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
       </div>
 
       {/* Recibo oculto para exportación */}
