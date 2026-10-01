@@ -1,5 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- shim dinámico SQL: any es idiomático aquí */
-import { handleQuery, handleLogin, handleRegister, type QueryFilter } from './neonHandler';
+import {
+  handleQuery,
+  handleLogin,
+  handleRegister,
+  handleStoreResetToken,
+  handleValidateResetToken,
+  handleExecutePasswordReset,
+  handleAdminSetPassword,
+  type QueryFilter,
+} from './neonHandler';
 
 const AUTH_STORAGE_KEY = 'canv_neon_session';
 
@@ -341,6 +350,22 @@ export const neonClient = {
           },
         },
       };
+    },
+
+    async validateResetToken(token: string) {
+      return handleValidateResetToken(token);
+    },
+
+    async resetPasswordWithToken(token: string, newPass: string) {
+      return handleExecutePasswordReset(token, newPass);
+    },
+
+    async storeResetToken(email: string, token: string, expiresAt: string) {
+      return handleStoreResetToken(email, token, expiresAt);
+    },
+
+    async adminSetUserPassword(userId: string, newPass: string) {
+      return handleAdminSetPassword(userId, newPass);
     },
   },
 

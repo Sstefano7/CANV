@@ -353,7 +353,9 @@ export async function handleQuery(req: QueryRequest) {
         if (typeof r?.value === 'string') {
           try {
             r.value = JSON.parse(r.value);
-          } catch {}
+          } catch {
+            /* ignore */
+          }
         }
       });
     }
@@ -531,3 +533,131 @@ export async function handleRegister(payload: {
 
   return { error: null, user, profile };
 }
+
+export async function handleStoreResetToken(email: string, token: string, expiresAt: string) {
+  const sql = getSql();
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const users = await sql`
+    SELECT id, full_name, email FROM profiles WHERE lower(email) = ${normalizedEmail} LIMIT 1;
+  `;
+  if (users.length === 0) {
+    return { error: 'No existe ningún usuario registrado con ese correo electrónico.' };
+  }
+
+  const tokenData = {
+    token,
+    email: normalizedEmail,
+    expires_at: expiresAt,
+    used: false,
+    created_at: new Date().toISOString(),
+  };
+
+  const key = `password_reset_${token}`;
+
+  await sql`
+    INSERT INTO system_settings (key, value, updated_at)
+    VALUES (${key}, ${JSON.stringify(tokenData)}, now())
+    ON CONFLICT (key) DO UPDATE
+    SET value = EXCLUDED.value, updated_at = now();
+  `;
+
+  return { error: null, user: users[0] };
+}
+
+export async function handleValidateResetToken(token: string) {
+  const sql = getSql();
+  const key = `password_reset_${token.trim()}`;
+
+  const rows = await sql`
+    SELECT value FROM system_settings WHERE key = ${key} LIMIT 1;
+  `;
+
+  if (rows.length === 0) {
+    return { valid: false, error: 'El enlace de recuperación es inválido o no existe.' };
+  }
+
+  let data = rows[0].value;
+  if (typeof data === 'string') {
+    try {
+      data = JSON.parse(data);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (!data || typeof data !== 'object') {
+    return { valid: false, error: 'Datos de recuperación corruptos.' };
+  }
+
+  if (data.used) {
+    return { valid: false, error: 'Este enlace de recuperación ya fue utilizado previamente.' };
+  }
+
+  const expiresAt = new Date(data.expires_at).getTime();
+  if (isNaN(expiresAt) || Date.now() > expiresAt) {
+    return { valid: false, error: 'El enlace de recuperación ha expirado. Solicitá uno nuevo.' };
+  }
+
+  return { valid: true, email: data.email as string };
+}
+
+export async function handleExecutePasswordReset(token: string, newPassword: string) {
+  const validation = await handleValidateResetToken(token);
+  if (!validation.valid || !validation.email) {
+    return { error: validation.error || 'Token inválido' };
+  }
+
+  const sql = getSql();
+  const normalizedEmail = validation.email.trim().toLowerCase();
+
+  const updated = await sql`
+    UPDATE profiles
+    SET password_hash = crypt(${newPassword}, gen_salt('bf')), updated_at = now()
+    WHERE lower(email) = ${normalizedEmail}
+    RETURNING id, full_name, email;
+  `;
+
+  if (updated.length === 0) {
+    return { error: 'No se encontró el usuario para actualizar.' };
+  }
+
+  const key = `password_reset_${token.trim()}`;
+  const rows = await sql`SELECT value FROM system_settings WHERE key = ${key} LIMIT 1;`;
+  if (rows.length > 0) {
+    let data = rows[0].value;
+    if (typeof data === 'string') {
+      try {
+        data = JSON.parse(data);
+      } catch {
+        /* ignore */
+      }
+    }
+    data.used = true;
+    data.used_at = new Date().toISOString();
+    await sql`
+      UPDATE system_settings
+      SET value = ${JSON.stringify(data)}, updated_at = now()
+      WHERE key = ${key};
+    `;
+  }
+
+  return { error: null, user: updated[0] };
+}
+
+export async function handleAdminSetPassword(userId: string, newPassword: string) {
+  const sql = getSql();
+  const updated = await sql`
+    UPDATE profiles
+    SET password_hash = crypt(${newPassword}, gen_salt('bf')), updated_at = now()
+    WHERE id = ${userId}
+    RETURNING id, full_name, email;
+  `;
+
+  if (updated.length === 0) {
+    return { error: 'No se encontró el usuario.' };
+  }
+
+  return { error: null, user: updated[0] };
+}
+

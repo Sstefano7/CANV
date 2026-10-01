@@ -123,12 +123,12 @@ export default function LoginPage() {
             <div className="form-group">
               <label htmlFor="login-password" className="form-label">
                 Contraseña
-                <span
+                <Link
+                  to="/olvide-contrasena"
                   className="form-label-link"
-                  title="La recuperación la gestiona la secretaría del club"
                 >
-                  ¿La olvidaste? Contactá a secretaría
-                </span>
+                  ¿Olvidaste tu contraseña?
+                </Link>
               </label>
               <div className="input-icon-wrap">
                 <input

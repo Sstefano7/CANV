@@ -6,7 +6,8 @@ import Pagination from '../../components/admin/Pagination';
 import type { Profile, TipoSocio, UserRole } from '../../context/AuthContext';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
-import { User, Settings } from '../../icons';
+import { User, Settings, Key, Mail, Lock } from '../../icons';
+import { adminSetUserPassword, requestPasswordReset } from '../../lib/passwordResetService';
 import './Admin.css';
 
 type Filter = 'todos' | 'pendiente' | 'aprobado' | 'rechazado';
@@ -45,6 +46,9 @@ export default function UsersPage() {
   const PAGE_SIZE = 20;
   const { toast } = useToast();
   const [confirmReject, setConfirmReject] = useState<string | null>(null);
+  const [resetModalUser, setResetModalUser] = useState<UserRow | null>(null);
+  const [manualPassword, setManualPassword] = useState('');
+  const [resetProcessing, setResetProcessing] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -192,6 +196,40 @@ export default function UsersPage() {
     setProcessing(null);
   };
 
+  const handleSendResetEmail = async (user: UserRow) => {
+    if (!user.email) {
+      toast('El usuario no tiene correo registrado.', 'error');
+      return;
+    }
+    setResetProcessing(true);
+    const res = await requestPasswordReset(user.email);
+    setResetProcessing(false);
+    if (res.ok) {
+      toast('Enlace de recuperación generado y enviado por correo.', 'success');
+      setResetModalUser(null);
+    } else {
+      toast(res.error || 'Error al enviar el enlace.', 'error');
+    }
+  };
+
+  const handleSetManualPassword = async () => {
+    if (!resetModalUser) return;
+    if (manualPassword.length < 6) {
+      toast('La contraseña debe tener al menos 6 caracteres.', 'error');
+      return;
+    }
+    setResetProcessing(true);
+    const res = await adminSetUserPassword(resetModalUser.id, manualPassword);
+    setResetProcessing(false);
+    if (res.success) {
+      toast(`Contraseña actualizada con éxito para ${resetModalUser.full_name || resetModalUser.email}.`, 'success');
+      setResetModalUser(null);
+      setManualPassword('');
+    } else {
+      toast(res.error || 'Error al cambiar la contraseña.', 'error');
+    }
+  };
+
   const filteredUsers = users.filter(
     (u) =>
       u.full_name?.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
@@ -226,6 +264,136 @@ export default function UsersPage() {
         }}
         onCancel={() => setConfirmReject(null)}
       />
+
+      {/* Modal de Restablecer Contraseña */}
+      {resetModalUser && (
+        <div
+          className="admin-modal-backdrop"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0,0,0,0.75)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: 'var(--space-4)',
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setResetModalUser(null);
+          }}
+        >
+          <div
+            className="admin-card"
+            style={{
+              maxWidth: 480,
+              width: '100%',
+              backgroundColor: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-lg)',
+              padding: 'var(--space-6)',
+              boxShadow: 'var(--shadow-xl)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '50%',
+                  background: 'rgba(239, 68, 68, 0.15)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Key size={20} />
+              </div>
+              <div>
+                <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, margin: 0, color: 'var(--color-text-primary)' }}>
+                  Gestión de Contraseña
+                </h3>
+                <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                  {resetModalUser.full_name || 'Usuario'} ({resetModalUser.email})
+                </p>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 'var(--space-5)' }}>
+              <div
+                style={{
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 'var(--space-4)',
+                  marginBottom: 'var(--space-4)',
+                }}
+              >
+                <h4 style={{ margin: '0 0 var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                  Opción 1: Enviar correo de recuperación
+                </h4>
+                <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-xs)', color: 'var(--color-text-light)' }}>
+                  Envía un enlace seguro al correo registrado del socio para que él mismo restablezca su contraseña.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => handleSendResetEmail(resetModalUser)}
+                  disabled={resetProcessing}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <Mail size={14} /> Enviar enlace por email
+                </button>
+              </div>
+
+              <div
+                style={{
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 'var(--space-4)',
+                }}
+              >
+                <h4 style={{ margin: '0 0 var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                  Opción 2: Asignar nueva clave manual
+                </h4>
+                <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-xs)', color: 'var(--color-text-light)' }}>
+                  Asigna una clave temporal directamente (útil para atención presencial en secretaría).
+                </p>
+                <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                  <input
+                    type="text"
+                    className="admin-input"
+                    placeholder="Nueva clave (mín 6 caracteres)"
+                    value={manualPassword}
+                    onChange={(e) => setManualPassword(e.target.value)}
+                    style={{ flex: 1, fontSize: '13px' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    onClick={handleSetManualPassword}
+                    disabled={resetProcessing || manualPassword.length < 6}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <Lock size={14} /> Guardar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setResetModalUser(null)}
+                disabled={resetProcessing}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="admin-card">
         {/* Filtros */}
@@ -418,6 +586,26 @@ export default function UsersPage() {
                     </td>
                     <td>
                       <div className="admin-action-btns">
+                        <button
+                          className="btn-approve"
+                          style={{
+                            backgroundColor: 'transparent',
+                            borderColor: 'var(--color-border)',
+                            color: 'var(--color-text-primary)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '4px 8px',
+                            fontSize: '11px',
+                          }}
+                          onClick={() => {
+                            setResetModalUser(user);
+                            setManualPassword('');
+                          }}
+                          title="Restablecer o gestionar contraseña"
+                        >
+                          <Key size={12} /> Clave
+                        </button>
                         {user.account_status === 'pendiente' && (
                           <>
                             <button

@@ -34,6 +34,8 @@ import DashboardPage from './pages/auth/DashboardPage';
 import PendingPage from './pages/auth/PendingPage';
 import RejectedPage from './pages/auth/RejectedPage';
 import ProfesorDashboardPage from './pages/auth/ProfesorDashboardPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 
 // Admin (Cargado perezosamente vía React.lazy para optimizar el bundle inicial)
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
@@ -241,6 +243,9 @@ export default function App() {
                 {/* Auth routes */}
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/registro" element={<RegisterPage />} />
+                <Route path="/olvide-contrasena" element={<ForgotPasswordPage />} />
+                <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
+                <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
 
                 {/* Páginas de estado de cuenta (accesibles sin aprobación) */}
                 <Route
