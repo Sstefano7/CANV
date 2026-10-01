@@ -273,6 +273,9 @@ export function canonicalizeLocation(rawKey: string): string {
     if (canonicalCity.toLowerCase() === canonicalRegion.toLowerCase()) {
       return canonicalCity;
     }
+    if (canonicalCity.toLowerCase() === 'buenos aires' && canonicalRegion === 'CABA') {
+      return 'CABA';
+    }
     return `${canonicalCity}, ${canonicalRegion}`;
   }
 
