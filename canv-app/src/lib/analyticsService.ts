@@ -23,6 +23,9 @@ const LOCAL_STORAGE_KEY = 'canv_site_analytics_v3';
 const VISITOR_ID_KEY = 'canv_visitor_uuid_v3';
 const VISITOR_GEO_KEY = 'canv_visitor_geo_v3';
 const GEO_RECORDED_KEY = 'canv_geo_recorded_v3';
+export const VISITOR_CANONICAL_LOC_KEY = 'canv_visitor_canonical_loc_v3';
+export const GPS_GRANTED_KEY = 'canv_gps_granted_v1';
+export const PROMPT_DISMISSED_KEY = 'canv_location_prompt_dismissed_v1';
 
 function getTodayStr(): string {
   return new Date().toISOString().split('T')[0];
@@ -420,6 +423,7 @@ export async function recordPageView(pathname: string): Promise<SiteAnalyticsDat
         newCountries[countryName] = (newCountries[countryName] || 0) + 1;
         try {
           localStorage.setItem(GEO_RECORDED_KEY, 'true');
+          localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, locName);
         } catch {
           // ignore
         }
@@ -494,6 +498,9 @@ export async function resetSiteAnalytics(): Promise<SiteAnalyticsData> {
     localStorage.removeItem(VISITOR_ID_KEY);
     localStorage.removeItem(GEO_RECORDED_KEY);
     localStorage.removeItem(VISITOR_GEO_KEY);
+    localStorage.removeItem(VISITOR_CANONICAL_LOC_KEY);
+    localStorage.removeItem(GPS_GRANTED_KEY);
+    localStorage.removeItem(PROMPT_DISMISSED_KEY);
     localStorage.removeItem('canv_visitor_uuid');
     localStorage.removeItem('canv_site_analytics_v2');
     localStorage.removeItem('canv_site_analytics');
@@ -523,3 +530,159 @@ export async function resetSiteAnalytics(): Promise<SiteAnalyticsData> {
   }
   return fresh;
 }
+
+/**
+ * Traduce coordenadas de GPS (latitud y longitud) al nombre real del pueblo/ciudad y provincia
+ */
+export async function reverseGeocodeCoords(lat: number, lon: number): Promise<VisitorGeoInfo | null> {
+  // 1. Intentar BigDataCloud (sin API key, rápido y específico en español)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=es`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      const rawCity = data.locality || data.city || '';
+      const rawRegion = data.principalSubdivision || '';
+      const country = data.countryName || 'Argentina';
+      if (rawCity || rawRegion) {
+        return {
+          city: rawCity.replace(/^Departamento\s+/i, '').replace(/^Distrito\s+/i, '').trim() || 'Desconocida',
+          region: rawRegion.replace(/^Provincia de\s+/i, '').trim(),
+          country,
+          countryCode: data.countryCode || 'AR',
+        };
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  // 2. Fallback Nominatim (OpenStreetMap)
+  try {
+    const controller2 = new AbortController();
+    const timer2 = setTimeout(() => controller2.abort(), 3500);
+    const res2 = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`,
+      { headers: { 'Accept-Language': 'es' }, signal: controller2.signal }
+    );
+    clearTimeout(timer2);
+    if (res2.ok) {
+      const data2 = await res2.json();
+      const addr = data2.address || {};
+      const rawTown =
+        addr.town ||
+        addr.village ||
+        addr.city ||
+        addr.municipality ||
+        addr.county ||
+        addr.state_district ||
+        '';
+      const cleanCity = rawTown
+        .replace(/^Junta de Gobierno de\s+/i, '')
+        .replace(/^Distrito\s+/i, '')
+        .replace(/^Departamento\s+/i, '')
+        .trim();
+      const region = (addr.state || '').replace(/^Provincia de\s+/i, '').trim();
+      return {
+        city: cleanCity || 'Desconocida',
+        region: region || '',
+        country: addr.country || 'Argentina',
+        countryCode: (addr.country_code || 'AR').toUpperCase(),
+      };
+    }
+  } catch {
+    // fallback
+  }
+
+  return null;
+}
+
+/**
+ * Solicita geolocalización GPS al usuario para registrar su ciudad/pueblo real con máxima precisión.
+ * Si ya se había registrado una IP errónea (ej. Benavídez por 4G), la descuenta y suma la localidad correcta.
+ */
+export async function requestGpsLocationUpgrade(): Promise<{
+  success: boolean;
+  location?: string;
+  error?: string;
+}> {
+  if (typeof window === 'undefined' || !navigator.geolocation) {
+    return { success: false, error: 'Tu dispositivo o navegador no soporta geolocalización.' };
+  }
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const geoInfo = await reverseGeocodeCoords(latitude, longitude);
+          if (!geoInfo) {
+            resolve({ success: false, error: 'No se pudo determinar el nombre de la localidad.' });
+            return;
+          }
+
+          const newLoc = formatLocationName(geoInfo);
+          const oldLoc = localStorage.getItem(VISITOR_CANONICAL_LOC_KEY);
+
+          localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(geoInfo));
+          localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, newLoc);
+          localStorage.setItem(GEO_RECORDED_KEY, 'true');
+          localStorage.setItem(GPS_GRANTED_KEY, 'true');
+
+          // Actualizar en la base de datos Neon (reemplazando la ubicación previa por la del GPS)
+          try {
+            const current = await getSiteAnalytics();
+            const updatedLocations = { ...(current.locations || {}) };
+
+            if (oldLoc && oldLoc !== newLoc && updatedLocations[oldLoc]) {
+              updatedLocations[oldLoc] -= 1;
+              if (updatedLocations[oldLoc] <= 0) {
+                delete updatedLocations[oldLoc];
+              }
+            }
+
+            updatedLocations[newLoc] = (updatedLocations[newLoc] || 0) + 1;
+            const finalMerged = mergeLocations(updatedLocations);
+
+            const updated: SiteAnalyticsData = {
+              ...current,
+              locations: finalMerged,
+              lastUpdated: new Date().toISOString(),
+            };
+
+            setLocalCache(updated);
+
+            await db
+              .from('system_settings')
+              .update({ value: updated, updated_at: new Date().toISOString() })
+              .eq('key', SETTINGS_KEY);
+          } catch (dbErr) {
+            console.warn('Analytics: error actualizando ubicación GPS en DB', dbErr);
+          }
+
+          resolve({ success: true, location: newLoc });
+        } catch (err: any) {
+          resolve({ success: false, error: err?.message || 'Error procesando coordenadas GPS.' });
+        }
+      },
+      (err) => {
+        let msg = 'No se pudo obtener la ubicación.';
+        if (err.code === 1) {
+          msg = 'Permiso denegado por el usuario.';
+        } else if (err.code === 2) {
+          msg = 'La señal de ubicación no está disponible.';
+        } else if (err.code === 3) {
+          msg = 'El tiempo de espera para el GPS se agotó.';
+        }
+        resolve({ success: false, error: msg });
+      },
+      { timeout: 9000, enableHighAccuracy: true, maximumAge: 30000 }
+    );
+  });
+}
+
