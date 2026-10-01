@@ -643,38 +643,185 @@ export async function reverseGeocodeCoords(rawLat: number, rawLon: number): Prom
 }
 
 /**
- * Obtiene la posición del dispositivo de manera ultra segura y tolerante a fallos.
+ * Consulta de respaldo por IP/red cuando el sensor GPS del navegador no está disponible,
+ * está en una PC de escritorio sin Wi-Fi/GPS, o el tiempo de espera del satélite se agotó.
+ * Es instantáneo, no requiere permisos invasivos y detecta la ciudad/provincia con precisión.
+ */
+async function getFallbackIpGeo(): Promise<VisitorGeoInfo | null> {
+  // 1. ipwho.is (provee latitud, longitud, ciudad y provincia)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch('https://ipwho.is/', { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success !== false) {
+        if (data.latitude && data.longitude) {
+          const refined = await reverseGeocodeCoords(data.latitude, data.longitude);
+          if (refined) return refined;
+        }
+        let regionName = data.region ? String(data.region).replace(/\s+Province$/i, '').trim() : '';
+        const regionCode = data.region_code ? String(data.region_code).toUpperCase() : '';
+        if (data.country_code === 'AR' && regionCode && ARGENTINA_PROVINCES[regionCode]) {
+          regionName = ARGENTINA_PROVINCES[regionCode];
+        }
+        return {
+          city: data.city || 'Desconocida',
+          region: regionName,
+          country: data.country || 'Argentina',
+          countryCode: data.country_code || 'AR',
+        };
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  // 2. /api/geo (endpoint de Vercel/Cloudflare)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch('/api/geo', { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success && (data.city || data.region)) {
+        if (data.latitude && data.longitude) {
+          const refined = await reverseGeocodeCoords(data.latitude, data.longitude);
+          if (refined) return refined;
+        }
+        return {
+          city: data.city || 'Desconocida',
+          region: data.region || '',
+          country: data.country || 'Argentina',
+          countryCode: data.countryCode || 'AR',
+        };
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  // 3. freeipapi.com
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch('https://freeipapi.com/api/json', { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && (data.cityName || data.countryName)) {
+        if (data.latitude && data.longitude) {
+          const refined = await reverseGeocodeCoords(data.latitude, data.longitude);
+          if (refined) return refined;
+        }
+        return {
+          city: data.cityName || 'Desconocida',
+          region: data.regionName || '',
+          country: data.countryName || 'Argentina',
+          countryCode: data.countryCode || 'AR',
+        };
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  return null;
+}
+
+/**
+ * Obtiene la posición del dispositivo de manera tolerante a fallos.
  * SEGURIDAD Y PRIVACIDAD:
- * 1. Intenta primero por triangulación rápida de red/Wi-Fi (enableHighAccuracy: false).
- *    Responde en menos de 1 segundo, no agota la batería, funciona bajo techo y en PCs,
- *    y evita el típico error de "tiempo de espera agotado" de los satélites.
- * 2. Si falla por señal o tiempo de espera, intenta con GPS asistido extendiendo el plazo a 18s.
+ * 1. Usa watchPosition + getCurrentPosition para capturar inmediatamente la posición de red o caché.
+ * 2. Si falla en el navegador (ej: PC de escritorio sin GPS), no traba la aplicación y permite el fallback IP.
  * 3. En cuanto se obtiene la posición, se redondea a 2 decimales (área de ~1.1 km).
- *    Es físicamente imposible identificar calles, casas o personas.
  */
 async function getSafeCoarsePosition(): Promise<{ lat: number; lon: number }> {
   const queryBrowser = (enableHighAccuracy: boolean, timeout: number) => {
     return new Promise<GeolocationPosition>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        enableHighAccuracy,
-        timeout,
-        maximumAge: 300000, // acepta caché válida de hasta 5 minutos
-      });
+      let isDone = false;
+      let watchId: number | null = null;
+
+      const timer = setTimeout(() => {
+        if (!isDone) {
+          isDone = true;
+          if (watchId !== null) {
+            try {
+              navigator.geolocation.clearWatch(watchId);
+            } catch {
+              // ignore
+            }
+          }
+          reject({ code: 3, message: 'Timeout' });
+        }
+      }, timeout);
+
+      const onSuccess = (pos: GeolocationPosition) => {
+        if (!isDone) {
+          isDone = true;
+          clearTimeout(timer);
+          if (watchId !== null) {
+            try {
+              navigator.geolocation.clearWatch(watchId);
+            } catch {
+              // ignore
+            }
+          }
+          resolve(pos);
+        }
+      };
+
+      const onError = (err: GeolocationPositionError) => {
+        if (!isDone && err.code === 1) {
+          // Permiso denegado activamente por el usuario
+          isDone = true;
+          clearTimeout(timer);
+          if (watchId !== null) {
+            try {
+              navigator.geolocation.clearWatch(watchId);
+            } catch {
+              // ignore
+            }
+          }
+          reject(err);
+        }
+      };
+
+      // 1. watchPosition responde inmediatamente con la caché o red en Chrome/Android
+      try {
+        watchId = navigator.geolocation.watchPosition(onSuccess, onError, {
+          enableHighAccuracy,
+          timeout,
+          maximumAge: 600000,
+        });
+      } catch {
+        // ignore
+      }
+
+      // 2. getCurrentPosition en paralelo por compatibilidad
+      try {
+        navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+          enableHighAccuracy,
+          timeout,
+          maximumAge: 600000,
+        });
+      } catch {
+        // ignore
+      }
     });
   };
 
   let pos: GeolocationPosition;
   try {
-    // Fase 1: Rápida por Wi-Fi / Celular (<1s, funciona bajo techo)
-    pos = await queryBrowser(false, 10000);
+    // Fase 1: Rápida por red/Wi-Fi (máx 6s)
+    pos = await queryBrowser(false, 6000);
   } catch (err: any) {
-    // Si el usuario rechazó el permiso (código 1), no reintentar
-    if (err?.code === 1) {
-      throw err;
-    }
-    // Fase 2: Respaldo por GPS con tiempo de espera más amplio (18s)
+    if (err?.code === 1) throw err;
+    // Fase 2: GPS asistido (máx 6s)
     try {
-      pos = await queryBrowser(true, 18000);
+      pos = await queryBrowser(true, 6000);
     } catch (err2: any) {
       throw err2;
     }
@@ -689,82 +836,86 @@ async function getSafeCoarsePosition(): Promise<{ lat: number; lon: number }> {
 
 /**
  * Solicita geolocalización al usuario de forma segura y anónima para registrar su ciudad/pueblo real.
- * Si ya se había registrado una IP errónea (ej. Benavídez por 4G), la descuenta y suma la localidad correcta.
+ * Cuenta con fallback automático por red IP en caso de timeout de satélite o dispositivo sin GPS.
  */
 export async function requestGpsLocationUpgrade(): Promise<{
   success: boolean;
   location?: string;
   error?: string;
 }> {
-  if (typeof window === 'undefined' || !navigator.geolocation) {
-    return { success: false, error: 'Tu dispositivo o navegador no soporta geolocalización.' };
-  }
+  let geoInfo: VisitorGeoInfo | null = null;
 
-  try {
-    const { lat, lon } = await getSafeCoarsePosition();
-    const geoInfo = await reverseGeocodeCoords(lat, lon);
-
-    if (!geoInfo) {
-      return {
-        success: false,
-        error: 'No se pudo determinar el nombre de tu localidad. Podés seleccionarla de la lista.',
-      };
-    }
-
-    const newLoc = formatLocationName(geoInfo);
-    const oldLoc = localStorage.getItem(VISITOR_CANONICAL_LOC_KEY);
-
-    // Solo guardamos el nombre de la ciudad/provincia (NUNCA coordenadas ni datos privados)
-    localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(geoInfo));
-    localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, newLoc);
-    localStorage.setItem(GEO_RECORDED_KEY, 'true');
-    localStorage.setItem(GPS_GRANTED_KEY, 'true');
-
-    // Actualizar en Neon DB (restando la ubicación errónea previa y sumando la real)
+  // 1. Intentar por GPS / Sensor del navegador
+  if (typeof window !== 'undefined' && navigator.geolocation) {
     try {
-      const current = await getSiteAnalytics();
-      const updatedLocations = { ...(current.locations || {}) };
-
-      if (oldLoc && oldLoc !== newLoc && updatedLocations[oldLoc]) {
-        updatedLocations[oldLoc] -= 1;
-        if (updatedLocations[oldLoc] <= 0) {
-          delete updatedLocations[oldLoc];
-        }
+      const { lat, lon } = await getSafeCoarsePosition();
+      geoInfo = await reverseGeocodeCoords(lat, lon);
+    } catch (sensorErr: any) {
+      if (sensorErr?.code === 1) {
+        console.info('Permiso GPS no concedido, utilizando fallback de red IP...');
+      } else {
+        console.info('GPS no disponible o tiempo agotado, utilizando fallback de red IP...');
       }
-
-      updatedLocations[newLoc] = (updatedLocations[newLoc] || 0) + 1;
-      const finalMerged = mergeLocations(updatedLocations);
-
-      const updated: SiteAnalyticsData = {
-        ...current,
-        locations: finalMerged,
-        lastUpdated: new Date().toISOString(),
-      };
-
-      setLocalCache(updated);
-
-      await db
-        .from('system_settings')
-        .update({ value: updated, updated_at: new Date().toISOString() })
-        .eq('key', SETTINGS_KEY);
-    } catch (dbErr) {
-      console.warn('Analytics: error actualizando ubicación en DB', dbErr);
     }
-
-    return { success: true, location: newLoc };
-  } catch (err: any) {
-    let msg = 'No se pudo obtener la ubicación.';
-    if (err?.code === 1) {
-      msg = 'Permiso denegado por el navegador. Podés elegir tu localidad de la lista.';
-    } else if (err?.code === 2) {
-      msg = 'Señal de ubicación no disponible. Podés elegir tu localidad de la lista.';
-    } else if (err?.code === 3) {
-      msg = 'El tiempo de espera se agotó. Podés seleccionar tu localidad directamente.';
-    } else if (err?.message) {
-      msg = err.message;
-    }
-    return { success: false, error: msg };
   }
+
+  // 2. Fallback automático transparente por IP / Red (evita errores de tiempo agotado)
+  if (!geoInfo) {
+    try {
+      geoInfo = await getFallbackIpGeo();
+    } catch {
+      // fallback failed
+    }
+  }
+
+  if (!geoInfo) {
+    return {
+      success: false,
+      error: 'No se pudo determinar tu localidad en este momento.',
+    };
+  }
+
+  const newLoc = formatLocationName(geoInfo);
+  const oldLoc = localStorage.getItem(VISITOR_CANONICAL_LOC_KEY);
+
+  // Guardar localidad de forma segura
+  localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(geoInfo));
+  localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, newLoc);
+  localStorage.setItem(GEO_RECORDED_KEY, 'true');
+  localStorage.setItem(GPS_GRANTED_KEY, 'true');
+
+  // Actualizar en Neon DB (restando la ubicación errónea previa y sumando la real)
+  try {
+    const current = await getSiteAnalytics();
+    const updatedLocations = { ...(current.locations || {}) };
+
+    if (oldLoc && oldLoc !== newLoc && updatedLocations[oldLoc]) {
+      updatedLocations[oldLoc] -= 1;
+      if (updatedLocations[oldLoc] <= 0) {
+        delete updatedLocations[oldLoc];
+      }
+    }
+
+    updatedLocations[newLoc] = (updatedLocations[newLoc] || 0) + 1;
+    const finalMerged = mergeLocations(updatedLocations);
+
+    const updated: SiteAnalyticsData = {
+      ...current,
+      locations: finalMerged,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    setLocalCache(updated);
+
+    await db
+      .from('system_settings')
+      .update({ value: updated, updated_at: new Date().toISOString() })
+      .eq('key', SETTINGS_KEY);
+  } catch (dbErr) {
+    console.warn('Analytics: error actualizando ubicación en DB', dbErr);
+  }
+
+  return { success: true, location: newLoc };
 }
 
 /**

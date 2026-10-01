@@ -2,19 +2,9 @@ import { useState, useEffect } from 'react';
 import { MapPin, X, CheckCircle, Shield } from '../../icons';
 import {
   requestGpsLocationUpgrade,
-  registerManualLocation,
   GPS_GRANTED_KEY,
   PROMPT_DISMISSED_KEY,
 } from '../../lib/analyticsService';
-
-const QUICK_TOWNS = [
-  'Nueva Vizcaya',
-  'Federal',
-  'Conscripto Bernardi',
-  'Sauce de Luna',
-  'Concordia',
-  'Paraná',
-];
 
 export default function LocationPromptBanner() {
   const [visible, setVisible] = useState(false);
@@ -22,8 +12,6 @@ export default function LocationPromptBanner() {
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [detectedLoc, setDetectedLoc] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [showCustomInput, setShowCustomInput] = useState(false);
-  const [customCity, setCustomCity] = useState('');
 
   useEffect(() => {
     // Si ya concedió ubicación o cerró el cartel anteriormente, no mostrar
@@ -71,7 +59,7 @@ export default function LocationPromptBanner() {
         }, 3500);
       } else {
         setStatus('error');
-        setErrorMsg(result.error || 'No se pudo acceder al sensor del dispositivo.');
+        setErrorMsg(result.error || 'No se pudo acceder a la ubicación.');
       }
     } catch {
       setStatus('error');
@@ -79,31 +67,6 @@ export default function LocationPromptBanner() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleSelectTown = async (townName: string) => {
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      const result = await registerManualLocation(townName, 'Entre Ríos');
-      if (result.success) {
-        setStatus('success');
-        setDetectedLoc(result.location);
-        setTimeout(() => {
-          setVisible(false);
-        }, 3500);
-      }
-    } catch {
-      setErrorMsg('Error al registrar la localidad.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCustomSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customCity.trim()) return;
-    handleSelectTown(customCity.trim());
   };
 
   return (
@@ -114,7 +77,7 @@ export default function LocationPromptBanner() {
         bottom: '24px',
         right: '24px',
         zIndex: 9999,
-        maxWidth: '430px',
+        maxWidth: '420px',
         width: 'calc(100vw - 32px)',
         background: 'rgba(15, 23, 42, 0.96)',
         backdropFilter: 'blur(16px)',
@@ -267,8 +230,8 @@ export default function LocationPromptBanner() {
               color: '#ffffff',
               border: 'none',
               borderRadius: '8px',
-              padding: '9px 14px',
-              fontSize: '0.82rem',
+              padding: '10px 14px',
+              fontSize: '0.84rem',
               fontWeight: 600,
               cursor: loading ? 'not-allowed' : 'pointer',
               opacity: loading ? 0.75 : 1,
@@ -276,7 +239,7 @@ export default function LocationPromptBanner() {
               alignItems: 'center',
               justifyContent: 'center',
               gap: '6px',
-              marginBottom: '10px',
+              marginBottom: '6px',
               transition: 'background 0.15s ease',
             }}
           >
@@ -290,105 +253,8 @@ export default function LocationPromptBanner() {
             )}
           </button>
 
-          {/* Opciones directas manuales (Cero GPS, Cero riesgo) */}
-          <div style={{ marginTop: '8px' }}>
-            <div style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600, marginBottom: '6px' }}>
-              O elegí tu localidad directamente (sin usar GPS):
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {QUICK_TOWNS.map((town) => (
-                <button
-                  key={town}
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleSelectTown(town)}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    color: '#e2e8f0',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    borderRadius: '6px',
-                    padding: '4px 8px',
-                    fontSize: '0.72rem',
-                    cursor: loading ? 'not-allowed' : 'pointer',
-                    fontWeight: 500,
-                    transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(34, 197, 94, 0.18)';
-                    e.currentTarget.style.borderColor = 'rgba(34, 197, 94, 0.35)';
-                    e.currentTarget.style.color = '#86efac';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)';
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)';
-                    e.currentTarget.style.color = '#e2e8f0';
-                  }}
-                >
-                  📍 {town}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={() => setShowCustomInput(!showCustomInput)}
-                style={{
-                  background: showCustomInput ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.06)',
-                  color: showCustomInput ? '#93c5fd' : '#cbd5e1',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  borderRadius: '6px',
-                  padding: '4px 8px',
-                  fontSize: '0.72rem',
-                  cursor: 'pointer',
-                  fontWeight: 500,
-                }}
-              >
-                ✏️ Otra...
-              </button>
-            </div>
-
-            {/* Input personalizado si toca 'Otra...' */}
-            {showCustomInput && (
-              <form onSubmit={handleCustomSubmit} style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                <input
-                  type="text"
-                  placeholder="Escribí tu pueblo o ciudad..."
-                  value={customCity}
-                  onChange={(e) => setCustomCity(e.target.value)}
-                  style={{
-                    flex: 1,
-                    background: 'rgba(0, 0, 0, 0.3)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    borderRadius: '6px',
-                    padding: '6px 10px',
-                    color: '#f8fafc',
-                    fontSize: '0.75rem',
-                    outline: 'none',
-                  }}
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  disabled={!customCity.trim() || loading}
-                  style={{
-                    background: '#16a34a',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    padding: '6px 12px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: !customCity.trim() || loading ? 'not-allowed' : 'pointer',
-                    opacity: !customCity.trim() || loading ? 0.6 : 1,
-                  }}
-                >
-                  Guardar
-                </button>
-              </form>
-            )}
-          </div>
-
           {/* Pie */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
             <button
               type="button"
               onClick={handleDismiss}

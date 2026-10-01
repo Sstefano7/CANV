@@ -85,6 +85,11 @@ export default async function handler(req: any, res: any) {
       });
     }
 
+    const rawLat = req.headers['x-vercel-ip-latitude'];
+    const rawLon = req.headers['x-vercel-ip-longitude'];
+    const latitude = rawLat ? parseFloat(String(rawLat)) : undefined;
+    const longitude = rawLon ? parseFloat(String(rawLon)) : undefined;
+
     return res.status(200).json({
       success: true,
       city: city || 'Desconocida',
@@ -92,6 +97,8 @@ export default async function handler(req: any, res: any) {
       regionCode,
       country,
       countryCode,
+      latitude,
+      longitude,
       ip: clientIp || '',
     });
   } catch (error: any) {
