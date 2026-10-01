@@ -176,17 +176,134 @@ export async function fetchVisitorGeo(): Promise<VisitorGeoInfo | null> {
   return null;
 }
 
+// Mapeo exhaustivo para normalización de provincias argentinas
+const PROVINCES_MAP: Record<string, string> = {
+  'buenos aires': 'Buenos Aires',
+  'caba': 'CABA',
+  'ciudad autonoma de buenos aires': 'CABA',
+  'ciudad de buenos aires': 'CABA',
+  'distrito federal': 'CABA',
+  'entre rios': 'Entre Ríos',
+  'cordoba': 'Córdoba',
+  'santa fe': 'Santa Fe',
+  'mendoza': 'Mendoza',
+  'tucuman': 'Tucumán',
+  'corrientes': 'Corrientes',
+  'misiones': 'Misiones',
+  'chaco': 'Chaco',
+  'formosa': 'Formosa',
+  'salta': 'Salta',
+  'jujuy': 'Jujuy',
+  'catamarca': 'Catamarca',
+  'la rioja': 'La Rioja',
+  'san juan': 'San Juan',
+  'san luis': 'San Luis',
+  'la pampa': 'La Pampa',
+  'neuquen': 'Neuquén',
+  'rio negro': 'Río Negro',
+  'chubut': 'Chubut',
+  'santa cruz': 'Santa Cruz',
+  'tierra del fuego': 'Tierra del Fuego',
+  'santiago del estero': 'Santiago del Estero',
+};
+
+// Mapeo exhaustivo para normalización de ciudades argentinas con sus acentos correctos
+const CITIES_MAP: Record<string, string> = {
+  'parana': 'Paraná',
+  'zarate': 'Zárate',
+  'campana': 'Campana',
+  'rosario': 'Rosario',
+  'gualeguaychu': 'Gualeguaychú',
+  'gualeguay': 'Gualeguay',
+  'concordia': 'Concordia',
+  'colon': 'Colón',
+  'federal': 'Federal',
+  'nueva vizcaya': 'Nueva Vizcaya',
+  'chajari': 'Chajarí',
+  'villaguay': 'Villaguay',
+  'victoria': 'Victoria',
+  'la paz': 'La Paz',
+  'nogoya': 'Nogoyá',
+  'diamante': 'Diamante',
+  'san salvador': 'San Salvador',
+  'benavidez': 'Benavídez',
+  'general pacheco': 'General Pacheco',
+  'pacheco': 'General Pacheco',
+  'tigre': 'Tigre',
+  'san nicolas': 'San Nicolás',
+  'pergamino': 'Pergamino',
+  'mar del plata': 'Mar del Plata',
+  'bahia blanca': 'Bahía Blanca',
+  'la plata': 'La Plata',
+  'avellaneda': 'Avellaneda',
+  'quilmes': 'Quilmes',
+  'lanus': 'Lanús',
+  'san martin': 'San Martín',
+  'vicente lopez': 'Vicente López',
+  'san isidro': 'San Isidro',
+};
+
+function removeDiacritics(str: string): string {
+  return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Convierte cualquier texto de ubicación (con o sin tildes, con sufijos como 'Province')
+ * en su forma canónica limpia y oficial.
+ * Ej: 'Parana, Entre Rios' -> 'Paraná, Entre Ríos'
+ */
+export function canonicalizeLocation(rawKey: string): string {
+  if (!rawKey) return 'Desconocida';
+  const clean = rawKey
+    .trim()
+    .replace(/\s+Province$/i, '')
+    .replace(/\s+Department$/i, '');
+
+  if (clean.includes(',')) {
+    const parts = clean.split(',').map((p) => p.trim());
+    const cityRaw = parts[0];
+    const regionRaw = parts.slice(1).join(', ').trim();
+
+    const cityNormKey = removeDiacritics(cityRaw).toLowerCase();
+    const regionNormKey = removeDiacritics(regionRaw).toLowerCase();
+
+    const canonicalCity = CITIES_MAP[cityNormKey] || cityRaw;
+    const canonicalRegion = PROVINCES_MAP[regionNormKey] || regionRaw;
+
+    if (canonicalCity.toLowerCase() === canonicalRegion.toLowerCase()) {
+      return canonicalCity;
+    }
+    return `${canonicalCity}, ${canonicalRegion}`;
+  }
+
+  const normKey = removeDiacritics(clean).toLowerCase();
+  return CITIES_MAP[normKey] || PROVINCES_MAP[normKey] || clean;
+}
+
+/**
+ * Fusión de ubicaciones para unificar registros duplicados por acentos o formatos
+ */
+export function mergeLocations(rawLocations: Record<string, number> = {}): Record<string, number> {
+  const merged: Record<string, number> = {};
+  for (const [key, count] of Object.entries(rawLocations)) {
+    if (!key || typeof count !== 'number' || count <= 0) continue;
+    const canonical = canonicalizeLocation(key);
+    merged[canonical] = (merged[canonical] || 0) + count;
+  }
+  return merged;
+}
+
 export function formatLocationName(geo: VisitorGeoInfo): string {
   const city = geo.city && geo.city !== 'Desconocida' ? geo.city.trim() : '';
   const region = geo.region && geo.region !== 'Desconocida' ? geo.region.trim() : '';
 
+  let raw = '';
   if (city && region) {
-    if (city.toLowerCase() === region.toLowerCase()) {
-      return city;
-    }
-    return `${city}, ${region}`;
+    raw = `${city}, ${region}`;
+  } else {
+    raw = city || region || geo.country || 'Desconocida';
   }
-  return city || region || geo.country || 'Desconocida';
+  return canonicalizeLocation(raw);
 }
 
 const DEFAULT_ANALYTICS: SiteAnalyticsData = {
@@ -208,7 +325,7 @@ function getLocalCache(): SiteAnalyticsData {
       if (typeof parsed.totalVisits === 'number') {
         const today = getTodayStr();
         parsed.todayVisits = parsed.dailyHistory?.[today] || 0;
-        parsed.locations = parsed.locations || {};
+        parsed.locations = mergeLocations(parsed.locations || {});
         parsed.countries = parsed.countries || {};
         return parsed;
       }
@@ -242,7 +359,7 @@ export async function getSiteAnalytics(): Promise<SiteAnalyticsData> {
       const val = data.value as unknown as SiteAnalyticsData;
       const today = getTodayStr();
       val.todayVisits = val.dailyHistory?.[today] || 0;
-      val.locations = val.locations || {};
+      val.locations = mergeLocations(val.locations || {});
       val.countries = val.countries || {};
       setLocalCache(val);
       return val;
@@ -288,7 +405,7 @@ export async function recordPageView(pathname: string): Promise<SiteAnalyticsDat
 
     // Registrar ubicación geográfica para nuevos visitantes o si aún no se registró en este navegador
     const isGeoAlreadyRecorded = localStorage.getItem(GEO_RECORDED_KEY) === 'true';
-    const newLocations = { ...(current.locations || {}) };
+    const newLocations = mergeLocations(current.locations || {});
     const newCountries = { ...(current.countries || {}) };
 
     if (!isGeoAlreadyRecorded) {
