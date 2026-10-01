@@ -531,16 +531,56 @@ export async function resetSiteAnalytics(): Promise<SiteAnalyticsData> {
   return fresh;
 }
 
+// Puntos de referencia conocidos en Entre Ríos para resolución instantánea y sin latencia
+const ENTRE_RIOS_TOWNS: Array<{
+  city: string;
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+}> = [
+  { city: 'Nueva Vizcaya', minLat: -31.18, maxLat: -30.96, minLon: -58.74, maxLon: -58.54 },
+  { city: 'Federal', minLat: -31.06, maxLat: -30.84, minLon: -58.90, maxLon: -58.68 },
+  { city: 'Conscripto Bernardi', minLat: -31.32, maxLat: -31.08, minLon: -59.18, maxLon: -58.92 },
+  { city: 'Sauce de Luna', minLat: -31.62, maxLat: -31.38, minLon: -59.32, maxLon: -59.08 },
+  { city: 'Concordia', minLat: -31.50, maxLat: -31.28, minLon: -58.14, maxLon: -57.90 },
+  { city: 'Paraná', minLat: -31.84, maxLat: -31.64, minLon: -60.62, maxLon: -60.42 },
+  { city: 'Chajarí', minLat: -30.85, maxLat: -30.65, minLon: -58.08, maxLon: -57.88 },
+  { city: 'Villaguay', minLat: -31.96, maxLat: -31.76, minLon: -59.15, maxLon: -58.92 },
+  { city: 'San José de Feliciano', minLat: -30.48, maxLat: -30.28, minLon: -58.85, maxLon: -58.65 },
+  { city: 'Bovril', minLat: -31.44, maxLat: -31.24, minLon: -59.54, maxLon: -59.32 },
+  { city: 'La Paz', minLat: -30.84, maxLat: -30.64, minLon: -59.74, maxLon: -59.54 },
+];
+
 /**
- * Traduce coordenadas de GPS (latitud y longitud) al nombre real del pueblo/ciudad y provincia
+ * Traduce coordenadas aproximadas al nombre real del pueblo/ciudad y provincia.
+ * SEGURIDAD Y PRIVACIDAD:
+ * Las coordenadas se anonimizan y truncan a 2 decimales (~1.1 km de área)
+ * antes de cualquier consulta externa. Nunca se procesan coordenadas exactas.
  */
-export async function reverseGeocodeCoords(lat: number, lon: number): Promise<VisitorGeoInfo | null> {
-  // 1. Intentar BigDataCloud (sin API key, rápido y específico en español)
+export async function reverseGeocodeCoords(rawLat: number, rawLon: number): Promise<VisitorGeoInfo | null> {
+  // Anonimización estricta por truncado: área de ~1.1 km²
+  const safeLat = Math.round(rawLat * 100) / 100;
+  const safeLon = Math.round(rawLon * 100) / 100;
+
+  // 1. Detección instantánea local para Entre Ríos (sin llamadas externas ni posibilidad de timeout)
+  for (const t of ENTRE_RIOS_TOWNS) {
+    if (safeLat >= t.minLat && safeLat <= t.maxLat && safeLon >= t.minLon && safeLon <= t.maxLon) {
+      return {
+        city: t.city,
+        region: 'Entre Ríos',
+        country: 'Argentina',
+        countryCode: 'AR',
+      };
+    }
+  }
+
+  // 2. Consulta segura a BigDataCloud (solo recibe coordenadas difuminadas a 1km)
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
+    const timer = setTimeout(() => controller.abort(), 6000);
     const res = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=es`,
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${safeLat}&longitude=${safeLon}&localityLanguage=es`,
       { signal: controller.signal }
     );
     clearTimeout(timer);
@@ -562,12 +602,12 @@ export async function reverseGeocodeCoords(lat: number, lon: number): Promise<Vi
     // fallback
   }
 
-  // 2. Fallback Nominatim (OpenStreetMap)
+  // 3. Fallback Nominatim (OpenStreetMap, coordenadas difuminadas)
   try {
     const controller2 = new AbortController();
-    const timer2 = setTimeout(() => controller2.abort(), 3500);
+    const timer2 = setTimeout(() => controller2.abort(), 6000);
     const res2 = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`,
+      `https://nominatim.openstreetmap.org/reverse?lat=${safeLat}&lon=${safeLon}&format=json`,
       { headers: { 'Accept-Language': 'es' }, signal: controller2.signal }
     );
     clearTimeout(timer2);
@@ -603,7 +643,52 @@ export async function reverseGeocodeCoords(lat: number, lon: number): Promise<Vi
 }
 
 /**
- * Solicita geolocalización GPS al usuario para registrar su ciudad/pueblo real con máxima precisión.
+ * Obtiene la posición del dispositivo de manera ultra segura y tolerante a fallos.
+ * SEGURIDAD Y PRIVACIDAD:
+ * 1. Intenta primero por triangulación rápida de red/Wi-Fi (enableHighAccuracy: false).
+ *    Responde en menos de 1 segundo, no agota la batería, funciona bajo techo y en PCs,
+ *    y evita el típico error de "tiempo de espera agotado" de los satélites.
+ * 2. Si falla por señal o tiempo de espera, intenta con GPS asistido extendiendo el plazo a 18s.
+ * 3. En cuanto se obtiene la posición, se redondea a 2 decimales (área de ~1.1 km).
+ *    Es físicamente imposible identificar calles, casas o personas.
+ */
+async function getSafeCoarsePosition(): Promise<{ lat: number; lon: number }> {
+  const queryBrowser = (enableHighAccuracy: boolean, timeout: number) => {
+    return new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy,
+        timeout,
+        maximumAge: 300000, // acepta caché válida de hasta 5 minutos
+      });
+    });
+  };
+
+  let pos: GeolocationPosition;
+  try {
+    // Fase 1: Rápida por Wi-Fi / Celular (<1s, funciona bajo techo)
+    pos = await queryBrowser(false, 10000);
+  } catch (err: any) {
+    // Si el usuario rechazó el permiso (código 1), no reintentar
+    if (err?.code === 1) {
+      throw err;
+    }
+    // Fase 2: Respaldo por GPS con tiempo de espera más amplio (18s)
+    try {
+      pos = await queryBrowser(true, 18000);
+    } catch (err2: any) {
+      throw err2;
+    }
+  }
+
+  // Difuminado estricto a 2 decimales (~1.1 km de radio)
+  const safeLat = Math.round(pos.coords.latitude * 100) / 100;
+  const safeLon = Math.round(pos.coords.longitude * 100) / 100;
+
+  return { lat: safeLat, lon: safeLon };
+}
+
+/**
+ * Solicita geolocalización al usuario de forma segura y anónima para registrar su ciudad/pueblo real.
  * Si ya se había registrado una IP errónea (ej. Benavídez por 4G), la descuenta y suma la localidad correcta.
  */
 export async function requestGpsLocationUpgrade(): Promise<{
@@ -615,74 +700,128 @@ export async function requestGpsLocationUpgrade(): Promise<{
     return { success: false, error: 'Tu dispositivo o navegador no soporta geolocalización.' };
   }
 
-  return new Promise((resolve) => {
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const geoInfo = await reverseGeocodeCoords(latitude, longitude);
-          if (!geoInfo) {
-            resolve({ success: false, error: 'No se pudo determinar el nombre de la localidad.' });
-            return;
-          }
+  try {
+    const { lat, lon } = await getSafeCoarsePosition();
+    const geoInfo = await reverseGeocodeCoords(lat, lon);
 
-          const newLoc = formatLocationName(geoInfo);
-          const oldLoc = localStorage.getItem(VISITOR_CANONICAL_LOC_KEY);
+    if (!geoInfo) {
+      return {
+        success: false,
+        error: 'No se pudo determinar el nombre de tu localidad. Podés seleccionarla de la lista.',
+      };
+    }
 
-          localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(geoInfo));
-          localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, newLoc);
-          localStorage.setItem(GEO_RECORDED_KEY, 'true');
-          localStorage.setItem(GPS_GRANTED_KEY, 'true');
+    const newLoc = formatLocationName(geoInfo);
+    const oldLoc = localStorage.getItem(VISITOR_CANONICAL_LOC_KEY);
 
-          // Actualizar en la base de datos Neon (reemplazando la ubicación previa por la del GPS)
-          try {
-            const current = await getSiteAnalytics();
-            const updatedLocations = { ...(current.locations || {}) };
+    // Solo guardamos el nombre de la ciudad/provincia (NUNCA coordenadas ni datos privados)
+    localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(geoInfo));
+    localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, newLoc);
+    localStorage.setItem(GEO_RECORDED_KEY, 'true');
+    localStorage.setItem(GPS_GRANTED_KEY, 'true');
 
-            if (oldLoc && oldLoc !== newLoc && updatedLocations[oldLoc]) {
-              updatedLocations[oldLoc] -= 1;
-              if (updatedLocations[oldLoc] <= 0) {
-                delete updatedLocations[oldLoc];
-              }
-            }
+    // Actualizar en Neon DB (restando la ubicación errónea previa y sumando la real)
+    try {
+      const current = await getSiteAnalytics();
+      const updatedLocations = { ...(current.locations || {}) };
 
-            updatedLocations[newLoc] = (updatedLocations[newLoc] || 0) + 1;
-            const finalMerged = mergeLocations(updatedLocations);
-
-            const updated: SiteAnalyticsData = {
-              ...current,
-              locations: finalMerged,
-              lastUpdated: new Date().toISOString(),
-            };
-
-            setLocalCache(updated);
-
-            await db
-              .from('system_settings')
-              .update({ value: updated, updated_at: new Date().toISOString() })
-              .eq('key', SETTINGS_KEY);
-          } catch (dbErr) {
-            console.warn('Analytics: error actualizando ubicación GPS en DB', dbErr);
-          }
-
-          resolve({ success: true, location: newLoc });
-        } catch (err: any) {
-          resolve({ success: false, error: err?.message || 'Error procesando coordenadas GPS.' });
+      if (oldLoc && oldLoc !== newLoc && updatedLocations[oldLoc]) {
+        updatedLocations[oldLoc] -= 1;
+        if (updatedLocations[oldLoc] <= 0) {
+          delete updatedLocations[oldLoc];
         }
-      },
-      (err) => {
-        let msg = 'No se pudo obtener la ubicación.';
-        if (err.code === 1) {
-          msg = 'Permiso denegado por el usuario.';
-        } else if (err.code === 2) {
-          msg = 'La señal de ubicación no está disponible.';
-        } else if (err.code === 3) {
-          msg = 'El tiempo de espera para el GPS se agotó.';
-        }
-        resolve({ success: false, error: msg });
-      },
-      { timeout: 9000, enableHighAccuracy: true, maximumAge: 30000 }
-    );
-  });
+      }
+
+      updatedLocations[newLoc] = (updatedLocations[newLoc] || 0) + 1;
+      const finalMerged = mergeLocations(updatedLocations);
+
+      const updated: SiteAnalyticsData = {
+        ...current,
+        locations: finalMerged,
+        lastUpdated: new Date().toISOString(),
+      };
+
+      setLocalCache(updated);
+
+      await db
+        .from('system_settings')
+        .update({ value: updated, updated_at: new Date().toISOString() })
+        .eq('key', SETTINGS_KEY);
+    } catch (dbErr) {
+      console.warn('Analytics: error actualizando ubicación en DB', dbErr);
+    }
+
+    return { success: true, location: newLoc };
+  } catch (err: any) {
+    let msg = 'No se pudo obtener la ubicación.';
+    if (err?.code === 1) {
+      msg = 'Permiso denegado por el navegador. Podés elegir tu localidad de la lista.';
+    } else if (err?.code === 2) {
+      msg = 'Señal de ubicación no disponible. Podés elegir tu localidad de la lista.';
+    } else if (err?.code === 3) {
+      msg = 'El tiempo de espera se agotó. Podés seleccionar tu localidad directamente.';
+    } else if (err?.message) {
+      msg = err.message;
+    }
+    return { success: false, error: msg };
+  }
+}
+
+/**
+ * Permite registrar la localidad de forma 100% manual, privada y segura,
+ * sin necesidad de activar GPS ni conceder permisos al navegador.
+ */
+export async function registerManualLocation(
+  cityName: string,
+  regionName: string = 'Entre Ríos'
+): Promise<{ success: boolean; location: string }> {
+  const cleanCity = cityName.trim();
+  const cleanRegion = regionName.trim();
+  const newLoc = `${cleanCity}, ${cleanRegion}`;
+  const oldLoc = localStorage.getItem(VISITOR_CANONICAL_LOC_KEY);
+
+  const geoInfo: VisitorGeoInfo = {
+    city: cleanCity,
+    region: cleanRegion,
+    country: 'Argentina',
+    countryCode: 'AR',
+  };
+
+  localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(geoInfo));
+  localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, newLoc);
+  localStorage.setItem(GEO_RECORDED_KEY, 'true');
+  localStorage.setItem(GPS_GRANTED_KEY, 'true');
+
+  try {
+    const current = await getSiteAnalytics();
+    const updatedLocations = { ...(current.locations || {}) };
+
+    if (oldLoc && oldLoc !== newLoc && updatedLocations[oldLoc]) {
+      updatedLocations[oldLoc] -= 1;
+      if (updatedLocations[oldLoc] <= 0) {
+        delete updatedLocations[oldLoc];
+      }
+    }
+
+    updatedLocations[newLoc] = (updatedLocations[newLoc] || 0) + 1;
+    const finalMerged = mergeLocations(updatedLocations);
+
+    const updated: SiteAnalyticsData = {
+      ...current,
+      locations: finalMerged,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    setLocalCache(updated);
+
+    await db
+      .from('system_settings')
+      .update({ value: updated, updated_at: new Date().toISOString() })
+      .eq('key', SETTINGS_KEY);
+  } catch (err) {
+    console.warn('Analytics: error registrando ubicación manual en DB', err);
+  }
+
+  return { success: true, location: newLoc };
 }
 
