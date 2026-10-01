@@ -286,13 +286,18 @@ export function canonicalizeLocation(rawKey: string): string {
   return CITIES_MAP[normKey] || PROVINCES_MAP[normKey] || clean;
 }
 
+const IGNORED_BOT_LOCATIONS_REGEX =
+  /,\s*(ca|ia|bc|ny|fl|tx|wa|or|il|ga|oh|va|nc|pa|az|mi|co|md|mn|mo|wi|tn|in|ma|sc|al|la|ky|ok|ct|ut|nv)\b|san jose|council bluffs|burnaby|mountain view|ashburn|santa clara/i;
+
 /**
- * Fusión de ubicaciones para unificar registros duplicados por acentos o formatos
+ * Fusión de ubicaciones para unificar registros duplicados por acentos o formatos,
+ * y descartar localidades provenientes de datacenters/bots fuera del país.
  */
 export function mergeLocations(rawLocations: Record<string, number> = {}): Record<string, number> {
   const merged: Record<string, number> = {};
   for (const [key, count] of Object.entries(rawLocations)) {
     if (!key || typeof count !== 'number' || count <= 0) continue;
+    if (IGNORED_BOT_LOCATIONS_REGEX.test(key)) continue;
     const canonical = canonicalizeLocation(key);
     merged[canonical] = (merged[canonical] || 0) + count;
   }
@@ -377,6 +382,18 @@ export async function getSiteAnalytics(): Promise<SiteAnalyticsData> {
 }
 
 /**
+ * Detectar si el visitante es un bot, rastreador o navegador automatizado (Googlebot, Lighthouse, etc.)
+ */
+function isBotVisitor(): boolean {
+  if (typeof navigator === 'undefined') return true;
+  if (navigator.webdriver) return true;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  return /googlebot|bingbot|yandex|baiduspider|slurp|duckduckbot|facebookexternalhit|whatsapp|telegrambot|twitterbot|pinterest|linkedinbot|crawler|spider|bot|headlesschrome|lighthouse|inspect|bytespider/i.test(
+    ua
+  );
+}
+
+/**
  * Registrar una vista de página
  */
 let isRecording = false;
@@ -384,6 +401,11 @@ let lastRecordedPath = '';
 let lastRecordedTime = 0;
 
 export async function recordPageView(pathname: string): Promise<SiteAnalyticsData> {
+  // Ignorar bots y rastreadores para no falsear las estadísticas
+  if (isBotVisitor()) {
+    return getLocalCache();
+  }
+
   // Ignorar absolutamente cualquier navegación dentro del panel de administración
   if (!pathname || pathname.startsWith('/admin')) {
     return getLocalCache();
@@ -417,15 +439,20 @@ export async function recordPageView(pathname: string): Promise<SiteAnalyticsDat
     if (!isGeoAlreadyRecorded) {
       const geo = await fetchVisitorGeo();
       if (geo) {
-        const locName = formatLocationName(geo);
+        const countryCode = (geo.countryCode || '').toUpperCase();
         const countryName = geo.country || 'Argentina';
-        newLocations[locName] = (newLocations[locName] || 0) + 1;
-        newCountries[countryName] = (newCountries[countryName] || 0) + 1;
-        try {
-          localStorage.setItem(GEO_RECORDED_KEY, 'true');
-          localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, locName);
-        } catch {
-          // ignore
+
+        // Solo contabilizar en las estadísticas si proviene de Argentina
+        if (countryCode === 'AR' || countryName.toLowerCase() === 'argentina') {
+          const locName = formatLocationName(geo);
+          newLocations[locName] = (newLocations[locName] || 0) + 1;
+          newCountries[countryName] = (newCountries[countryName] || 0) + 1;
+          try {
+            localStorage.setItem(GEO_RECORDED_KEY, 'true');
+            localStorage.setItem(VISITOR_CANONICAL_LOC_KEY, locName);
+          } catch {
+            // ignore
+          }
         }
       }
     }
