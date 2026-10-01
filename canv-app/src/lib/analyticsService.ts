@@ -42,6 +42,34 @@ function getVisitorId(): { id: string; isNew: boolean } {
   }
 }
 
+// Mapa de códigos de provincias argentinas (ISO 3166-2:AR)
+const ARGENTINA_PROVINCES: Record<string, string> = {
+  B: 'Buenos Aires',
+  C: 'CABA',
+  E: 'Entre Ríos',
+  X: 'Córdoba',
+  S: 'Santa Fe',
+  M: 'Mendoza',
+  T: 'Tucumán',
+  W: 'Corrientes',
+  N: 'Misiones',
+  H: 'Chaco',
+  P: 'Formosa',
+  A: 'Salta',
+  Y: 'Jujuy',
+  K: 'Catamarca',
+  F: 'La Rioja',
+  J: 'San Juan',
+  D: 'San Luis',
+  L: 'La Pampa',
+  Q: 'Neuquén',
+  R: 'Río Negro',
+  U: 'Chubut',
+  Z: 'Santa Cruz',
+  V: 'Tierra del Fuego',
+  G: 'Santiago del Estero',
+};
+
 /**
  * Obtener la geolocalización aproximada (por IP) de forma transparente y sin pedir permisos invasivos
  */
@@ -58,7 +86,34 @@ export async function fetchVisitorGeo(): Promise<VisitorGeoInfo | null> {
     // ignore
   }
 
-  // Servicio 1: ipwho.is (rápido, sin auth, datos precisos de Ciudad y Provincia)
+  // 1. Intentar endpoint nativo de Vercel (/api/geo) con base de datos MaxMind en el edge
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+    const res = await fetch('/api/geo', { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success && (data.city || data.region || data.country)) {
+        const info: VisitorGeoInfo = {
+          city: data.city || 'Desconocida',
+          region: data.region || '',
+          country: data.country || 'Argentina',
+          countryCode: data.countryCode || 'AR',
+        };
+        try {
+          localStorage.setItem(VISITOR_GEO_KEY, JSON.stringify(info));
+        } catch {
+          // ignore
+        }
+        return info;
+      }
+    }
+  } catch {
+    // Fallback silencioso (útil para desarrollo local sin Vercel Functions corriendo)
+  }
+
+  // 2. Fallback: ipwho.is (rápido, sin auth, datos precisos de Ciudad y Provincia)
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2500);
@@ -67,9 +122,15 @@ export async function fetchVisitorGeo(): Promise<VisitorGeoInfo | null> {
     if (res.ok) {
       const data = await res.json();
       if (data && data.success !== false && (data.city || data.country)) {
+        let regionName = data.region ? String(data.region).replace(/\s+Province$/i, '').trim() : '';
+        const regionCode = data.region_code ? String(data.region_code).toUpperCase() : '';
+        if (data.country_code === 'AR' && regionCode && ARGENTINA_PROVINCES[regionCode]) {
+          regionName = ARGENTINA_PROVINCES[regionCode];
+        }
+
         const info: VisitorGeoInfo = {
           city: data.city || 'Desconocida',
-          region: data.region ? String(data.region).replace(/\s+Province$/i, '') : '',
+          region: regionName,
           country: data.country || 'Argentina',
           countryCode: data.country_code || 'AR',
         };
@@ -85,7 +146,7 @@ export async function fetchVisitorGeo(): Promise<VisitorGeoInfo | null> {
     // Fallback silencioso
   }
 
-  // Servicio 2: freeipapi.com como respaldo secundario
+  // 3. Fallback secundario: freeipapi.com
   try {
     const controller2 = new AbortController();
     const timer2 = setTimeout(() => controller2.abort(), 2500);
@@ -117,8 +178,12 @@ export async function fetchVisitorGeo(): Promise<VisitorGeoInfo | null> {
 
 export function formatLocationName(geo: VisitorGeoInfo): string {
   const city = geo.city && geo.city !== 'Desconocida' ? geo.city.trim() : '';
-  const region = geo.region ? geo.region.trim() : '';
-  if (city && region && city.toLowerCase() !== region.toLowerCase()) {
+  const region = geo.region && geo.region !== 'Desconocida' ? geo.region.trim() : '';
+
+  if (city && region) {
+    if (city.toLowerCase() === region.toLowerCase()) {
+      return city;
+    }
     return `${city}, ${region}`;
   }
   return city || region || geo.country || 'Desconocida';
