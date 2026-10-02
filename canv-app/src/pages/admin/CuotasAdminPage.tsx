@@ -295,8 +295,8 @@ export default function CuotasAdminPage() {
         nuevoEstado === 'aprobado'
           ? 'APROBAR_PAGO'
           : nuevoEstado === 'rechazado'
-          ? 'RECHAZAR_PAGO'
-          : 'REVERTIR_PAGO_PENDIENTE';
+            ? 'RECHAZAR_PAGO'
+            : 'REVERTIR_PAGO_PENDIENTE';
 
       logAuditEvent({
         action: accion,
@@ -441,7 +441,15 @@ export default function CuotasAdminPage() {
       return;
     }
     const msg = buildWhatsAppMessage(pago, customAlias);
-    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent,
+    );
+    // IMPORTANTE: NO usar https://wa.me/ porque su servidor de redirección (HTTP 302)
+    // decodifica como ISO-8859-1 y corrompe los caracteres UTF-8 multibyte (emojis 🔴⚫) en  (%EF%BF%BD).
+    // https://web.whatsapp.com/send en computadoras y https://api.whatsapp.com/send en móviles mantienen UTF-8 nativo intacto.
+    const url = isMobile
+      ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`
+      : `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -961,7 +969,7 @@ export default function CuotasAdminPage() {
                     setCustomAlias(val);
                     try {
                       localStorage.setItem('canv_custom_alias', val);
-                    } catch {}
+                    } catch { }
                   }}
                   placeholder="nuevavizcaya"
                   style={{ fontWeight: 700 }}
