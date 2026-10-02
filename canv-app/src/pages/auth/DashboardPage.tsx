@@ -464,8 +464,17 @@ export default function DashboardPage() {
           ) : (
             <div className="cuotas-grid">
               {MESES.map((mes, idx) => {
+                const mesNumero = idx + 1;
+                const regStr = socio?.fecha_alta || profile?.created_at;
+                const regDate = regStr ? new Date(regStr) : null;
+                const regYear = regDate ? regDate.getFullYear() : currentYear;
+                const regMonth = regDate ? regDate.getMonth() + 1 : 1; // 1-indexed
+
+                const esPrevioAlAlta =
+                  currentYear < regYear || (currentYear === regYear && mesNumero < regMonth);
+
                 const esVitalicio = profile?.tipo_socio === 'vitalicio';
-                const pagosMes = getPagosMes(idx + 1);
+                const pagosMes = getPagosMes(mesNumero);
                 const todosAprobados =
                   esVitalicio || (pagosMes.length > 0 && pagosMes.every((p) => p.estado === 'aprobado'));
                 const algunPendiente =
@@ -477,19 +486,28 @@ export default function DashboardPage() {
                 const reciboPago = pagosMes.find((p) => p.estado === 'aprobado');
 
                 return (
-                  <div key={mes} className={`cuota-mes ${esActual ? 'cuota-mes--actual' : ''}`}>
+                  <div
+                    key={mes}
+                    className={`cuota-mes ${esActual ? 'cuota-mes--actual' : ''} ${
+                      esPrevioAlAlta ? 'cuota-mes--previo' : ''
+                    }`}
+                  >
                     <div className="cuota-mes-nombre">{mes}</div>
                     <div
                       className={`cuota-mes-estado ${
-                        todosAprobados
-                          ? 'ok'
-                          : esPasado && pagosMes.length === 0
-                            ? 'moroso'
-                            : 'pendiente'
+                        esPrevioAlAlta
+                          ? 'previo'
+                          : todosAprobados
+                            ? 'ok'
+                            : esPasado && pagosMes.length === 0
+                              ? 'moroso'
+                              : 'pendiente'
                       }`}
                       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
-                      {todosAprobados ? (
+                      {esPrevioAlAlta ? (
+                        <span style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 600 }}>—</span>
+                      ) : todosAprobados ? (
                         <Check size={16} />
                       ) : esPasado && pagosMes.length === 0 ? (
                         <X size={16} />
@@ -507,17 +525,19 @@ export default function DashboardPage() {
                       }}
                     >
                       <span>
-                        {esVitalicio
-                          ? 'Exento'
-                          : todosAprobados
-                            ? 'Pagada'
-                            : esPasado && pagosMes.length === 0
-                              ? 'Moroso'
-                              : algunPendiente
-                                ? 'Pendiente'
-                                : esActual
-                                  ? 'Vence'
-                                  : '—'}
+                        {esPrevioAlAlta
+                          ? 'No era socio'
+                          : esVitalicio
+                            ? 'Exento'
+                            : todosAprobados
+                              ? 'Pagada'
+                              : esPasado && pagosMes.length === 0
+                                ? 'Moroso'
+                                : algunPendiente
+                                  ? 'Pendiente'
+                                  : esActual
+                                    ? 'Vence'
+                                    : '—'}
                       </span>
 
                       {reciboPago && (

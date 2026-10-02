@@ -155,38 +155,62 @@ async function hydrateRelations(sql: any, actualTable: string, rows: any[], sele
       }
     }
 
-    // 4. Socios y perfiles en pagos
-    if (actualTable === 'pagos' && sel.includes('socios')) {
+    // 4. Socios y perfiles en pagos (resuelve tanto por socio_id como por profile_id, e incluye teléfono)
+    if (actualTable === 'pagos' && (sel.includes('socios') || sel.includes('profiles'))) {
       const socioIds = Array.from(new Set(rows.map((r) => r.socio_id).filter(Boolean)));
+      const profIdsFromPagos = Array.from(new Set(rows.map((r) => r.profile_id).filter(Boolean)));
+
+      let sociosRows: any[] = [];
       if (socioIds.length > 0) {
         const { clause, values } = inClause(socioIds);
-        const socios = await sql.query(
+        const res = await sql.query(
           `SELECT id, numero_socio, profile_id FROM socios WHERE id IN ${clause}`,
           values,
         );
-        const profIds = Array.from(new Set(socios.map((s: any) => s.profile_id).filter(Boolean)));
-        let profMap = new Map<string, any>();
-        if (profIds.length > 0) {
-          const { clause: pClause, values: pValues } = inClause(profIds);
-          const profs = await sql.query(
-            `SELECT id, full_name, email FROM profiles WHERE id IN ${pClause}`,
-            pValues,
-          );
-          profMap = new Map(profs.map((p: any) => [p.id, p]));
-        }
-        const socioMap = new Map<string, any>(
-          socios.map((s: any) => [
-            s.id,
-            {
-              ...s,
-              profiles: profMap.get(s.profile_id) || { full_name: '—', email: '' },
-            },
-          ]),
-        );
-        rows.forEach((r) => {
-          r.socios = socioMap.get(r.socio_id) || { numero_socio: '—', profiles: { full_name: '—', email: '' } };
-        });
+        sociosRows.push(...res);
       }
+      if (profIdsFromPagos.length > 0) {
+        const { clause, values } = inClause(profIdsFromPagos);
+        const res = await sql.query(
+          `SELECT id, numero_socio, profile_id FROM socios WHERE profile_id IN ${clause}`,
+          values,
+        );
+        sociosRows.push(...res);
+      }
+
+      const allProfIds = Array.from(
+        new Set([
+          ...profIdsFromPagos,
+          ...sociosRows.map((s: any) => s.profile_id).filter(Boolean),
+        ]),
+      );
+
+      let profMap = new Map<string, any>();
+      if (allProfIds.length > 0) {
+        const { clause: pClause, values: pValues } = inClause(allProfIds);
+        const profs = await sql.query(
+          `SELECT id, full_name, email, phone, role, tipo_socio FROM profiles WHERE id IN ${pClause}`,
+          pValues,
+        );
+        profMap = new Map(profs.map((p: any) => [p.id, p]));
+      }
+
+      const socioById = new Map<string, any>(sociosRows.map((s: any) => [s.id, s]));
+      const socioByProfile = new Map<string, any>(sociosRows.map((s: any) => [s.profile_id, s]));
+
+      rows.forEach((r) => {
+        const socio = socioById.get(r.socio_id) || socioByProfile.get(r.profile_id);
+        const targetProfileId = r.profile_id || socio?.profile_id;
+        const profile = profMap.get(targetProfileId) || { full_name: '—', email: '', phone: '' };
+
+        r.socios = {
+          id: socio?.id || null,
+          numero_socio: socio?.numero_socio || '—',
+          profile_id: targetProfileId,
+          profiles: profile,
+        };
+        r.profiles = profile;
+      });
     }
 
     // 5. Perfil en grupo_familiar_miembros
@@ -267,15 +291,203 @@ export async function handleQuery(req: QueryRequest) {
       throw new Error(`RPC no permitido: ${req.rpcName}`);
     }
     const args = req.rpcArgs ?? {};
+
+    // 1. Contar socios sin cuota considerando la fecha de alta/registro
+    if (req.rpcName === 'contar_socios_sin_cuota') {
+      const p_mes = Number(args.p_mes);
+      const p_anio = Number(args.p_anio);
+      const targetDate = new Date(p_anio, p_mes - 1, 1);
+
+      const profiles = await sql.query(`
+        SELECT p.id, p.created_at, s.fecha_alta, p.es_grupo_familiar,
+               (SELECT m.es_titular FROM grupo_familiar_miembros m WHERE m.profile_id = p.id LIMIT 1) AS es_titular
+        FROM profiles p
+        LEFT JOIN socios s ON s.profile_id = p.id
+        WHERE p.account_status = 'aprobado'
+      `);
+
+      const pagos = await sql.query(
+        `SELECT profile_id FROM pagos WHERE periodo_mes = $1 AND periodo_anio = $2`,
+        [p_mes, p_anio],
+      );
+      const conPago = new Set(pagos.map((pg: any) => pg.profile_id));
+
+      let count = 0;
+      for (const p of profiles) {
+        if (p.es_grupo_familiar && p.es_titular === false) continue;
+        const regStr = p.fecha_alta || p.created_at;
+        const regDate = regStr ? new Date(regStr) : new Date();
+        const regMonthStart = new Date(regDate.getFullYear(), regDate.getMonth(), 1);
+
+        // Si el periodo evaluado es anterior al mes de ingreso del socio, no es moroso/pendiente
+        if (targetDate < regMonthStart) continue;
+
+        if (!conPago.has(p.id)) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    // 2. Generar cuotas de un mes SOLO para socios cuya alta sea igual o previa a ese mes
+    if (req.rpcName === 'generar_cuotas_mes') {
+      const p_mes = Number(args.p_mes);
+      const p_anio = Number(args.p_anio);
+      const targetDate = new Date(p_anio, p_mes - 1, 1);
+
+      const configs = await sql.query(`SELECT tipo, monto FROM cuotas_config`);
+      const cfgMap: Record<string, number> = {};
+      configs.forEach((c: any) => {
+        cfgMap[c.tipo] = Number(c.monto);
+      });
+      const societaria = cfgMap['activo'] || cfgMap['socio'] || 8000;
+      const deportiva = cfgMap['deportiva'] || 0;
+
+      const profiles = await sql.query(`
+        SELECT p.id, p.full_name, p.role, p.tipo_socio, p.es_grupo_familiar, p.created_at,
+               s.id as socio_id, s.fecha_alta, s.numero_socio,
+               (SELECT m.es_titular FROM grupo_familiar_miembros m WHERE m.profile_id = p.id LIMIT 1) AS es_titular
+        FROM profiles p
+        LEFT JOIN socios s ON s.profile_id = p.id
+        WHERE p.account_status = 'aprobado'
+      `);
+
+      const existingPagos = await sql.query(
+        `SELECT profile_id, socio_id FROM pagos WHERE periodo_mes = $1 AND periodo_anio = $2`,
+        [p_mes, p_anio],
+      );
+      const conPagoProfile = new Set(existingPagos.map((pg: any) => pg.profile_id).filter(Boolean));
+      const conPagoSocio = new Set(existingPagos.map((pg: any) => pg.socio_id).filter(Boolean));
+
+      const results: { socio_nombre: string; numero_socio: string; monto: number; creada: boolean }[] = [];
+
+      for (const p of profiles) {
+        if (p.es_grupo_familiar && p.es_titular === false) continue;
+
+        // No generar cuota para meses anteriores al mes de ingreso/alta del socio
+        const regStr = p.fecha_alta || p.created_at;
+        const regDate = regStr ? new Date(regStr) : new Date();
+        const regMonthStart = new Date(regDate.getFullYear(), regDate.getMonth(), 1);
+        if (targetDate < regMonthStart) continue;
+
+        let monto = cfgMap[p.tipo_socio] || societaria;
+        if (p.role === 'jugador') {
+          monto += deportiva;
+        }
+
+        const yaTiene = conPagoProfile.has(p.id) || (p.socio_id && conPagoSocio.has(p.socio_id));
+        if (yaTiene) {
+          results.push({
+            socio_nombre: p.full_name || 'Socio',
+            numero_socio: p.numero_socio || '—',
+            monto,
+            creada: false,
+          });
+          continue;
+        }
+
+        try {
+          const insertRes = await sql.query(
+            `INSERT INTO pagos (profile_id, tipo_pago, periodo_mes, periodo_anio, monto, estado)
+             VALUES ($1, 'societaria', $2, $3, $4, 'pendiente')
+             ON CONFLICT DO NOTHING RETURNING id`,
+            [p.id, p_mes, p_anio, monto],
+          );
+          const creada = Boolean(insertRes && insertRes.length > 0);
+          results.push({
+            socio_nombre: p.full_name || 'Socio',
+            numero_socio: p.numero_socio || '—',
+            monto,
+            creada,
+          });
+        } catch {
+          results.push({
+            socio_nombre: p.full_name || 'Socio',
+            numero_socio: p.numero_socio || '—',
+            monto,
+            creada: false,
+          });
+        }
+      }
+      return results;
+    }
+
+    // 3. Generar cuotas desde alta ÚNICAMENTE para el socio especificado
+    if (req.rpcName === 'generar_cuotas_desde_alta') {
+      const p_socio_id = args.p_socio_id;
+      const p_profile = args.p_profile;
+
+      let targetProfileId = p_profile;
+      if (!targetProfileId && p_socio_id) {
+        const sRes = await sql.query(`SELECT profile_id FROM socios WHERE id = $1`, [p_socio_id]);
+        targetProfileId = sRes?.[0]?.profile_id || p_socio_id;
+      }
+      if (!targetProfileId) return 0;
+
+      const pRes = await sql.query(
+        `SELECT p.id, p.role, p.tipo_socio, p.es_grupo_familiar, p.created_at, s.fecha_alta,
+                (SELECT m.es_titular FROM grupo_familiar_miembros m WHERE m.profile_id = p.id LIMIT 1) AS es_titular
+         FROM profiles p
+         LEFT JOIN socios s ON s.profile_id = p.id
+         WHERE p.id = $1`,
+        [targetProfileId],
+      );
+
+      const p = pRes?.[0];
+      if (!p) return 0;
+      if (p.es_grupo_familiar && p.es_titular === false) return 0;
+
+      const configs = await sql.query(`SELECT tipo, monto FROM cuotas_config`);
+      const cfgMap: Record<string, number> = {};
+      configs.forEach((c: any) => {
+        cfgMap[c.tipo] = Number(c.monto);
+      });
+      const societaria = cfgMap['activo'] || cfgMap['socio'] || 8000;
+      const deportiva = cfgMap['deportiva'] || 0;
+
+      let monto = cfgMap[p.tipo_socio] || societaria;
+      if (p.role === 'jugador') {
+        monto += deportiva;
+      }
+
+      const regStr = p.fecha_alta || p.created_at;
+      const regDate = regStr ? new Date(regStr) : new Date();
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1;
+
+      let curY = regDate.getFullYear();
+      let curM = regDate.getMonth() + 1;
+      let generated = 0;
+
+      while (curY < curYear || (curY === curYear && curM <= curMonth)) {
+        try {
+          const insertRes = await sql.query(
+            `INSERT INTO pagos (profile_id, tipo_pago, periodo_mes, periodo_anio, monto, estado)
+             VALUES ($1, 'societaria', $2, $3, $4, 'pendiente')
+             ON CONFLICT DO NOTHING RETURNING id`,
+            [p.id, curM, curY, monto],
+          );
+          if (insertRes && insertRes.length > 0) {
+            generated++;
+          }
+        } catch {
+          // ignore duplicate
+        }
+        curM++;
+        if (curM > 12) {
+          curM = 1;
+          curY++;
+        }
+      }
+      return generated;
+    }
+
+    // Otras RPCs delegadas al motor SQL
     const keys = Object.keys(args).filter((k) => /^[a-zA-Z0-9_]+$/.test(k));
     const values = keys.map((k) => args[k]);
     const placeholders = keys.map((k, i) => `${k} := $${i + 1}`).join(', ');
     const rows = await sql.query(`SELECT * FROM ${req.rpcName}(${placeholders})`, values);
-    if (req.rpcName === 'contar_socios_sin_cuota') {
-      const first = rows?.[0];
-      const val = first ? (first.contar_socios_sin_cuota !== undefined ? first.contar_socios_sin_cuota : Object.values(first)[0]) : 0;
-      return typeof val === 'number' ? val : Number(val) || 0;
-    }
     return single ? rows[0] || null : rows;
   }
 

@@ -414,7 +414,7 @@ CREATE TABLE IF NOT EXISTS pagos_profesores (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- RPC: generar cuotas societarias (+deportiva si es jugador) para un mes
+-- RPC: generar cuotas societarias (+deportiva si es jugador) para un mes (SOLO desde el alta del socio)
 CREATE OR REPLACE FUNCTION generar_cuotas_mes(p_mes INT, p_anio INT) RETURNS INT AS $$
 DECLARE
   v_count INT := 0;
@@ -422,7 +422,9 @@ DECLARE
   v_monto NUMERIC;
   v_societaria NUMERIC;
   v_deportiva NUMERIC;
+  v_periodo_date DATE;
 BEGIN
+  v_periodo_date := make_date(p_anio, p_mes, 1);
   SELECT monto INTO v_societaria FROM cuotas_config WHERE tipo = 'activo' LIMIT 1;
   SELECT monto INTO v_deportiva FROM cuotas_config WHERE tipo = 'deportiva' LIMIT 1;
   v_societaria := COALESCE(v_societaria, 8000);
@@ -430,14 +432,22 @@ BEGIN
 
   FOR r IN
     SELECT p.id, p.role, p.tipo_socio, p.es_grupo_familiar,
+           COALESCE(s.fecha_alta, p.created_at::date, CURRENT_DATE) AS fecha_registro,
            (SELECT m.es_titular FROM grupo_familiar_miembros m WHERE m.profile_id = p.id LIMIT 1) AS es_titular
     FROM profiles p
+    LEFT JOIN socios s ON s.profile_id = p.id
     WHERE p.account_status = 'aprobado'
   LOOP
     -- Integrantes no titulares no generan societaria propia
     IF r.es_grupo_familiar AND COALESCE(r.es_titular, false) = false THEN
       CONTINUE;
     END IF;
+
+    -- No generar cuotas para meses previos a la fecha de alta/registro
+    IF v_periodo_date < date_trunc('month', r.fecha_registro)::DATE THEN
+      CONTINUE;
+    END IF;
+
     SELECT monto INTO v_monto FROM cuotas_config WHERE tipo = r.tipo_socio LIMIT 1;
     v_monto := COALESCE(v_monto, v_societaria);
     IF r.role = 'jugador' THEN
@@ -494,18 +504,51 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- RPC: cuotas retroactivas desde el alta del socio
+-- RPC: cuotas retroactivas desde el alta del socio ÚNICAMENTE para el socio especificado
 CREATE OR REPLACE FUNCTION generar_cuotas_desde_alta(p_profile UUID) RETURNS INT AS $$
 DECLARE
   v_alta DATE;
   v_m DATE;
   v_count INT := 0;
+  r RECORD;
+  v_monto NUMERIC;
+  v_societaria NUMERIC;
+  v_deportiva NUMERIC;
 BEGIN
-  SELECT s.fecha_alta INTO v_alta FROM socios s WHERE s.profile_id = p_profile LIMIT 1;
-  v_alta := COALESCE(v_alta, CURRENT_DATE);
+  SELECT COALESCE(s.fecha_alta, p.created_at::DATE, CURRENT_DATE) INTO v_alta
+  FROM profiles p
+  LEFT JOIN socios s ON s.profile_id = p.id
+  WHERE p.id = p_profile LIMIT 1;
+
+  IF v_alta IS NULL THEN RETURN 0; END IF;
+
+  SELECT monto INTO v_societaria FROM cuotas_config WHERE tipo = 'activo' LIMIT 1;
+  SELECT monto INTO v_deportiva FROM cuotas_config WHERE tipo = 'deportiva' LIMIT 1;
+  v_societaria := COALESCE(v_societaria, 8000);
+  v_deportiva := COALESCE(v_deportiva, 0);
+
+  SELECT p.id, p.role, p.tipo_socio, p.es_grupo_familiar,
+         (SELECT m.es_titular FROM grupo_familiar_miembros m WHERE m.profile_id = p.id LIMIT 1) AS es_titular
+  INTO r
+  FROM profiles p
+  WHERE p.id = p_profile LIMIT 1;
+
+  IF r.id IS NULL THEN RETURN 0; END IF;
+  IF r.es_grupo_familiar AND COALESCE(r.es_titular, false) = false THEN
+    RETURN 0;
+  END IF;
+
+  SELECT monto INTO v_monto FROM cuotas_config WHERE tipo = r.tipo_socio LIMIT 1;
+  v_monto := COALESCE(v_monto, v_societaria);
+  IF r.role = 'jugador' THEN
+    v_monto := v_monto + v_deportiva;
+  END IF;
+
   v_m := date_trunc('month', v_alta)::DATE;
   WHILE v_m <= date_trunc('month', CURRENT_DATE)::DATE LOOP
-    PERFORM generar_cuotas_mes(EXTRACT(MONTH FROM v_m)::INT, EXTRACT(YEAR FROM v_m)::INT);
+    INSERT INTO pagos (profile_id, tipo_pago, periodo_mes, periodo_anio, monto, estado)
+    VALUES (r.id, 'societaria', EXTRACT(MONTH FROM v_m)::INT, EXTRACT(YEAR FROM v_m)::INT, v_monto, 'pendiente')
+    ON CONFLICT DO NOTHING;
     v_count := v_count + 1;
     v_m := (v_m + INTERVAL '1 month')::DATE;
   END LOOP;
@@ -526,10 +569,15 @@ $$ LANGUAGE plpgsql;
 
 
 CREATE OR REPLACE FUNCTION contar_socios_sin_cuota(p_mes INT, p_anio INT) RETURNS INT AS $$
+DECLARE
+  v_periodo_date DATE;
 BEGIN
+  v_periodo_date := make_date(p_anio, p_mes, 1);
   RETURN (
     SELECT COUNT(*)::INT FROM profiles p
+    LEFT JOIN socios s ON s.profile_id = p.id
     WHERE p.account_status = 'aprobado'
+      AND v_periodo_date >= date_trunc('month', COALESCE(s.fecha_alta, p.created_at::date, CURRENT_DATE))::DATE
       AND NOT EXISTS (
         SELECT 1 FROM pagos pg
         WHERE pg.profile_id = p.id AND pg.periodo_mes = p_mes AND pg.periodo_anio = p_anio

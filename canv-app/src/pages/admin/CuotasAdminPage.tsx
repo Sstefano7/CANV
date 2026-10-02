@@ -4,7 +4,16 @@ import { logAdminError } from '../../lib/adminUtils';
 import { useDebounce } from '../../lib/useDebounce';
 import Pagination from '../../components/admin/Pagination';
 import AdminModal from '../../components/admin/AdminModal';
-import { CheckCircle, Clock, FileText, AlertCircle, DollarSign } from '../../icons';
+import {
+  CheckCircle,
+  Clock,
+  FileText,
+  AlertCircle,
+  DollarSign,
+  MessageCircle,
+  Copy,
+  Check,
+} from '../../icons';
 import './Admin.css';
 
 interface Pago {
@@ -20,7 +29,7 @@ interface Pago {
   cuota_tipo?: string;
   socios: {
     numero_socio: string;
-    profiles: { full_name: string; email: string };
+    profiles: { full_name: string; email: string; phone?: string };
   };
 }
 
@@ -39,6 +48,57 @@ const MESES = [
   'Diciembre',
 ];
 
+/** Limpia y normaliza el teléfono al formato internacional de WhatsApp en Argentina (549...) */
+function cleanWhatsAppPhone(phone?: string): string {
+  if (!phone) return '';
+  let digits = phone.replace(/\D/g, '');
+  if (!digits) return '';
+
+  // Quitar ceros a la izquierda (ej. 03454 -> 3454, 011 -> 11)
+  while (digits.startsWith('0')) {
+    digits = digits.substring(1);
+  }
+
+  // Asegurar prefijo de Argentina (+549 para móviles)
+  if (digits.startsWith('54')) {
+    if (!digits.startsWith('549')) {
+      digits = '549' + digits.substring(2);
+    }
+  } else {
+    digits = '549' + digits;
+  }
+
+  // Quitar el '15' si fue ingresado tras el prefijo de área
+  if (digits.length === 15) {
+    if (digits.startsWith('5491115')) {
+      digits = '54911' + digits.substring(7);
+    } else if (digits.substring(5, 7) === '15') {
+      digits = digits.substring(0, 5) + digits.substring(7);
+    } else if (digits.substring(6, 8) === '15') {
+      digits = digits.substring(0, 6) + digits.substring(8);
+    }
+  }
+
+  return digits;
+}
+
+/** Genera el mensaje personalizado de recordatorio de cuota */
+function buildWhatsAppMessage(pago: Pago, alias: string = 'CANV.OFICIAL'): string {
+  const nombre = pago.socios?.profiles?.full_name?.trim() || 'Estimado/a socio/a';
+  const mesNombre = MESES[(pago.periodo_mes ?? 1) - 1] ?? `Mes ${pago.periodo_mes}`;
+  const montoFmt = Number(pago.monto ?? 0).toLocaleString('es-AR');
+  const tipo = pago.tipo_pago === 'deportiva' ? 'deportiva' : 'societaria';
+
+  return `Hola ${nombre}! 👋 Te escribimos desde el Club Atlético Náutico Victoria para recordarte que se encuentra disponible tu cuota ${tipo} de *${mesNombre} ${pago.periodo_anio}* por un valor de *$${montoFmt}*.
+
+💳 Podés abonarla por transferencia a nuestro alias oficial:
+👉 *${alias}*
+
+Una vez realizado el pago, por favor envianos el comprobante por este medio para registrarlo en el sistema.
+
+¡Muchas gracias por acompañar al club! ⛵🟡⚫`;
+}
+
 export default function CuotasAdminPage() {
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +110,13 @@ export default function CuotasAdminPage() {
   const [processing, setProcessing] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 25;
+
+  // WhatsApp (Opción C)
+  const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
+  const [customAlias, setCustomAlias] = useState('CANV.OFICIAL');
+  const [copiedPagoId, setCopiedPagoId] = useState<string | null>(null);
+  const [waSearch, setWaSearch] = useState('');
+  const [showMsgPreview, setShowMsgPreview] = useState(false);
 
   // Manual payment form
   const [showForm, setShowForm] = useState(false);
@@ -86,7 +153,7 @@ export default function CuotasAdminPage() {
       .select(
         `
         id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, created_at, tipo_pago, cuota_tipo,
-        socios (numero_socio, profiles (full_name, email))
+        socios (numero_socio, profiles (full_name, email, phone))
       `,
       )
       .eq('periodo_anio', filtroAnio)
@@ -290,6 +357,46 @@ export default function CuotasAdminPage() {
   const creadas = genResult?.filter((r) => r.creada).length ?? 0;
   const yaExistentes = genResult ? genResult.length - creadas : 0;
 
+  // Lógica WhatsApp (Opción C)
+  const handleSendWhatsApp = (pago: Pago) => {
+    const rawPhone = pago.socios?.profiles?.phone;
+    const cleanPhone = cleanWhatsAppPhone(rawPhone);
+    if (!cleanPhone) {
+      alert(
+        `El socio ${pago.socios?.profiles?.full_name || ''} no tiene un teléfono registrado en su perfil.`,
+      );
+      return;
+    }
+    const msg = buildWhatsAppMessage(pago, customAlias);
+    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCopyWhatsApp = async (pago: Pago) => {
+    const msg = buildWhatsAppMessage(pago, customAlias);
+    try {
+      await navigator.clipboard.writeText(msg);
+      setCopiedPagoId(pago.id);
+      setTimeout(() => setCopiedPagoId(null), 2500);
+    } catch (err) {
+      console.error('Error al copiar texto:', err);
+    }
+  };
+
+  const pendientesList = pagos.filter((p) => p.estado === 'pendiente');
+  const filteredPendientes = pendientesList.filter((p) => {
+    if (!waSearch) return true;
+    const q = waSearch.toLowerCase();
+    const name = (p.socios?.profiles?.full_name || '').toLowerCase();
+    const num = (p.socios?.numero_socio || '').toLowerCase();
+    const phone = (p.socios?.profiles?.phone || '').toLowerCase();
+    return name.includes(q) || num.includes(q) || phone.includes(q);
+  });
+  const pendientesConTel = pendientesList.filter((p) =>
+    Boolean(cleanWhatsAppPhone(p.socios?.profiles?.phone)),
+  );
+  const pendientesSinTel = pendientesList.length - pendientesConTel.length;
+
   return (
     <div>
       <div className="admin-page-header">
@@ -297,7 +404,7 @@ export default function CuotasAdminPage() {
           <h1 className="admin-page-title">Gestión de Cuotas</h1>
           <p className="admin-page-subtitle">Control de pagos societarios y deportivos</p>
         </div>
-        <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
           {typeof sinCuota === 'number' && sinCuota > 0 && (
             <button className="btn btn-primary" onClick={handleGenerarCuotas} disabled={generando}>
               {generando ? (
@@ -315,6 +422,38 @@ export default function CuotasAdminPage() {
               )}
             </button>
           )}
+
+          <button
+            className="btn btn-outline"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+              borderColor: '#25D366',
+              color: '#166534',
+              fontWeight: 600,
+            }}
+            onClick={() => setShowWhatsAppModal(true)}
+            title="Enviar recordatorios de cuotas pendientes por WhatsApp"
+          >
+            <MessageCircle size={18} style={{ color: '#25D366' }} />
+            <span>Recordatorios WhatsApp</span>
+            {pendientesList.length > 0 && (
+              <span
+                className="admin-nav-badge"
+                style={{
+                  position: 'static',
+                  backgroundColor: '#25D366',
+                  color: '#fff',
+                  marginLeft: 'var(--space-2)',
+                  fontWeight: 700,
+                }}
+              >
+                {pendientesList.length}
+              </span>
+            )}
+          </button>
+
           <button className="btn btn-outline" onClick={() => setShowForm(true)}>
             Cargar Manual
           </button>
@@ -645,6 +784,21 @@ export default function CuotasAdminPage() {
                           >
                             Aprobar
                           </button>
+                          {pago.estado === 'pendiente' && (
+                            <button
+                              className="btn-whatsapp"
+                              onClick={() => handleSendWhatsApp(pago)}
+                              title={
+                                pago.socios?.profiles?.phone
+                                  ? `Enviar WhatsApp a ${pago.socios.profiles.phone}`
+                                  : 'Socio sin teléfono registrado'
+                              }
+                              disabled={!pago.socios?.profiles?.phone}
+                            >
+                              <MessageCircle size={13} />
+                              WhatsApp
+                            </button>
+                          )}
                           {pago.estado !== 'rechazado' && (
                             <button
                               className="btn-reject"
@@ -686,6 +840,241 @@ export default function CuotasAdminPage() {
           </div>
         )}
       </div>
+
+      {/* Modal Recordatorios WhatsApp (Opción C) */}
+      <AdminModal
+        isOpen={showWhatsAppModal}
+        onClose={() => setShowWhatsAppModal(false)}
+        title="📲 Recordatorios por WhatsApp"
+        size="lg"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {/* Info banner */}
+          <div
+            style={{
+              background: 'rgba(37, 211, 102, 0.08)',
+              border: '1px solid rgba(37, 211, 102, 0.3)',
+              borderRadius: 'var(--radius-md)',
+              padding: 'var(--space-3) var(--space-4)',
+              fontSize: 'var(--text-sm)',
+              color: '#14532d',
+            }}
+          >
+            <strong>Envío directo 1-clic:</strong> Al presionar <em>Enviar</em>, se abrirá una conversación en WhatsApp Web / App con el mensaje pre-cargado y personalizado para cada socio. No requiere saldo ni APIs de pago.
+          </div>
+
+          {/* Configuración rápida: Alias y vista previa */}
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: 'var(--radius-md)',
+              padding: 'var(--space-4)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+            }}
+          >
+            <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 200px' }}>
+                <label className="form-label" style={{ marginBottom: 4 }}>
+                  Alias oficial para transferencias:
+                </label>
+                <input
+                  className="admin-input"
+                  value={customAlias}
+                  onChange={(e) => setCustomAlias(e.target.value.toUpperCase().trim())}
+                  placeholder="CANV.OFICIAL"
+                  style={{ fontWeight: 700 }}
+                />
+              </div>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                style={{ alignSelf: 'flex-end', height: '38px' }}
+                onClick={() => setShowMsgPreview(!showMsgPreview)}
+              >
+                {showMsgPreview ? 'Ocultar plantilla' : 'Ver plantilla de mensaje'}
+              </button>
+            </div>
+
+            {showMsgPreview && (
+              <div
+                style={{
+                  background: '#ffffff',
+                  border: '1px dashed #cbd5e1',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: 'var(--space-3)',
+                  fontSize: 'var(--text-xs)',
+                  color: '#334155',
+                  whiteSpace: 'pre-line',
+                  lineHeight: 1.5,
+                }}
+              >
+                {buildWhatsAppMessage(
+                  pendientesList[0] || {
+                    id: 'sample',
+                    periodo_mes: new Date().getMonth() + 1,
+                    periodo_anio: new Date().getFullYear(),
+                    monto: 8000,
+                    estado: 'pendiente',
+                    created_at: '',
+                    tipo_pago: 'societaria',
+                    socios: {
+                      numero_socio: '1042',
+                      profiles: { full_name: 'Juan Pérez', email: 'socio@canv.com.ar' },
+                    },
+                  },
+                  customAlias,
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Métricas y buscador */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <span className="status-badge status-badge--pendiente">
+                {pendientesList.length} pendientes
+              </span>
+              <span className="status-badge" style={{ background: '#dcfce7', color: '#15803d' }}>
+                {pendientesConTel.length} con teléfono
+              </span>
+              {pendientesSinTel > 0 && (
+                <span className="status-badge status-badge--rechazado">
+                  {pendientesSinTel} sin teléfono
+                </span>
+              )}
+            </div>
+            <div style={{ flex: '1 1 220px', maxWidth: '320px' }}>
+              <input
+                className="admin-input"
+                placeholder="Filtrar por nombre, Nº o teléfono..."
+                value={waSearch}
+                onChange={(e) => setWaSearch(e.target.value)}
+                style={{ fontSize: 'var(--text-xs)' }}
+              />
+            </div>
+          </div>
+
+          {/* Lista de socios pendientes */}
+          <div
+            style={{
+              maxHeight: '380px',
+              overflowY: 'auto',
+              border: '1px solid #e2e8f0',
+              borderRadius: 'var(--radius-md)',
+              background: '#fff',
+            }}
+          >
+            {filteredPendientes.length === 0 ? (
+              <div style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                No hay cuotas pendientes para mostrar con estos criterios.
+              </div>
+            ) : (
+              filteredPendientes.map((pago) => {
+                const phoneRaw = pago.socios?.profiles?.phone;
+                const cleanPhone = cleanWhatsAppPhone(phoneRaw);
+                const hasPhone = Boolean(cleanPhone);
+                const isCopied = copiedPagoId === pago.id;
+
+                return (
+                  <div
+                    key={pago.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: 'var(--space-3) var(--space-4)',
+                      borderBottom: '1px solid #f1f5f9',
+                      gap: 'var(--space-3)',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ minWidth: '220px', flex: '1' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
+                          {pago.socios?.profiles?.full_name || 'Socio'}
+                        </span>
+                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                          Nº {pago.socios?.numero_socio || '—'}
+                        </span>
+                        <span
+                          className="status-badge"
+                          style={{
+                            fontSize: '10px',
+                            padding: '1px 6px',
+                            background:
+                              pago.tipo_pago === 'deportiva'
+                                ? 'rgba(249,115,22,0.12)'
+                                : 'rgba(22,163,74,0.12)',
+                            color: pago.tipo_pago === 'deportiva' ? '#c2410c' : '#166534',
+                          }}
+                        >
+                          {pago.tipo_pago === 'deportiva' ? 'Deportiva' : 'Social'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', marginTop: '2px', display: 'flex', gap: '12px' }}>
+                        <span>
+                          {MESES[(pago.periodo_mes ?? 1) - 1]} {pago.periodo_anio}
+                        </span>
+                        <span style={{ fontWeight: 600, color: '#1e293b' }}>
+                          ${Number(pago.monto ?? 0).toLocaleString('es-AR')}
+                        </span>
+                        {hasPhone ? (
+                          <span style={{ color: '#16a34a' }}>📞 {phoneRaw}</span>
+                        ) : (
+                          <span style={{ color: '#dc2626' }}>⚠️ Sin teléfono</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => handleCopyWhatsApp(pago)}
+                        title="Copiar texto del recordatorio"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-xs)' }}
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check size={14} style={{ color: '#16a34a' }} />
+                            <span style={{ color: '#16a34a', fontWeight: 600 }}>¡Copiado!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={14} />
+                            <span>Copiar</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="btn-whatsapp"
+                        onClick={() => handleSendWhatsApp(pago)}
+                        disabled={!hasPhone}
+                        title={hasPhone ? 'Abrir chat de WhatsApp' : 'El socio no tiene teléfono'}
+                        style={{ fontSize: 'var(--text-xs)' }}
+                      >
+                        <MessageCircle size={14} />
+                        <span>Enviar</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+            <button className="btn btn-outline" onClick={() => setShowWhatsAppModal(false)}>
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </AdminModal>
     </div>
   );
 }

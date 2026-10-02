@@ -423,6 +423,14 @@
 .cuota-mes-estado.moroso + .cuota-mes-label {
   color: #dc2626;
 }
+.cuota-mes-estado.previo + .cuota-mes-label {
+  color: #64748b;
+  opacity: 0.8;
+}
+.cuota-mes--previo {
+  opacity: 0.65;
+  border-style: dashed;
+}
 
 .cuota-mes-depo {
   font-size: 9px;
