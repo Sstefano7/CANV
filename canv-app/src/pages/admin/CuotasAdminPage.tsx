@@ -91,14 +91,23 @@ function buildWhatsAppMessage(pago: Pago, alias: string = 'nuevavizcaya'): strin
   const montoFmt = Number(pago.monto ?? 0).toLocaleString('es-AR');
   const tipo = pago.tipo_pago === 'deportiva' ? 'deportiva' : 'societaria';
 
-  return `Hola ${nombre}! Te escribimos desde el Club Atlético Nueva Vizcaya para recordarte que se encuentra disponible tu cuota ${tipo} de *${mesNombre} ${pago.periodo_anio}* por un valor de *$${montoFmt}*.
+  return `🔴⚫ *CLUB ATLÉTICO NUEVA VIZCAYA* ⚫🔴
 
-Podés abonarla por transferencia a nuestro alias oficial:
-*${alias}*
+¡Hola ${nombre}! 👋
+Te escribimos desde la administración del club para recordarte que ya se encuentra disponible tu cuota ${tipo} de *${mesNombre} ${pago.periodo_anio}*.
 
-Una vez realizado el pago, por favor envianos el comprobante por este medio para registrarlo en el sistema.
+📌 *Detalle de la cuota:*
+• Concepto: Cuota ${tipo}
+• Período: ${mesNombre} ${pago.periodo_anio}
+• Importe: *$${montoFmt}*
 
-Muchas gracias por acompañar al club!`;
+💳 *Medio de pago (Transferencia):*
+• Alias oficial: *${alias}*
+
+📲 *Comprobante:*
+Una vez realizada la transferencia, por favor envianos el comprobante por este chat para registrarlo en el sistema.
+
+¡Muchas gracias por acompañar y apoyar al club! 🔴⚫`;
 }
 
 export default function CuotasAdminPage() {
@@ -116,7 +125,13 @@ export default function CuotasAdminPage() {
 
   // WhatsApp (Opción C)
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
-  const [customAlias, setCustomAlias] = useState('nuevavizcaya');
+  const [customAlias, setCustomAlias] = useState(() => {
+    try {
+      return localStorage.getItem('canv_custom_alias') || 'nuevavizcaya';
+    } catch {
+      return 'nuevavizcaya';
+    }
+  });
   const [copiedPagoId, setCopiedPagoId] = useState<string | null>(null);
   const [waSearch, setWaSearch] = useState('');
   const [showMsgPreview, setShowMsgPreview] = useState(false);
@@ -941,7 +956,13 @@ export default function CuotasAdminPage() {
                 <input
                   className="admin-input"
                   value={customAlias}
-                  onChange={(e) => setCustomAlias(e.target.value.trim())}
+                  onChange={(e) => {
+                    const val = e.target.value.trim();
+                    setCustomAlias(val);
+                    try {
+                      localStorage.setItem('canv_custom_alias', val);
+                    } catch {}
+                  }}
                   placeholder="nuevavizcaya"
                   style={{ fontWeight: 700 }}
                 />
