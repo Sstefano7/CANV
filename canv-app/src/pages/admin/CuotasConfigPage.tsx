@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { db } from '../../lib/db';
+import { useAuth } from '../../context/AuthContext';
 import { logAdminError } from '../../lib/adminUtils';
+import { logAuditEvent } from '../../lib/auditService';
 import { Check, Shield, AlertCircle, ChevronDown, ChevronUp } from '../../icons';
 import './Admin.css';
 
@@ -20,6 +22,7 @@ const TIPO_INFO: Record<string, { label: string; color: string; badge?: string }
 };
 
 export default function CuotasConfigPage() {
+  const { user } = useAuth();
   const [configs, setConfigs] = useState<CuotaConfig[]>([]);
   const [disciplinas, setDisciplinas] = useState<
     { id: string; name: string; category: string; monto_mensual: number }[]
@@ -90,6 +93,18 @@ export default function CuotasConfigPage() {
         .eq('tipo', tipo));
     }
     logAdminError('guardar config cuota', error);
+    if (!error) {
+      logAuditEvent({
+        action: 'ACTUALIZAR_VALOR_CUOTA',
+        entity: 'cuotas_config',
+        details: {
+          tipo,
+          nuevo_monto: valores[tipo],
+          descripcion: descripciones[tipo] ?? '',
+        },
+        user,
+      });
+    }
     setSaved(tipo);
     setTimeout(() => setSaved(null), 2000);
     setSaving(null);

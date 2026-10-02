@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { db } from '../../lib/db';
+import { useAuth } from '../../context/AuthContext';
 import { logAdminError } from '../../lib/adminUtils';
+import { logAuditEvent } from '../../lib/auditService';
 import { useDebounce } from '../../lib/useDebounce';
 import Pagination from '../../components/admin/Pagination';
 import AdminModal from '../../components/admin/AdminModal';
@@ -100,6 +102,7 @@ Muchas gracias por acompañar al club!`;
 }
 
 export default function CuotasAdminPage() {
+  const { user } = useAuth();
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroEstado, setFiltroEstado] = useState('todos');
@@ -265,14 +268,39 @@ export default function CuotasAdminPage() {
 
   const cambiarEstado = async (id: string, nuevoEstado: string) => {
     setProcessing(id);
+    const pago = pagos.find((p) => p.id === id);
     const update: Record<string, unknown> = { estado: nuevoEstado };
     if (nuevoEstado === 'aprobado') update.fecha_pago = new Date().toISOString();
     const { error } = await db.from('pagos').update(update).eq('id', id);
     logAdminError('cambiar estado pago', error);
 
+    if (!error) {
+      const socioNombre = pago?.socios?.profiles?.full_name || 'Socio';
+      const accion =
+        nuevoEstado === 'aprobado'
+          ? 'APROBAR_PAGO'
+          : nuevoEstado === 'rechazado'
+          ? 'RECHAZAR_PAGO'
+          : 'REVERTIR_PAGO_PENDIENTE';
+
+      logAuditEvent({
+        action: accion,
+        entity: 'pagos',
+        entity_id: id,
+        details: {
+          socio: socioNombre,
+          periodo: `${pago?.periodo_mes ?? '-'}/${pago?.periodo_anio ?? '-'}`,
+          monto: pago?.monto,
+          tipo_pago: pago?.tipo_pago,
+          estado_anterior: pago?.estado,
+          nuevo_estado: nuevoEstado,
+        },
+        user,
+      });
+    }
+
     // Si se aprobó una cuota SOCIETARIA, propagar el pago a los integrantes del grupo (si aplica)
     if (nuevoEstado === 'aprobado' && !error) {
-      const pago = pagos.find((p) => p.id === id);
       if (pago && pago.tipo_pago !== 'deportiva') {
         const { error: propError } = await db.rpc('propagar_pago_familiar', {
           p_pago_id: id,
@@ -298,6 +326,22 @@ export default function CuotasAdminPage() {
       fecha_pago: form.estado === 'aprobado' ? new Date().toISOString() : null,
     });
     logAdminError('crear pago', error);
+    if (!error) {
+      const socioEncontrado = socios.find((s) => s.id === form.socio_id);
+      logAuditEvent({
+        action: 'CREAR_PAGO_MANUAL',
+        entity: 'pagos',
+        details: {
+          socio: socioEncontrado?.profiles?.full_name || form.socio_id,
+          numero_socio: socioEncontrado?.numero_socio,
+          periodo: `${form.periodo_mes}/${form.periodo_anio}`,
+          monto: parseFloat(form.monto),
+          estado: form.estado,
+          tipo_pago: form.tipo_pago,
+        },
+        user,
+      });
+    }
     setSaving(false);
     setShowForm(false);
     setForm({ ...form, monto: '', socio_id: '' });
@@ -316,7 +360,21 @@ export default function CuotasAdminPage() {
 
     const { data, error } = await db.rpc('generar_cuotas_mes', { p_mes: mes, p_anio: anio });
     logAdminError('generar cuotas', error);
-    if (data) setGenResult(data as typeof genResult);
+    if (data) {
+      setGenResult(data as typeof genResult);
+      const creadasCount = (data as { creada: boolean }[]).filter((r) => r.creada).length;
+      logAuditEvent({
+        action: 'GENERAR_CUOTAS_MASIVAS',
+        entity: 'pagos',
+        details: {
+          periodo: `${mes}/${anio}`,
+          mes_nombre: MESES[mes - 1],
+          total_procesadas: (data as unknown[]).length,
+          cuotas_creadas: creadasCount,
+        },
+        user,
+      });
+    }
     await fetchPagos();
     await fetchSinCuota();
     setGenerando(false);

@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { db } from '../../lib/db';
+import { useAuth } from '../../context/AuthContext';
 import { logAdminError } from '../../lib/adminUtils';
+import { logAuditEvent } from '../../lib/auditService';
 import { useDebounce } from '../../lib/useDebounce';
 import Pagination from '../../components/admin/Pagination';
 import type { Profile, TipoSocio, UserRole } from '../../context/AuthContext';
@@ -30,6 +32,7 @@ const TIPO_LABELS: Record<string, string> = {
 };
 
 export default function UsersPage() {
+  const { user: currentAdmin } = useAuth();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [filter, setFilter] = useState<Filter>('pendiente');
   const [search, setSearch] = useState('');
@@ -99,6 +102,22 @@ export default function UsersPage() {
       .eq('id', user.id);
     logAdminError('aprobar usuario', updateError);
 
+    if (!updateError) {
+      logAuditEvent({
+        action: 'APROBAR_USUARIO',
+        entity: 'profiles',
+        entity_id: user.id,
+        details: {
+          usuario_aprobado: user.full_name || user.email,
+          email: user.email,
+          dni: user.dni,
+          rol_asignado: role,
+          tipo_socio: tipo,
+        },
+        user: currentAdmin,
+      });
+    }
+
     // Si no tiene número de socio todavía, crear entrada en socios
     let socioId: string | null = null;
     const { data: existing, error: searchError } = await db
@@ -143,6 +162,7 @@ export default function UsersPage() {
 
   const handleReject = async (userId: string) => {
     setProcessing(userId);
+    const u = users.find((item) => item.id === userId);
     const { error } = await db
       .from('profiles')
       .update({
@@ -151,8 +171,22 @@ export default function UsersPage() {
       })
       .eq('id', userId);
     logAdminError('rechazar usuario', error);
-    if (error) toast('Error al rechazar el usuario.', 'error');
-    else toast('Usuario rechazado.', 'success');
+    if (error) {
+      toast('Error al rechazar el usuario.', 'error');
+    } else {
+      toast('Usuario rechazado.', 'success');
+      logAuditEvent({
+        action: 'RECHAZAR_USUARIO',
+        entity: 'profiles',
+        entity_id: userId,
+        details: {
+          usuario: u?.full_name || u?.email || userId,
+          email: u?.email,
+          dni: u?.dni,
+        },
+        user: currentAdmin,
+      });
+    }
     await fetchUsers();
     setProcessing(null);
     setConfirmReject(null);
@@ -160,6 +194,7 @@ export default function UsersPage() {
 
   const handleRestore = async (userId: string) => {
     setProcessing(userId);
+    const u = users.find((item) => item.id === userId);
     const { error } = await db
       .from('profiles')
       .update({
@@ -167,6 +202,18 @@ export default function UsersPage() {
       })
       .eq('id', userId);
     logAdminError('restaurar usuario', error);
+    if (!error) {
+      logAuditEvent({
+        action: 'RESTAURAR_USUARIO_PENDIENTE',
+        entity: 'profiles',
+        entity_id: userId,
+        details: {
+          usuario: u?.full_name || u?.email || userId,
+          email: u?.email,
+        },
+        user: currentAdmin,
+      });
+    }
     await fetchUsers();
     setProcessing(null);
   };
@@ -198,6 +245,22 @@ export default function UsersPage() {
       .eq('profile_id', user.id);
     logAdminError('actualizar socio', socioError);
 
+    if (!profileError && !socioError) {
+      logAuditEvent({
+        action: 'CAMBIAR_ROL_O_TIPO',
+        entity: 'profiles',
+        entity_id: user.id,
+        details: {
+          usuario: user.full_name || user.email,
+          rol_anterior: user.role,
+          nuevo_rol: role,
+          tipo_anterior: user.tipo_socio,
+          nuevo_tipo: tipo,
+        },
+        user: currentAdmin,
+      });
+    }
+
     setEditingUserId(null);
     await fetchUsers();
     setProcessing(null);
@@ -213,6 +276,16 @@ export default function UsersPage() {
     setResetProcessing(false);
     if (res.ok) {
       toast('Enlace de recuperación generado y enviado por correo.', 'success');
+      logAuditEvent({
+        action: 'ENVIAR_RESET_PASSWORD',
+        entity: 'profiles',
+        entity_id: user.id,
+        details: {
+          usuario: user.full_name || user.email,
+          email: user.email,
+        },
+        user: currentAdmin,
+      });
       setResetModalUser(null);
     } else {
       toast(res.error || 'Error al enviar el enlace.', 'error');
@@ -230,6 +303,16 @@ export default function UsersPage() {
     setResetProcessing(false);
     if (res.success) {
       toast(`Contraseña actualizada con éxito para ${resetModalUser.full_name || resetModalUser.email}.`, 'success');
+      logAuditEvent({
+        action: 'CAMBIO_PASSWORD_ADMIN',
+        entity: 'profiles',
+        entity_id: resetModalUser.id,
+        details: {
+          usuario: resetModalUser.full_name || resetModalUser.email,
+          email: resetModalUser.email,
+        },
+        user: currentAdmin,
+      });
       setResetModalUser(null);
       setManualPassword('');
     } else {

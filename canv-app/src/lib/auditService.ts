@@ -49,6 +49,19 @@ const LOCAL_SYSTEM_LOGS_KEY = 'canv_system_logs';
 const LOCAL_BACKUP_HISTORY_KEY = 'canv_backup_history';
 const LOCAL_SCHEDULED_CONFIG_KEY = 'canv_scheduled_backup_config';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 // ── In-Memory Ring Buffer de System Logs ────────────────────────────
 const systemLogBuffer: SystemLogEntry[] = [];
 const MAX_SYSTEM_LOGS = 200;
@@ -123,11 +136,14 @@ export async function logAuditEvent(params: {
   user?: { id?: string; email?: string; full_name?: string } | null;
 }): Promise<void> {
   const now = new Date().toISOString();
+  const id = generateUuid();
+  const userId = params.user?.id && UUID_REGEX.test(params.user.id) ? params.user.id : null;
+
   const entry: AuditLogEntry = {
-    id: 'audit_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-    user_id: params.user?.id || null,
-    user_email: params.user?.email || 'superadmin@canv.com',
-    user_name: params.user?.full_name || 'Super Admin',
+    id,
+    user_id: userId,
+    user_email: params.user?.email || 'admin@canv.com',
+    user_name: params.user?.full_name || 'Administrador',
     action: params.action,
     entity: params.entity,
     entity_id: params.entity_id || null,
@@ -136,7 +152,7 @@ export async function logAuditEvent(params: {
     created_at: now,
   };
 
-  // 1. Guardar siempre en localStorage como respaldo ininterrumpido
+  // 1. Guardar en localStorage como respaldo local
   try {
     const raw = localStorage.getItem(LOCAL_AUDIT_KEY);
     const list: AuditLogEntry[] = raw ? JSON.parse(raw) : [];
@@ -147,9 +163,10 @@ export async function logAuditEvent(params: {
     // ignore
   }
 
-  // 2. Intentar guardar en la tabla audit_logs de Neon
+  // 2. Guardar en la tabla audit_logs de Neon
   try {
     await db.from('audit_logs').insert({
+      id: entry.id,
       user_id: entry.user_id,
       user_email: entry.user_email,
       user_name: entry.user_name,
@@ -158,87 +175,42 @@ export async function logAuditEvent(params: {
       entity_id: entry.entity_id,
       details: entry.details,
       ip_address: entry.ip_address,
+      created_at: entry.created_at,
     });
   } catch (err) {
-    // Si la tabla aún no existe en Neon, queda registrado en localStorage
     recordSystemLog('warn', 'AuditService', 'No se pudo guardar en audit_logs de base de datos:', err);
   }
 }
 
 export async function fetchAuditLogs(): Promise<AuditLogEntry[]> {
-  let dbLogs: AuditLogEntry[] = [];
   try {
     const { data, error } = await db
       .from('audit_logs')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(150);
-    if (!error && Array.isArray(data)) {
-      dbLogs = data as AuditLogEntry[];
+      .limit(200);
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      return data as AuditLogEntry[];
     }
   } catch {
-    // DB table might not exist yet
+    // Si la base de datos no está disponible, intentar desde localStorage
   }
 
-  // Leer locales
-  let localLogs: AuditLogEntry[] = [];
+  // Fallback a localStorage
   try {
     const raw = localStorage.getItem(LOCAL_AUDIT_KEY);
-    if (raw) localLogs = JSON.parse(raw);
+    if (raw) {
+      const parsed: AuditLogEntry[] = JSON.parse(raw);
+      return parsed.sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+    }
   } catch {
     // noop
   }
 
-  // Merge sin duplicados
-  const map = new Map<string, AuditLogEntry>();
-  for (const item of dbLogs) {
-    map.set(item.id, item);
-  }
-  for (const item of localLogs) {
-    if (!map.has(item.id)) {
-      map.set(item.id, item);
-    }
-  }
-
-  const result = Array.from(map.values()).sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-  );
-
-  // Si no hay logs aún, proveer algunos eventos semilla para demostración
-  if (result.length === 0) {
-    return [
-      {
-        id: 'seed-1',
-        user_email: 'admin@canv.com',
-        user_name: 'Administrador C.A.N.V.',
-        action: 'INICIO_SESION',
-        entity: 'auth',
-        details: { metodo: 'password', navegador: 'Chrome / Windows' },
-        created_at: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-      },
-      {
-        id: 'seed-2',
-        user_email: 'admin@canv.com',
-        user_name: 'Administrador C.A.N.V.',
-        action: 'ACTUALIZAR_ROL',
-        entity: 'profiles',
-        entity_id: 'bab6a9c4-32bd-46b6-9f09-447a85c7c3b1',
-        details: { nuevo_rol: 'superadmin', usuario: 'Stefano Schneider' },
-        created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-      },
-      {
-        id: 'seed-3',
-        user_email: 'admin@canv.com',
-        user_name: 'Administrador C.A.N.V.',
-        action: 'SISTEMA_INICIALIZADO',
-        entity: 'sistema',
-        details: { motor: 'Neon PostgreSQL Serverless', version: '2.0.0' },
-        created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-      },
-    ];
-  }
-
-  return result;
+  return [];
 }
 
 // ── BACKUPS DEL SISTEMA ─────────────────────────────────────────────
@@ -246,21 +218,26 @@ export async function fetchAuditLogs(): Promise<AuditLogEntry[]> {
 export const ALL_BACKUP_TABLES = [
   'profiles',
   'socios',
+  'pagos',
   'cuotas_config',
   'disciplinas',
   'jugadores',
   'cuerpo_tecnico',
-  'matches',
+  'partidos',
   'noticias',
   'galeria',
   'sponsors',
   'productos',
   'logros',
+  'palmares',
   'grupos_familiares',
-  'pagos',
+  'grupo_familiar_miembros',
+  'pagos_profesores',
+  'system_settings',
+  'audit_logs',
 ];
 
-export async function generateFullDatabaseDump(userEmail = 'superadmin@canv.com'): Promise<{
+export async function generateFullDatabaseDump(userEmail = 'admin@canv.com'): Promise<{
   backupData: Record<string, unknown[]>;
   record: BackupRecord;
   jsonString: string;
@@ -276,7 +253,7 @@ export async function generateFullDatabaseDump(userEmail = 'superadmin@canv.com'
     try {
       const { data, error } = await db.from(table).select('*');
       if (!error && Array.isArray(data)) {
-        // En profiles, enmascarar o preservar hash
+        // En profiles, preservar seguridad de contraseñas
         const sanitized = data.map((row: Record<string, unknown>) => {
           if (table === 'profiles' && row.password_hash) {
             return { ...row, password_hash: '[BCRYPT_HASH_PRESERVADO]' };
@@ -301,7 +278,7 @@ export async function generateFullDatabaseDump(userEmail = 'superadmin@canv.com'
   const payload = {
     metadata: {
       club: 'Club Atlético Nueva Vizcaya (C.A.N.V.)',
-      version: '1.0.0',
+      version: '2.0.0',
       exported_at: now.toISOString(),
       generated_by: userEmail,
       database: 'Neon PostgreSQL Serverless',
@@ -338,6 +315,9 @@ export async function generateFullDatabaseDump(userEmail = 'superadmin@canv.com'
           const arrEscaped = v.map((item) => `"${String(item).replace(/"/g, '\\"')}"`).join(',');
           return `'{${arrEscaped}}'`;
         }
+        if (typeof v === 'object') {
+          return `'${JSON.stringify(v).replace(/'/g, "''")}'`;
+        }
         return `'${String(v).replace(/'/g, "''")}'`;
       });
       sqlDump += `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${vals.join(', ')}) ON CONFLICT DO NOTHING;\n`;
@@ -346,7 +326,7 @@ export async function generateFullDatabaseDump(userEmail = 'superadmin@canv.com'
   }
 
   const record: BackupRecord = {
-    id: 'bk_' + Date.now(),
+    id: generateUuid(),
     filename,
     backup_type: 'manual',
     status: 'completado',
@@ -357,11 +337,11 @@ export async function generateFullDatabaseDump(userEmail = 'superadmin@canv.com'
     created_at: now.toISOString(),
   };
 
-  // Guardar en historial
-  saveBackupRecord(record);
+  // Guardar en historial (Neon + localStorage)
+  await saveBackupRecord(record);
 
   // Registrar en audit log
-  logAuditEvent({
+  await logAuditEvent({
     action: 'GENERAR_BACKUP_COMPLETO',
     entity: 'backups',
     entity_id: record.id,
@@ -391,7 +371,7 @@ export function downloadBackupFile(content: string, filename: string, type: 'app
   URL.revokeObjectURL(url);
 }
 
-export function getBackupHistory(): BackupRecord[] {
+export function getLocalBackupHistory(): BackupRecord[] {
   try {
     const raw = localStorage.getItem(LOCAL_BACKUP_HISTORY_KEY);
     if (raw) return JSON.parse(raw);
@@ -401,9 +381,27 @@ export function getBackupHistory(): BackupRecord[] {
   return [];
 }
 
-export function saveBackupRecord(record: BackupRecord): void {
+export const getBackupHistory = getLocalBackupHistory;
+
+export async function fetchBackupHistory(): Promise<BackupRecord[]> {
   try {
-    const list = getBackupHistory();
+    const { data, error } = await db
+      .from('system_backups')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (!error && Array.isArray(data) && data.length > 0) {
+      return data as BackupRecord[];
+    }
+  } catch {
+    // fallback a localStorage
+  }
+  return getLocalBackupHistory();
+}
+
+export async function saveBackupRecord(record: BackupRecord): Promise<void> {
+  try {
+    const list = getLocalBackupHistory();
     list.unshift(record);
     if (list.length > 50) list.pop();
     localStorage.setItem(LOCAL_BACKUP_HISTORY_KEY, JSON.stringify(list));
@@ -411,25 +409,22 @@ export function saveBackupRecord(record: BackupRecord): void {
     // ignore
   }
 
-  // Intentar guardar en base de datos si la tabla existe
+  // Guardar en la base de datos Neon
   try {
-    db.from('system_backups')
-      .insert({
-        filename: record.filename,
-        backup_type: record.backup_type,
-        status: record.status,
-        tables_included: record.tables_included,
-        total_records: record.total_records,
-        size_bytes: record.size_bytes,
-        created_by: record.created_by,
-        notes: record.notes || null,
-      })
-      .then(
-        () => {},
-        () => {},
-      );
-  } catch {
-    // ignore
+    await db.from('system_backups').insert({
+      id: record.id,
+      filename: record.filename,
+      backup_type: record.backup_type,
+      status: record.status,
+      tables_included: record.tables_included,
+      total_records: record.total_records,
+      size_bytes: record.size_bytes,
+      created_by: record.created_by,
+      notes: record.notes || null,
+      created_at: record.created_at,
+    });
+  } catch (err) {
+    recordSystemLog('warn', 'BackupService', 'No se pudo guardar en system_backups de base de datos:', err);
   }
 }
 
@@ -456,12 +451,52 @@ export function getScheduledBackupConfig(): ScheduledBackupConfig {
   return defaultCfg;
 }
 
-export function saveScheduledBackupConfig(config: ScheduledBackupConfig): void {
+export async function fetchScheduledBackupConfig(): Promise<ScheduledBackupConfig> {
+  try {
+    const { data } = await db
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'scheduled_backup_config')
+      .maybeSingle();
+
+    if (data && data.value) {
+      const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+      return { ...getScheduledBackupConfig(), ...parsed };
+    }
+  } catch {
+    // fallback
+  }
+  return getScheduledBackupConfig();
+}
+
+export async function saveScheduledBackupConfig(config: ScheduledBackupConfig): Promise<void> {
   config.next_run = calculateNextRun(config.frequency, config.time);
   try {
     localStorage.setItem(LOCAL_SCHEDULED_CONFIG_KEY, JSON.stringify(config));
   } catch {
     // noop
+  }
+
+  try {
+    const { data: existing } = await db
+      .from('system_settings')
+      .select('id')
+      .eq('key', 'scheduled_backup_config')
+      .maybeSingle();
+
+    if (existing) {
+      await db
+        .from('system_settings')
+        .update({ value: config, updated_at: new Date().toISOString() })
+        .eq('key', 'scheduled_backup_config');
+    } else {
+      await db.from('system_settings').insert({
+        key: 'scheduled_backup_config',
+        value: config,
+      });
+    }
+  } catch (err) {
+    recordSystemLog('warn', 'BackupService', 'No se pudo persistir configuración en system_settings:', err);
   }
 
   logAuditEvent({

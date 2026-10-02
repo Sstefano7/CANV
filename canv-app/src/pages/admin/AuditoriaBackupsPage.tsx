@@ -7,9 +7,10 @@ import {
   clearSystemLogs,
   generateFullDatabaseDump,
   downloadBackupFile,
-  getBackupHistory,
-  getScheduledBackupConfig,
+  fetchBackupHistory,
+  fetchScheduledBackupConfig,
   saveScheduledBackupConfig,
+  getScheduledBackupConfig,
   type AuditLogEntry,
   type SystemLogEntry,
   type BackupRecord,
@@ -59,21 +60,25 @@ export default function AuditoriaBackupsPage() {
     exportedAt: string;
   } | null>(null);
 
-  // Cargar datos iniciales
+  // Cargar datos iniciales desde base de datos
   const loadData = useCallback(async () => {
     setLoadingAudit(true);
     try {
-      const logs = await fetchAuditLogs();
+      const [logs, history, sched] = await Promise.all([
+        fetchAuditLogs(),
+        fetchBackupHistory(),
+        fetchScheduledBackupConfig(),
+      ]);
       setAuditLogs(logs);
-    } catch {
-      // noop
+      setBackupHistory(history);
+      setScheduledConfig(sched);
+    } catch (err) {
+      console.error('Error cargando datos de auditoría:', err);
     } finally {
       setLoadingAudit(false);
     }
 
     setSystemLogs(getSystemLogs());
-    setBackupHistory(getBackupHistory());
-    setScheduledConfig(getScheduledBackupConfig());
   }, []);
 
   useEffect(() => {
@@ -103,7 +108,7 @@ export default function AuditoriaBackupsPage() {
     setGeneratingBackup(true);
     try {
       const { jsonString, sqlDumpString, record } = await generateFullDatabaseDump(
-        user?.email || 'superadmin@canv.com',
+        user?.email || 'admin@canv.com',
       );
 
       if (backupFormat === 'json') {
@@ -114,7 +119,8 @@ export default function AuditoriaBackupsPage() {
       }
 
       toast(`Backup generado con éxito: ${record.total_records} registros exportados.`, 'success');
-      setBackupHistory(getBackupHistory());
+      const updatedHistory = await fetchBackupHistory();
+      setBackupHistory(updatedHistory);
       // Recargar logs
       const updatedAudit = await fetchAuditLogs();
       setAuditLogs(updatedAudit);
@@ -127,10 +133,11 @@ export default function AuditoriaBackupsPage() {
     }
   };
 
-  const handleSaveScheduled = () => {
-    saveScheduledBackupConfig(scheduledConfig);
-    toast('Configuración de backup programado guardada.', 'success');
+  const handleSaveScheduled = async () => {
+    await saveScheduledBackupConfig(scheduledConfig);
+    toast('Configuración de backup programado guardada en la base de datos.', 'success');
   };
+
 
   const handleClearLogs = () => {
     clearSystemLogs();
@@ -176,10 +183,12 @@ export default function AuditoriaBackupsPage() {
     if (!matchesSearch) return false;
 
     if (auditFilter === 'todos') return true;
-    if (auditFilter === 'usuarios') return log.entity === 'profiles' || log.entity === 'socios';
-    if (auditFilter === 'seguridad') return log.action.includes('ROL') || log.action.includes('AUTH') || log.action.includes('SESION');
+    if (auditFilter === 'usuarios') return log.entity === 'profiles' || log.entity === 'socios' || log.entity === 'grupos_familiares';
+    if (auditFilter === 'cuotas') return log.entity === 'pagos' || log.entity === 'cuotas' || log.action.includes('PAGO');
+    if (auditFilter === 'seguridad') return log.action.includes('ROL') || log.action.includes('AUTH') || log.action.includes('SESION') || log.action.includes('RECHAZAR');
+    if (auditFilter === 'deportes') return log.entity === 'partidos' || log.entity === 'matches' || log.entity === 'disciplinas' || log.entity === 'jugadores';
+    if (auditFilter === 'contenido') return log.entity === 'noticias' || log.entity === 'galeria' || log.entity === 'sponsors' || log.entity === 'productos';
     if (auditFilter === 'backups') return log.entity === 'backups' || log.entity === 'config_backups';
-    if (auditFilter === 'contenido') return log.entity === 'noticias' || log.entity === 'galeria' || log.entity === 'disciplinas';
     return true;
   });
 
@@ -258,7 +267,7 @@ export default function AuditoriaBackupsPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
               gap: 'var(--space-4)',
               marginBottom: 'var(--space-6)',
             }}
@@ -268,20 +277,26 @@ export default function AuditoriaBackupsPage() {
               <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px' }}>{auditLogs.length}</div>
             </div>
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Operaciones de Usuarios</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Usuarios / Socios</div>
               <div style={{ fontSize: '24px', fontWeight: 700, color: '#2563eb', marginTop: '4px' }}>
                 {auditLogs.filter((l) => l.entity === 'profiles' || l.entity === 'socios').length}
               </div>
             </div>
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Eventos de Seguridad</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Cuotas y Pagos</div>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: '#16a34a', marginTop: '4px' }}>
+                {auditLogs.filter((l) => l.entity === 'pagos' || l.entity === 'cuotas' || l.action.includes('PAGO')).length}
+              </div>
+            </div>
+            <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Seguridad y Roles</div>
               <div style={{ fontSize: '24px', fontWeight: 700, color: '#dc2626', marginTop: '4px' }}>
                 {auditLogs.filter((l) => l.action.includes('ROL') || l.action.includes('AUTH')).length}
               </div>
             </div>
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Backups Ejecutados</div>
-              <div style={{ fontSize: '24px', fontWeight: 700, color: '#16a34a', marginTop: '4px' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Backups Realizados</div>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: '#7c3aed', marginTop: '4px' }}>
                 {auditLogs.filter((l) => l.entity === 'backups').length}
               </div>
             </div>
@@ -314,8 +329,8 @@ export default function AuditoriaBackupsPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '6px' }}>
-              {(['todos', 'usuarios', 'seguridad', 'contenido', 'backups'] as const).map((fil) => (
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {(['todos', 'usuarios', 'cuotas', 'seguridad', 'deportes', 'contenido', 'backups'] as const).map((fil) => (
                 <button
                   key={fil}
                   className={`btn btn-sm ${auditFilter === fil ? 'btn-primary' : 'btn-secondary'}`}
@@ -327,6 +342,7 @@ export default function AuditoriaBackupsPage() {
               ))}
             </div>
           </div>
+
 
           {/* Tabla de Auditoría */}
           <div className="admin-card">

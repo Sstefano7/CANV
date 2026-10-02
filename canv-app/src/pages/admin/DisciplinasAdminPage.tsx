@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { db } from '../../lib/db';
+import { useAuth } from '../../context/AuthContext';
 import { logAdminError } from '../../lib/adminUtils';
+import { logAuditEvent } from '../../lib/auditService';
 import AdminModal from '../../components/admin/AdminModal';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
@@ -43,6 +45,7 @@ const EMPTY_FORM = {
 };
 
 export default function DisciplinasAdminPage() {
+  const { user } = useAuth();
   const [disciplinas, setDisciplinas] = useState<DisciplinaRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
@@ -166,6 +169,17 @@ export default function DisciplinasAdminPage() {
       }
     }
     toast('Disciplina guardada con éxito.', 'success');
+    logAuditEvent({
+      action: editing ? 'EDITAR_DISCIPLINA' : 'CREAR_DISCIPLINA',
+      entity: 'disciplinas',
+      entity_id: editing || null,
+      details: {
+        nombre: payload.name,
+        categoria: payload.category,
+        monto_mensual: payload.monto_mensual,
+      },
+      user,
+    });
     await fetchData();
     setShowForm(false);
     setSaving(null);
@@ -173,13 +187,27 @@ export default function DisciplinasAdminPage() {
 
   const handleToggle = async (id: string, current: boolean) => {
     setSaving(`toggle_${id}`);
+    const disc = disciplinas.find((d) => d.id === id);
     const { error } = await db
       .from('disciplinas')
       .update({ is_active: !current })
       .eq('id', id);
     logAdminError('toggle disciplina', error);
-    if (error) toast('Error al cambiar el estado.', 'error');
-    else toast(`Disciplina ${!current ? 'activada' : 'desactivada'}.`, 'success');
+    if (error) {
+      toast('Error al cambiar el estado.', 'error');
+    } else {
+      toast(`Disciplina ${!current ? 'activada' : 'desactivada'}.`, 'success');
+      logAuditEvent({
+        action: !current ? 'ACTIVAR_DISCIPLINA' : 'DESACTIVAR_DISCIPLINA',
+        entity: 'disciplinas',
+        entity_id: id,
+        details: {
+          nombre: disc?.name || id,
+          nuevo_estado: !current ? 'activo' : 'inactivo',
+        },
+        user,
+      });
+    }
     await fetchData();
     setSaving(null);
     setConfirmToggle(null);

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { db } from '../../lib/db';
 import { useAuth } from '../../context/AuthContext';
+import { logAuditEvent } from '../../lib/auditService';
 import { useToast } from '../../components/admin/AdminToast';
 import AdminModal from '../../components/admin/AdminModal';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -137,6 +138,18 @@ export default function RolesAdminPage() {
     try {
       await saveDelegatedRole(roleToSave);
       toast(`Rol asignado correctamente a ${roleToSave.userFullName}.`, 'success');
+      logAuditEvent({
+        action: 'ASIGNAR_ROL_DELEGADO',
+        entity: 'profiles',
+        entity_id: roleToSave.userId,
+        details: {
+          usuario: roleToSave.userFullName,
+          email: roleToSave.userEmail,
+          categoria: roleToSave.category,
+          titulo_rol: roleToSave.roleTitle,
+        },
+        user: currentUser,
+      });
       setModalOpen(false);
       await loadData();
     } catch (err) {
@@ -153,6 +166,17 @@ export default function RolesAdminPage() {
     try {
       await deleteDelegatedRole(confirmRevoke);
       toast(`Rol de delegado revocado para ${del?.userFullName || 'el usuario'}.`, 'success');
+      logAuditEvent({
+        action: 'REVOCAR_ROL_DELEGADO',
+        entity: 'profiles',
+        entity_id: confirmRevoke,
+        details: {
+          usuario: del?.userFullName,
+          email: del?.userEmail,
+          categoria: del?.category,
+        },
+        user: currentUser,
+      });
       setConfirmRevoke(null);
       await loadData();
     } catch (err) {

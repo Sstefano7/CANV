@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/db';
 import { logAdminError } from '../../lib/adminUtils';
+import { logAuditEvent } from '../../lib/auditService';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
@@ -37,7 +38,7 @@ const EMPTY: Partial<Noticia> = {
 
 export default function NoticiasAdminPage() {
   const { toast } = useToast();
-  const { isDelegado, delegatedCategory } = useAuth();
+  const { user, isDelegado, delegatedCategory } = useAuth();
   const [noticias, setNoticias] = useState<Noticia[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Partial<Noticia>>(EMPTY);
@@ -140,6 +141,18 @@ export default function NoticiasAdminPage() {
       }
 
       toast(editing ? 'Noticia actualizada.' : 'Noticia creada.', 'success');
+      logAuditEvent({
+        action: editing ? 'EDITAR_NOTICIA' : 'CREAR_NOTICIA',
+        entity: 'noticias',
+        entity_id: editing || null,
+        details: {
+          titulo: payload.title,
+          categoria: payload.category,
+          publicada: payload.is_published,
+          destacada: payload.is_featured,
+        },
+        user,
+      });
       setShowForm(false);
       setForm(EMPTY);
       setEditing(null);
@@ -161,14 +174,40 @@ export default function NoticiasAdminPage() {
       })
       .eq('id', n.id);
     logAdminError('toggle publicar noticia', error);
+    if (!error) {
+      logAuditEvent({
+        action: !n.is_published ? 'PUBLICAR_NOTICIA' : 'DESPUBLICAR_NOTICIA',
+        entity: 'noticias',
+        entity_id: n.id,
+        details: {
+          titulo: n.title,
+          categoria: n.category,
+        },
+        user,
+      });
+    }
     await fetchNoticias();
   };
 
   const handleDelete = async (id: string) => {
+    const deletedItem = noticias.find((item) => item.id === id);
     const { error } = await db.from('noticias').delete().eq('id', id);
     logAdminError('eliminar noticia', error);
-    if (error) toast('Error al eliminar la noticia.', 'error');
-    else toast('Noticia eliminada.', 'success');
+    if (error) {
+      toast('Error al eliminar la noticia.', 'error');
+    } else {
+      toast('Noticia eliminada.', 'success');
+      logAuditEvent({
+        action: 'ELIMINAR_NOTICIA',
+        entity: 'noticias',
+        entity_id: id,
+        details: {
+          titulo: deletedItem?.title || id,
+          categoria: deletedItem?.category,
+        },
+        user,
+      });
+    }
     await fetchNoticias();
     setConfirmDelete(null);
   };

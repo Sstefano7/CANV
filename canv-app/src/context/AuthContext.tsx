@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { User, Session } from '../types/neon';
 import { db } from '../lib/db';
+import { logAuditEvent } from '../lib/auditService';
 
 import type { UserRole, AccountStatus, TipoSocio, Profile, Socio, CuotasConfig } from '../types';
 import {
@@ -216,11 +217,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Para admins devolvemos el rol para que LoginPage pueda redirigir al panel
-      if (p?.role === 'superadmin' || p?.role === 'admin') {
-        return { error: null, status: p.role as AccountStatus | UserRole };
-      }
+      const returnStatus =
+        p?.role === 'superadmin' || p?.role === 'admin'
+          ? (p.role as AccountStatus | UserRole)
+          : ('aprobado' as AccountStatus);
 
-      return { error: null, status: 'aprobado' as AccountStatus };
+      logAuditEvent({
+        action: 'INICIO_SESION',
+        entity: 'profiles',
+        entity_id: data.user.id,
+        details: {
+          email: data.user.email,
+          rol: p?.role || 'socio',
+          status: p?.account_status,
+        },
+        user: {
+          id: data.user.id,
+          email: data.user.email,
+          full_name: p?.full_name || data.user.email,
+        },
+      });
+
+      return { error: null, status: returnStatus };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
@@ -242,10 +260,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     });
     if (error) return { error: translateAuthError(error.message) };
+
+    logAuditEvent({
+      action: 'REGISTRO_USUARIO',
+      entity: 'profiles',
+      details: {
+        email,
+        full_name,
+        dni,
+        tipo_socio,
+      },
+      user: {
+        email,
+        full_name,
+      },
+    });
+
     return { error: null };
   };
 
   const signOut = async () => {
+    if (user) {
+      logAuditEvent({
+        action: 'CIERRE_SESION',
+        entity: 'profiles',
+        entity_id: user.id,
+        details: {
+          email: user.email,
+          rol: profile?.role || 'socio',
+        },
+        user: {
+          id: user.id,
+          email: user.email,
+          full_name: profile?.full_name || user.email,
+        },
+      });
+    }
     await db.auth.signOut();
     // El onAuthStateChange se encargará de limpiar el estado vía applySession(null)
   };
