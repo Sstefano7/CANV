@@ -83,20 +83,20 @@ function cleanWhatsAppPhone(phone?: string): string {
 }
 
 /** Genera el mensaje personalizado de recordatorio de cuota */
-function buildWhatsAppMessage(pago: Pago, alias: string = 'CANV.OFICIAL'): string {
+function buildWhatsAppMessage(pago: Pago, alias: string = 'nuevavizcaya'): string {
   const nombre = pago.socios?.profiles?.full_name?.trim() || 'Estimado/a socio/a';
   const mesNombre = MESES[(pago.periodo_mes ?? 1) - 1] ?? `Mes ${pago.periodo_mes}`;
   const montoFmt = Number(pago.monto ?? 0).toLocaleString('es-AR');
   const tipo = pago.tipo_pago === 'deportiva' ? 'deportiva' : 'societaria';
 
-  return `Hola ${nombre}! 👋 Te escribimos desde el Club Atlético Náutico Victoria para recordarte que se encuentra disponible tu cuota ${tipo} de *${mesNombre} ${pago.periodo_anio}* por un valor de *$${montoFmt}*.
+  return `Hola ${nombre}! Te escribimos desde el Club Atlético Nueva Vizcaya para recordarte que se encuentra disponible tu cuota ${tipo} de *${mesNombre} ${pago.periodo_anio}* por un valor de *$${montoFmt}*.
 
-💳 Podés abonarla por transferencia a nuestro alias oficial:
-👉 *${alias}*
+Podés abonarla por transferencia a nuestro alias oficial:
+*${alias}*
 
 Una vez realizado el pago, por favor envianos el comprobante por este medio para registrarlo en el sistema.
 
-¡Muchas gracias por acompañar al club! ⛵🟡⚫`;
+Muchas gracias por acompañar al club!`;
 }
 
 export default function CuotasAdminPage() {
@@ -113,7 +113,7 @@ export default function CuotasAdminPage() {
 
   // WhatsApp (Opción C)
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
-  const [customAlias, setCustomAlias] = useState('CANV.OFICIAL');
+  const [customAlias, setCustomAlias] = useState('nuevavizcaya');
   const [copiedPagoId, setCopiedPagoId] = useState<string | null>(null);
   const [waSearch, setWaSearch] = useState('');
   const [showMsgPreview, setShowMsgPreview] = useState(false);
@@ -883,8 +883,8 @@ export default function CuotasAdminPage() {
                 <input
                   className="admin-input"
                   value={customAlias}
-                  onChange={(e) => setCustomAlias(e.target.value.toUpperCase().trim())}
-                  placeholder="CANV.OFICIAL"
+                  onChange={(e) => setCustomAlias(e.target.value.trim())}
+                  placeholder="nuevavizcaya"
                   style={{ fontWeight: 700 }}
                 />
               </div>
