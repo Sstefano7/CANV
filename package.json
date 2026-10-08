@@ -2,6 +2,7 @@
   "name": "canv",
   "private": true,
   "scripts": {
+    "dev": "npm --prefix canv-app run dev",
     "build": "npm --prefix canv-app install && npm --prefix canv-app run build && node -e \"const fs=require('fs'); fs.cpSync('canv-app/dist', 'public', {recursive:true}); if (fs.existsSync('canv-app/api')) fs.cpSync('canv-app/api', 'api', {recursive:true});\""
   },
   "dependencies": {
