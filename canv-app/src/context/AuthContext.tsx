@@ -32,6 +32,12 @@ interface AuthContextValue {
     email: string,
     password: string,
   ) => Promise<{ error: string | null; status?: AccountStatus | UserRole }>;
+  signInWithGoogle: (data: {
+    email: string;
+    fullName: string;
+    avatarUrl?: string;
+    clerkId?: string;
+  }) => Promise<{ error: string | null; status?: AccountStatus | UserRole; isNew?: boolean }>;
   signUp: (data: SignUpData) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -250,6 +256,62 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInWithGoogle = async (googleData: {
+    email: string;
+    fullName: string;
+    avatarUrl?: string;
+    clerkId?: string;
+  }) => {
+    try {
+      const res = await (db.auth as any).signInWithGoogle(googleData);
+      if (res.error) {
+        return { error: res.error.message || 'Error al autenticar con Google' };
+      }
+
+      const p = res.profile as Profile;
+
+      if (p?.account_status === 'rechazado') {
+        await db.auth.signOut();
+        return {
+          error:
+            'Tu solicitud fue rechazada por la administración del club. Dirigite a las oficinas del club.',
+          status: 'rechazado' as AccountStatus,
+        };
+      }
+
+      if (p?.account_status === 'pendiente') {
+        return { error: null, status: 'pendiente' as AccountStatus, isNew: res.isNew };
+      }
+
+      const returnStatus =
+        p?.role === 'superadmin' || p?.role === 'admin'
+          ? (p.role as AccountStatus | UserRole)
+          : ('aprobado' as AccountStatus);
+
+      logAuditEvent({
+        action: res.isNew ? 'REGISTRO_GOOGLE_CLERK' : 'INICIO_SESION_GOOGLE',
+        entity: 'profiles',
+        entity_id: p.id,
+        details: {
+          email: p.email,
+          rol: p.role,
+          status: p.account_status,
+          proveedor: 'google_clerk',
+        },
+        user: {
+          id: p.id,
+          email: p.email,
+          full_name: p.full_name || p.email,
+        },
+      });
+
+      return { error: null, status: returnStatus, isNew: res.isNew };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { error: 'Error al conectar con Google: ' + msg };
+    }
+  };
+
   const signUp = async (data: SignUpData) => {
     const { email, password, full_name, phone, birth_date, dni, tipo_socio } = data;
     const { error } = await db.auth.signUp({
@@ -296,6 +358,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
     }
+    if (typeof window !== 'undefined' && (window as any).__clerkSignOut) {
+      try {
+        await (window as any).__clerkSignOut();
+      } catch {
+        // noop
+      }
+    }
     await db.auth.signOut();
     // El onAuthStateChange se encargará de limpiar el estado vía applySession(null)
   };
@@ -330,6 +399,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isApproved,
         accountStatus,
         signIn,
+        signInWithGoogle,
         signUp,
         signOut,
         refreshProfile,

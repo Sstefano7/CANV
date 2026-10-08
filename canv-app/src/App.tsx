@@ -36,6 +36,8 @@ import RejectedPage from './pages/auth/RejectedPage';
 import ProfesorDashboardPage from './pages/auth/ProfesorDashboardPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import SsoCallbackPage from './pages/auth/SsoCallbackPage';
+import { ClerkConfigProvider } from './context/ClerkContext';
 
 // Admin (Cargado perezosamente vía React.lazy para optimizar el bundle inicial)
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
@@ -213,40 +215,42 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <RouteChangeTracker />
-            <Routes>
-              {/* ─── Rutas públicas ─── */}
-              <Route element={<PublicLayout />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/noticias" element={<NewsPage />} />
-                <Route path="/noticias/:slug" element={<NewsDetailPage />} />
-                <Route path="/fixture" element={<FixturePage />} />
-                <Route path="/plantel" element={<RosterPage />} />
-                <Route path="/futbol/fixture" element={<Navigate to="/fixture" replace />} />
-                <Route path="/futbol/plantel" element={<Navigate to="/plantel" replace />} />
-                <Route path="/tienda" element={<ShopPage />} />
+        <BrowserRouter>
+          <AuthProvider>
+            <ClerkConfigProvider>
+              <RouteChangeTracker />
+              <Routes>
+                {/* ─── Rutas públicas ─── */}
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/noticias" element={<NewsPage />} />
+                  <Route path="/noticias/:slug" element={<NewsDetailPage />} />
+                  <Route path="/fixture" element={<FixturePage />} />
+                  <Route path="/plantel" element={<RosterPage />} />
+                  <Route path="/futbol/fixture" element={<Navigate to="/fixture" replace />} />
+                  <Route path="/futbol/plantel" element={<Navigate to="/plantel" replace />} />
+                  <Route path="/tienda" element={<ShopPage />} />
 
-                {/* Logros y Títulos (antes Palmarés) */}
-                <Route path="/logros" element={<PalmaresPage />} />
-                {/* Redirect de la ruta vieja */}
-                <Route path="/palmares" element={<Navigate to="/logros" replace />} />
+                  {/* Logros y Títulos (antes Palmarés) */}
+                  <Route path="/logros" element={<PalmaresPage />} />
+                  {/* Redirect de la ruta vieja */}
+                  <Route path="/palmares" element={<Navigate to="/logros" replace />} />
 
-                <Route path="/galeria" element={<GalleryPage />} />
-                <Route path="/sponsors" element={<SponsorsPage />} />
-                <Route path="/historia" element={<HistoryPage />} />
-                <Route path="/asociarse" element={<AsociatePage />} />
-                <Route path="/verificar/:numeroSocio" element={<VerificarCarnetPage />} />
-                <Route path="/terminos" element={<StaticPage title="Términos y Condiciones" />} />
-                <Route path="/privacidad" element={<StaticPage title="Política de Privacidad" />} />
+                  <Route path="/galeria" element={<GalleryPage />} />
+                  <Route path="/sponsors" element={<SponsorsPage />} />
+                  <Route path="/historia" element={<HistoryPage />} />
+                  <Route path="/asociarse" element={<AsociatePage />} />
+                  <Route path="/verificar/:numeroSocio" element={<VerificarCarnetPage />} />
+                  <Route path="/terminos" element={<StaticPage title="Términos y Condiciones" />} />
+                  <Route path="/privacidad" element={<StaticPage title="Política de Privacidad" />} />
 
-                {/* Auth routes */}
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/registro" element={<RegisterPage />} />
-                <Route path="/olvide-contrasena" element={<ForgotPasswordPage />} />
-                <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
-                <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
+                  {/* Auth routes */}
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/registro" element={<RegisterPage />} />
+                  <Route path="/sso-callback" element={<SsoCallbackPage />} />
+                  <Route path="/olvide-contrasena" element={<ForgotPasswordPage />} />
+                  <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
+                  <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
 
                 {/* Páginas de estado de cuenta (accesibles sin aprobación) */}
                 <Route
@@ -359,8 +363,9 @@ export default function App() {
                 />
               </Route>
             </Routes>
-          </BrowserRouter>
-        </AuthProvider>
+            </ClerkConfigProvider>
+          </AuthProvider>
+        </BrowserRouter>
       </ThemeProvider>
     </QueryClientProvider>
   );

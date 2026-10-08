@@ -3,6 +3,7 @@ import {
   handleQuery,
   handleLogin,
   handleRegister,
+  handleGoogleAuth,
   handleStoreResetToken,
   handleValidateResetToken,
   handleExecutePasswordReset,
@@ -320,6 +321,55 @@ export const neonClient = {
         return {
           data: { user: null, session: null },
           error: { message: err?.message || 'Error al registrar' },
+        };
+      }
+    },
+
+    async signInWithGoogle({
+      email,
+      fullName,
+      avatarUrl,
+      clerkId,
+    }: {
+      email: string;
+      fullName: string;
+      avatarUrl?: string;
+      clerkId?: string;
+    }) {
+      try {
+        const res = await handleGoogleAuth({
+          email,
+          fullName,
+          avatarUrl,
+          clerkId,
+        });
+
+        if (res.error || !res.user) {
+          return {
+            data: { user: null, session: null },
+            error: { message: res.error || 'Error al autenticar con Google' },
+          };
+        }
+
+        const session: SessionData = {
+          user: res.user,
+          profile: res.profile,
+          socio: res.socio,
+        };
+        setStoredSession(session);
+        notifyAuthChange('SIGNED_IN', session);
+
+        return {
+          data: { user: res.user, session },
+          profile: res.profile,
+          socio: res.socio,
+          isNew: res.isNew,
+          error: null,
+        };
+      } catch (err: any) {
+        return {
+          data: { user: null, session: null },
+          error: { message: err?.message || 'Error al autenticar con Google' },
         };
       }
     },

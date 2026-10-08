@@ -746,6 +746,82 @@ export async function handleRegister(payload: {
   return { error: null, user, profile };
 }
 
+export async function handleGoogleAuth(payload: {
+  email: string;
+  fullName: string;
+  avatarUrl?: string;
+  clerkId?: string;
+}) {
+  const sql = getSql();
+  const cleanEmail = payload.email.trim().toLowerCase();
+
+  // 1. Buscar si ya existe un perfil con ese correo electrónico
+  const existingRows = await sql`
+    SELECT 
+      id, full_name, email, phone, birth_date, dni, address, avatar_url,
+      role, account_status, member_status, tipo_socio, discipline_id,
+      es_grupo_familiar, approved_at, created_at, updated_at
+    FROM profiles
+    WHERE lower(email) = ${cleanEmail}
+    LIMIT 1;
+  `;
+
+  let profile: any;
+  let isNew = false;
+
+  if (existingRows.length > 0) {
+    profile = existingRows[0];
+    // Si viene avatar de Google y el perfil actual no tiene foto, actualizarla
+    if (payload.avatarUrl && !profile.avatar_url) {
+      try {
+        await sql`
+          UPDATE profiles SET avatar_url = ${payload.avatarUrl} WHERE id = ${profile.id};
+        `;
+        profile.avatar_url = payload.avatarUrl;
+      } catch {
+        // noop
+      }
+    }
+  } else {
+    // 2. Nuevo usuario registrado con Google / Gmail
+    const insertRows = await sql`
+      INSERT INTO profiles (
+        full_name, email, password_hash, avatar_url,
+        role, account_status, member_status, tipo_socio
+      )
+      VALUES (
+        ${payload.fullName || 'Usuario Google'},
+        ${cleanEmail},
+        crypt(gen_random_uuid()::text, gen_salt('bf')),
+        ${payload.avatarUrl || null},
+        'socio',
+        'pendiente',
+        'pendiente',
+        'socio'
+      )
+      RETURNING 
+        id, full_name, email, phone, birth_date, dni, address, avatar_url,
+        role, account_status, member_status, tipo_socio, discipline_id,
+        es_grupo_familiar, approved_at, created_at, updated_at;
+    `;
+    profile = insertRows[0];
+    isNew = true;
+  }
+
+  const user = {
+    id: profile.id,
+    email: profile.email,
+    user_metadata: { full_name: profile.full_name, avatar_url: profile.avatar_url },
+  };
+
+  const socioRows = await sql`
+    SELECT * FROM socios WHERE profile_id = ${profile.id} LIMIT 1;
+  `;
+  const socio = socioRows[0] || null;
+
+  return { error: null, user, profile, socio, isNew };
+}
+
 export async function handleStoreResetToken(email: string, token: string, expiresAt: string) {
   const sql = getSql();
   const normalizedEmail = email.trim().toLowerCase();

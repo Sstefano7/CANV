@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Eye, LogIn, Star, AlertCircle } from '../../icons';
+import GoogleAuthButton from '../../components/auth/GoogleAuthButton';
 import './AuthPages.css';
 
 export default function LoginPage() {
@@ -102,6 +103,15 @@ export default function LoginPage() {
               )}
             </div>
           )}
+
+          {/* Inicio de sesión rápido con Google / Gmail */}
+          <div style={{ marginBottom: 'var(--space-4)' }}>
+            <GoogleAuthButton mode="login" text="Continuar con Google" />
+          </div>
+
+          <div className="auth-divider" style={{ margin: 'var(--space-4) 0' }}>
+            <span>o con tu correo y contraseña</span>
+          </div>
 
           <form onSubmit={handleSubmit} className="auth-form" noValidate>
             <div className="form-group">

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import type { TipoSocio } from '../../context/AuthContext';
 import { Eye, Star, Users, CheckCircle, Mail, AlertCircle } from '../../icons';
+import GoogleAuthButton from '../../components/auth/GoogleAuthButton';
 import './AuthPages.css';
 
 interface FormData {
@@ -195,6 +196,15 @@ export default function RegisterPage() {
               <AlertCircle size={16} /> <span>{error}</span>
             </div>
           )}
+
+          {/* Registro rápido con Google / Gmail */}
+          <div style={{ marginBottom: 'var(--space-4)' }}>
+            <GoogleAuthButton mode="register" text="Registrarme con Google" />
+          </div>
+
+          <div className="auth-divider" style={{ margin: 'var(--space-4) 0' }}>
+            <span>o completá el formulario de socio</span>
+          </div>
 
           <form onSubmit={handleSubmit} className="auth-form" noValidate>
             <div className="form-row">
