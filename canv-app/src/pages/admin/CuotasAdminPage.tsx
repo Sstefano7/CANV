@@ -15,6 +15,8 @@ import {
   MessageCircle,
   Copy,
   Check,
+  User,
+  Edit,
 } from '../../icons';
 import './Admin.css';
 
@@ -85,10 +87,18 @@ function cleanWhatsAppPhone(phone?: string): string {
 }
 
 /** Genera el mensaje personalizado de recordatorio de cuota */
-function buildWhatsAppMessage(pago: Pago, alias: string = 'nuevavizcaya'): string {
+function buildWhatsAppMessage(
+  pago: Pago,
+  alias: string = 'nuevavizcaya',
+  customMonto?: number,
+): string {
   const nombre = pago.socios?.profiles?.full_name?.trim() || 'Estimado/a socio/a';
   const mesNombre = MESES[(pago.periodo_mes ?? 1) - 1] ?? `Mes ${pago.periodo_mes}`;
-  const montoFmt = Number(pago.monto ?? 0).toLocaleString('es-AR');
+  const effectiveMonto =
+    customMonto !== undefined && !isNaN(customMonto) && customMonto > 0
+      ? customMonto
+      : Number(pago.monto ?? 0);
+  const montoFmt = effectiveMonto.toLocaleString('es-AR');
   const tipo = pago.tipo_pago === 'deportiva' ? 'deportiva' : 'societaria';
 
   return `🔴⚫ *CLUB ATLÉTICO NUEVA VIZCAYA* ⚫🔴
@@ -135,6 +145,27 @@ export default function CuotasAdminPage() {
   const [copiedPagoId, setCopiedPagoId] = useState<string | null>(null);
   const [waSearch, setWaSearch] = useState('');
   const [showMsgPreview, setShowMsgPreview] = useState(false);
+  const [waCustomMonto, setWaCustomMonto] = useState<string>('');
+
+  // Modificar monto individual de cuota
+  const [editingPago, setEditingPago] = useState<Pago | null>(null);
+  const [editMonto, setEditMonto] = useState('');
+  const [savingEditMonto, setSavingEditMonto] = useState(false);
+
+  // Registrar socio presencial / sin usuario online
+  const [showNuevoSocioModal, setShowNuevoSocioModal] = useState(false);
+  const [guardandoSocio, setGuardandoSocio] = useState(false);
+  const [nuevoSocioForm, setNuevoSocioForm] = useState({
+    full_name: '',
+    dni: '',
+    phone: '',
+    address: '',
+    tipo_socio: 'socio',
+    numero_socio: '',
+    monto_cuota: '',
+    generar_cuota_inicial: true,
+    estado_cuota_inicial: 'pendiente',
+  });
 
   // Manual payment form
   const [showForm, setShowForm] = useState(false);
@@ -144,7 +175,7 @@ export default function CuotasAdminPage() {
       id: string;
       numero_socio: string;
       profile_id: string;
-      profiles: { id: string; full_name: string; role: string; tipo_socio: string };
+      profiles: { id: string; full_name: string; email?: string; role: string; tipo_socio: string; phone?: string };
     }[]
   >([]);
   const [baseConfigs, setBaseConfigs] = useState<Record<string, number>>({});
@@ -188,7 +219,7 @@ export default function CuotasAdminPage() {
       query,
       db
         .from('socios')
-        .select('id, numero_socio, profile_id, profiles(id, full_name, role, tipo_socio)')
+        .select('id, numero_socio, profile_id, profiles(id, full_name, email, role, tipo_socio, phone)')
         .eq('estado', 'activo')
         .order('numero_socio'),
       db.from('cuotas_config').select('tipo, monto'),
@@ -431,7 +462,7 @@ export default function CuotasAdminPage() {
   const yaExistentes = genResult ? genResult.length - creadas : 0;
 
   // Lógica WhatsApp (Opción C)
-  const handleSendWhatsApp = (pago: Pago) => {
+  const handleSendWhatsApp = async (pago: Pago) => {
     const rawPhone = pago.socios?.profiles?.phone;
     const cleanPhone = cleanWhatsAppPhone(rawPhone);
     if (!cleanPhone) {
@@ -440,7 +471,22 @@ export default function CuotasAdminPage() {
       );
       return;
     }
-    const msg = buildWhatsAppMessage(pago, customAlias);
+
+    const customNum = parseFloat(waCustomMonto);
+    const hasCustomMonto = !isNaN(customNum) && customNum > 0;
+    const effectiveMonto = hasCustomMonto ? customNum : Number(pago.monto ?? 0);
+
+    // Si se modificó la cuota en el recordatorio, actualizar también el monto en la BD
+    if (hasCustomMonto && pago.monto !== customNum) {
+      try {
+        await db.from('pagos').update({ monto: customNum }).eq('id', pago.id);
+        pago.monto = customNum;
+      } catch (err) {
+        console.error('Error al actualizar monto de cuota en BD:', err);
+      }
+    }
+
+    const msg = buildWhatsAppMessage(pago, customAlias, effectiveMonto);
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
       navigator.userAgent,
     );
@@ -454,13 +500,239 @@ export default function CuotasAdminPage() {
   };
 
   const handleCopyWhatsApp = async (pago: Pago) => {
-    const msg = buildWhatsAppMessage(pago, customAlias);
+    const customNum = parseFloat(waCustomMonto);
+    const hasCustomMonto = !isNaN(customNum) && customNum > 0;
+    const effectiveMonto = hasCustomMonto ? customNum : Number(pago.monto ?? 0);
+
+    // Si se modificó la cuota en el recordatorio, actualizar también el monto en la BD
+    if (hasCustomMonto && pago.monto !== customNum) {
+      try {
+        await db.from('pagos').update({ monto: customNum }).eq('id', pago.id);
+        pago.monto = customNum;
+      } catch (err) {
+        console.error('Error al actualizar monto de cuota en BD:', err);
+      }
+    }
+
+    const msg = buildWhatsAppMessage(pago, customAlias, effectiveMonto);
     try {
       await navigator.clipboard.writeText(msg);
       setCopiedPagoId(pago.id);
       setTimeout(() => setCopiedPagoId(null), 2500);
     } catch (err) {
       console.error('Error al copiar texto:', err);
+    }
+  };
+
+  const handleAplicarMontoATodosPendientes = async () => {
+    const customNum = parseFloat(waCustomMonto);
+    if (isNaN(customNum) || customNum <= 0) {
+      alert('Ingresá un monto de cuota válido en el campo superior antes de aplicar.');
+      return;
+    }
+    if (
+      !confirm(
+        `¿Deseás actualizar el monto a $${customNum.toLocaleString('es-AR')} para todas las ${pendientesList.length} cuotas pendientes del año ${filtroAnio}?`,
+      )
+    )
+      return;
+
+    try {
+      setProcessing('masivo_monto');
+      const pendingIds = pendientesList.map((p) => p.id);
+      for (const id of pendingIds) {
+        await db.from('pagos').update({ monto: customNum }).eq('id', id);
+      }
+      logAuditEvent({
+        action: 'ACTUALIZAR_MONTOS_CUOTAS_MASIVO',
+        entity: 'pagos',
+        details: {
+          nuevo_monto: customNum,
+          cantidad_afectada: pendingIds.length,
+          anio: filtroAnio,
+        },
+        user,
+      });
+      alert(`Se actualizó el monto a $${customNum.toLocaleString('es-AR')} en las cuotas pendientes.`);
+      await fetchPagos();
+    } catch (err) {
+      console.error('Error al actualizar montos masivos:', err);
+      alert('Ocurrió un error al actualizar los montos.');
+    } finally {
+      setProcessing(null);
+    }
+  };
+
+  const handleSaveEditMonto = async () => {
+    if (!editingPago) return;
+    const montoNum = parseFloat(editMonto);
+    if (isNaN(montoNum) || montoNum < 0) {
+      alert('Ingresá un monto válido.');
+      return;
+    }
+    setSavingEditMonto(true);
+    try {
+      const { error } = await db.from('pagos').update({ monto: montoNum }).eq('id', editingPago.id);
+      logAdminError('actualizar monto pago', error);
+      if (error) {
+        alert('Error al actualizar monto: ' + (error.message || error));
+      } else {
+        logAuditEvent({
+          action: 'EDITAR_MONTO_CUOTA',
+          entity: 'pagos',
+          entity_id: editingPago.id,
+          details: {
+            monto_anterior: editingPago.monto,
+            nuevo_monto: montoNum,
+            socio: editingPago.socios?.profiles?.full_name,
+          },
+          user,
+        });
+        setEditingPago(null);
+        await fetchPagos();
+      }
+    } finally {
+      setSavingEditMonto(false);
+    }
+  };
+
+  const handleRegistrarSocioSinUsuario = async () => {
+    if (!nuevoSocioForm.full_name.trim()) {
+      alert('Ingresá el nombre completo del socio');
+      return;
+    }
+    setGuardandoSocio(true);
+    try {
+      const offlineId = crypto.randomUUID();
+      const cleanDni = nuevoSocioForm.dni.trim();
+      const offlineEmail = cleanDni
+        ? `offline_${cleanDni}@canv.internal`
+        : `offline_${Date.now()}@canv.internal`;
+
+      // 1. Obtener o calcular número de socio secuencial si no se ingresó manualmente
+      let finalNumeroSocio = nuevoSocioForm.numero_socio.trim();
+      if (!finalNumeroSocio) {
+        const { data: allSocios } = await db
+          .from('socios')
+          .select('numero_socio')
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        let maxNum = 1000;
+        if (allSocios && allSocios.length > 0) {
+          for (const s of allSocios) {
+            const match = String(s.numero_socio).match(/\d+/);
+            if (match) {
+              const n = parseInt(match[0], 10);
+              if (!isNaN(n) && n > maxNum) maxNum = n;
+            }
+          }
+        }
+        finalNumeroSocio = `CANV-${maxNum + 1}`;
+      }
+
+      // 2. Crear perfil en profiles (sin contraseña ya que no usa internet)
+      const profilePayload = {
+        id: offlineId,
+        full_name: nuevoSocioForm.full_name.trim(),
+        email: offlineEmail,
+        phone: nuevoSocioForm.phone.trim() || null,
+        dni: cleanDni || null,
+        address: nuevoSocioForm.address.trim() || null,
+        role: 'socio',
+        account_status: 'aprobado',
+        member_status: 'al_dia',
+        tipo_socio: nuevoSocioForm.tipo_socio || 'socio',
+      };
+
+      const { error: profError } = await db.from('profiles').insert(profilePayload);
+      if (profError) {
+        logAdminError('crear perfil offline', profError);
+        alert('Error al registrar datos del socio: ' + (profError.message || profError));
+        return;
+      }
+
+      // 3. Crear registro en socios
+      const cuotaMonto =
+        parseFloat(nuevoSocioForm.monto_cuota) ||
+        baseConfigs[nuevoSocioForm.tipo_socio] ||
+        baseConfigs['socio'] ||
+        8000;
+
+      const socioPayload = {
+        profile_id: offlineId,
+        numero_socio: finalNumeroSocio,
+        tipo_socio: nuevoSocioForm.tipo_socio || 'socio',
+        estado: 'activo',
+        monto_cuota: cuotaMonto,
+      };
+
+      const { data: createdSocio, error: socioError } = await db
+        .from('socios')
+        .insert(socioPayload)
+        .select('id, numero_socio')
+        .single();
+
+      if (socioError) {
+        logAdminError('crear socio offline', socioError);
+        alert('Error al crear número de socio: ' + (socioError.message || socioError));
+        return;
+      }
+
+      const socioId = createdSocio?.id || (createdSocio as any)?.[0]?.id;
+
+      // 4. Si seleccionó generar cuota del período actual
+      if (nuevoSocioForm.generar_cuota_inicial && socioId) {
+        const now = new Date();
+        const mes = now.getMonth() + 1;
+        const anio = now.getFullYear();
+
+        await db.from('pagos').insert({
+          socio_id: socioId,
+          periodo_mes: mes,
+          periodo_anio: anio,
+          monto: cuotaMonto,
+          estado: nuevoSocioForm.estado_cuota_inicial,
+          metodo: nuevoSocioForm.estado_cuota_inicial === 'aprobado' ? 'efectivo' : null,
+          fecha_pago:
+            nuevoSocioForm.estado_cuota_inicial === 'aprobado' ? now.toISOString() : null,
+          tipo_pago: 'societaria',
+        });
+      }
+
+      logAuditEvent({
+        action: 'REGISTRAR_SOCIO_OFFLINE',
+        entity: 'socios',
+        details: {
+          nombre: nuevoSocioForm.full_name,
+          numero_socio: finalNumeroSocio,
+          dni: cleanDni,
+          telefono: nuevoSocioForm.phone,
+          monto_cuota: cuotaMonto,
+        },
+        user,
+      });
+
+      setShowNuevoSocioModal(false);
+      setNuevoSocioForm({
+        full_name: '',
+        dni: '',
+        phone: '',
+        address: '',
+        tipo_socio: 'socio',
+        numero_socio: '',
+        monto_cuota: '',
+        generar_cuota_inicial: true,
+        estado_cuota_inicial: 'pendiente',
+      });
+      await fetchPagos();
+      await fetchSinCuota();
+      alert(`Socio Nº ${finalNumeroSocio} registrado correctamente en el sistema.`);
+    } catch (err) {
+      console.error('Error al registrar socio offline:', err);
+      alert('Error inesperado al registrar el socio.');
+    } finally {
+      setGuardandoSocio(false);
     }
   };
 
@@ -533,6 +805,27 @@ export default function CuotasAdminPage() {
                 {pendientesList.length}
               </span>
             )}
+          </button>
+
+          <button
+            className="btn btn-outline"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+              fontWeight: 600,
+            }}
+            onClick={() => {
+              setNuevoSocioForm((f) => ({
+                ...f,
+                monto_cuota: String(baseConfigs['socio'] || 8000),
+              }));
+              setShowNuevoSocioModal(true);
+            }}
+            title="Registrar socio presencial que no tiene cuenta de internet"
+          >
+            <User size={18} />
+            <span>+ Socio sin usuario</span>
           </button>
 
           <button className="btn btn-outline" onClick={() => setShowForm(true)}>
@@ -645,7 +938,24 @@ export default function CuotasAdminPage() {
       >
         <div className="admin-form-row">
           <div style={{ gridColumn: '1 / -1' }}>
-            <label className="form-label">Socio *</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <label className="form-label" style={{ margin: 0 }}>Socio *</label>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                style={{ color: 'var(--color-primary)', fontWeight: 600, padding: 0 }}
+                onClick={() => {
+                  setShowForm(false);
+                  setNuevoSocioForm((f) => ({
+                    ...f,
+                    monto_cuota: String(baseConfigs['socio'] || 8000),
+                  }));
+                  setShowNuevoSocioModal(true);
+                }}
+              >
+                + Registrar socio sin usuario
+              </button>
+            </div>
             <select
               className="admin-select"
               value={form.socio_id}
@@ -656,6 +966,7 @@ export default function CuotasAdminPage() {
                 <option key={s.id} value={s.id}>
                   Nº {s.numero_socio} — {s.profiles?.full_name ?? 'Socio'}{' '}
                   {s.profiles?.role === 'jugador' ? '(Jugador)' : ''}
+                  {s.profiles?.email?.startsWith('offline_') ? ' (Presencial / Sin usuario)' : ''}
                 </option>
               ))}
             </select>
@@ -843,7 +1154,23 @@ export default function CuotasAdminPage() {
                       {MESES[(pago.periodo_mes ?? 1) - 1] ?? `Mes ${pago.periodo_mes}`} {pago.periodo_anio}
                     </td>
                     <td style={{ fontWeight: 700 }}>
-                      ${Number(pago.monto ?? 0).toLocaleString('es-AR')}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span>${Number(pago.monto ?? 0).toLocaleString('es-AR')}</span>
+                        {pago.estado !== 'aprobado' && (
+                          <button
+                            type="button"
+                            className="btn-edit"
+                            style={{ padding: '2px 5px', fontSize: '11px', lineHeight: 1 }}
+                            onClick={() => {
+                              setEditingPago(pago);
+                              setEditMonto(String(pago.monto));
+                            }}
+                            title="Modificar monto de esta cuota"
+                          >
+                            <Edit size={12} />
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <span className={`status-badge ${estadoBadge(pago.estado)}`}>
@@ -956,8 +1283,8 @@ export default function CuotasAdminPage() {
               gap: 'var(--space-3)',
             }}
           >
-            <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 200px' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 180px' }}>
                 <label className="form-label" style={{ marginBottom: 4 }}>
                   Alias oficial para transferencias:
                 </label>
@@ -975,13 +1302,41 @@ export default function CuotasAdminPage() {
                   style={{ fontWeight: 700 }}
                 />
               </div>
+
+              <div style={{ flex: '1 1 180px' }}>
+                <label className="form-label" style={{ marginBottom: 4 }}>
+                  Monto de cuota en el mensaje ($):
+                </label>
+                <input
+                  type="number"
+                  className="admin-input"
+                  value={waCustomMonto}
+                  onChange={(e) => setWaCustomMonto(e.target.value)}
+                  placeholder={`Monto original (o ej. ${baseConfigs['socio'] || 8000})`}
+                  style={{ fontWeight: 700 }}
+                />
+              </div>
+
+              {waCustomMonto && Number(waCustomMonto) > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  style={{ height: '38px', whiteSpace: 'nowrap' }}
+                  onClick={handleAplicarMontoATodosPendientes}
+                  disabled={processing === 'masivo_monto'}
+                  title="Actualiza el valor en la base de datos de todas las cuotas pendientes para que coincida con este monto"
+                >
+                  {processing === 'masivo_monto' ? 'Actualizando...' : `Actualizar cuotas a $${Number(waCustomMonto).toLocaleString('es-AR')}`}
+                </button>
+              )}
+
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
-                style={{ alignSelf: 'flex-end', height: '38px' }}
+                style={{ height: '38px', whiteSpace: 'nowrap' }}
                 onClick={() => setShowMsgPreview(!showMsgPreview)}
               >
-                {showMsgPreview ? 'Ocultar plantilla' : 'Ver plantilla de mensaje'}
+                {showMsgPreview ? 'Ocultar plantilla' : 'Ver plantilla'}
               </button>
             </div>
 
@@ -1003,16 +1358,17 @@ export default function CuotasAdminPage() {
                     id: 'sample',
                     periodo_mes: new Date().getMonth() + 1,
                     periodo_anio: new Date().getFullYear(),
-                    monto: 8000,
+                    monto: parseFloat(waCustomMonto) || baseConfigs['socio'] || 8000,
                     estado: 'pendiente',
                     created_at: '',
                     tipo_pago: 'societaria',
                     socios: {
                       numero_socio: '1042',
-                      profiles: { full_name: 'Juan Pérez', email: 'socio@canv.com.ar' },
+                      profiles: { full_name: 'Juan Pérez', email: 'socio@canv.com.ar', phone: '3454123456' },
                     },
                   },
                   customAlias,
+                  parseFloat(waCustomMonto) || undefined,
                 )}
               </div>
             )}
@@ -1106,7 +1462,7 @@ export default function CuotasAdminPage() {
                           {MESES[(pago.periodo_mes ?? 1) - 1]} {pago.periodo_anio}
                         </span>
                         <span style={{ fontWeight: 600, color: '#1e293b' }}>
-                          ${Number(pago.monto ?? 0).toLocaleString('es-AR')}
+                          ${(waCustomMonto && Number(waCustomMonto) > 0 ? Number(waCustomMonto) : Number(pago.monto ?? 0)).toLocaleString('es-AR')}
                         </span>
                         {hasPhone ? (
                           <span style={{ color: '#16a34a' }}>📞 {phoneRaw}</span>
@@ -1158,6 +1514,265 @@ export default function CuotasAdminPage() {
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
             <button className="btn btn-outline" onClick={() => setShowWhatsAppModal(false)}>
               Cerrar
+            </button>
+          </div>
+        </div>
+      </AdminModal>
+
+      {/* Modal Modificar Monto de Cuota */}
+      <AdminModal
+        isOpen={editingPago !== null}
+        onClose={() => setEditingPago(null)}
+        title="Modificar Monto de Cuota"
+        size="md"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
+            Modificá el importe para la cuota de{' '}
+            <strong>{editingPago?.socios?.profiles?.full_name || 'Socio'}</strong> (Nº{' '}
+            {editingPago?.socios?.numero_socio || '—'}) correspondiente a{' '}
+            <strong>
+              {MESES[(editingPago?.periodo_mes ?? 1) - 1]} {editingPago?.periodo_anio}
+            </strong>.
+          </p>
+
+          <div>
+            <label className="form-label">Nuevo importe ($) *</label>
+            <input
+              type="number"
+              className="admin-input"
+              value={editMonto}
+              onChange={(e) => setEditMonto(e.target.value)}
+              placeholder="Ej: 8000"
+              style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}
+              min={0}
+              step={500}
+            />
+          </div>
+
+          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setEditingPago(null)}
+              disabled={savingEditMonto}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleSaveEditMonto}
+              disabled={savingEditMonto}
+            >
+              {savingEditMonto ? 'Guardando...' : 'Guardar Monto'}
+            </button>
+          </div>
+        </div>
+      </AdminModal>
+
+      {/* Modal Registrar Socio Sin Usuario */}
+      <AdminModal
+        isOpen={showNuevoSocioModal}
+        onClose={() => setShowNuevoSocioModal(false)}
+        title="Registrar Socio Presencial (Sin Usuario / Sin Internet)"
+        size="lg"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <div
+            style={{
+              background: 'rgba(2, 132, 199, 0.08)',
+              border: '1px solid rgba(2, 132, 199, 0.25)',
+              borderRadius: 'var(--radius-md)',
+              padding: 'var(--space-3) var(--space-4)',
+              fontSize: 'var(--text-sm)',
+              color: '#0369a1',
+            }}
+          >
+            <strong>Alta directa sin cuenta web:</strong> Ideal para vecinos de Nueva Vizcaya que no utilizan internet o no tienen correo electrónico. Quedarán registrados como socios formales del club para la gestión y cobro de cuotas.
+          </div>
+
+          <div className="admin-form-row">
+            <div>
+              <label className="form-label">Nombre y Apellido *</label>
+              <input
+                className="admin-input"
+                value={nuevoSocioForm.full_name}
+                onChange={(e) =>
+                  setNuevoSocioForm((f) => ({ ...f, full_name: e.target.value }))
+                }
+                placeholder="Ej. Juan Carlos Giménez"
+                required
+              />
+            </div>
+            <div>
+              <label className="form-label">DNI (Opcional)</label>
+              <input
+                className="admin-input"
+                value={nuevoSocioForm.dni}
+                onChange={(e) =>
+                  setNuevoSocioForm((f) => ({ ...f, dni: e.target.value }))
+                }
+                placeholder="Ej. 18234567"
+              />
+            </div>
+          </div>
+
+          <div className="admin-form-row">
+            <div>
+              <label className="form-label">Teléfono / WhatsApp (Opcional)</label>
+              <input
+                className="admin-input"
+                value={nuevoSocioForm.phone}
+                onChange={(e) =>
+                  setNuevoSocioForm((f) => ({ ...f, phone: e.target.value }))
+                }
+                placeholder="Ej. 3454123456"
+              />
+            </div>
+            <div>
+              <label className="form-label">Dirección o Zona (Opcional)</label>
+              <input
+                className="admin-input"
+                value={nuevoSocioForm.address}
+                onChange={(e) =>
+                  setNuevoSocioForm((f) => ({ ...f, address: e.target.value }))
+                }
+                placeholder="Ej. Zona Rural / Los Jacarandaes"
+              />
+            </div>
+          </div>
+
+          <div className="admin-form-row">
+            <div>
+              <label className="form-label">Tipo de Socio</label>
+              <select
+                className="admin-select"
+                value={nuevoSocioForm.tipo_socio}
+                onChange={(e) => {
+                  const t = e.target.value;
+                  setNuevoSocioForm((f) => ({
+                    ...f,
+                    tipo_socio: t,
+                    monto_cuota: String(baseConfigs[t] || baseConfigs['socio'] || 8000),
+                  }));
+                }}
+              >
+                <option value="socio">Socio General</option>
+                <option value="activo">Activo</option>
+                <option value="cadete">Cadete</option>
+                <option value="vitalicio">Vitalicio</option>
+                <option value="honorario">Honorario</option>
+              </select>
+            </div>
+            <div>
+              <label className="form-label">Nº de Socio (Dejar vacío para auto-generar)</label>
+              <input
+                className="admin-input"
+                value={nuevoSocioForm.numero_socio}
+                onChange={(e) =>
+                  setNuevoSocioForm((f) => ({ ...f, numero_socio: e.target.value }))
+                }
+                placeholder="Auto (Ej. CANV-1045)"
+              />
+            </div>
+          </div>
+
+          <div className="admin-form-row">
+            <div>
+              <label className="form-label">Monto de Cuota Social ($) *</label>
+              <input
+                type="number"
+                className="admin-input"
+                value={nuevoSocioForm.monto_cuota}
+                onChange={(e) =>
+                  setNuevoSocioForm((f) => ({ ...f, monto_cuota: e.target.value }))
+                }
+                placeholder="Ej. 8000"
+                min={0}
+                step={500}
+                style={{ fontWeight: 700 }}
+              />
+            </div>
+          </div>
+
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: 'var(--radius-md)',
+              padding: 'var(--space-3) var(--space-4)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-2)',
+            }}
+          >
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 600, fontSize: 'var(--text-sm)' }}>
+              <input
+                type="checkbox"
+                checked={nuevoSocioForm.generar_cuota_inicial}
+                onChange={(e) =>
+                  setNuevoSocioForm((f) => ({
+                    ...f,
+                    generar_cuota_inicial: e.target.checked,
+                  }))
+                }
+              />
+              Generar cuota del mes actual ({MESES[new Date().getMonth()]} {new Date().getFullYear()})
+            </label>
+
+            {nuevoSocioForm.generar_cuota_inicial && (
+              <div style={{ paddingLeft: '24px', display: 'flex', gap: 'var(--space-4)', fontSize: 'var(--text-xs)', flexWrap: 'wrap' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                  <input
+                    type="radio"
+                    name="estado_cuota"
+                    value="pendiente"
+                    checked={nuevoSocioForm.estado_cuota_inicial === 'pendiente'}
+                    onChange={() =>
+                      setNuevoSocioForm((f) => ({
+                        ...f,
+                        estado_cuota_inicial: 'pendiente',
+                      }))
+                    }
+                  />
+                  Dejar como Pendiente de pago
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                  <input
+                    type="radio"
+                    name="estado_cuota"
+                    value="aprobado"
+                    checked={nuevoSocioForm.estado_cuota_inicial === 'aprobado'}
+                    onChange={() =>
+                      setNuevoSocioForm((f) => ({
+                        ...f,
+                        estado_cuota_inicial: 'aprobado',
+                      }))
+                    }
+                  />
+                  Marcar como Pagada en Efectivo (en mano)
+                </label>
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setShowNuevoSocioModal(false)}
+              disabled={guardandoSocio}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleRegistrarSocioSinUsuario}
+              disabled={guardandoSocio}
+            >
+              {guardandoSocio ? 'Registrando...' : 'Registrar Socio'}
             </button>
           </div>
         </div>

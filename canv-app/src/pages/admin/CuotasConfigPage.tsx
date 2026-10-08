@@ -566,6 +566,7 @@ export default function CuotasConfigPage() {
           <h2 className="admin-card-title">Resumen de cuotas vigentes</h2>
         </div>
         <div className="admin-card-body">
+          <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
               <tr>
@@ -610,6 +611,7 @@ export default function CuotasConfigPage() {
               ))}
             </tbody>
           </table>
+          </div>
 
           <div
             style={{

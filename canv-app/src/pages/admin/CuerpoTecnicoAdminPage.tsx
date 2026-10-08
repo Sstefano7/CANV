@@ -472,7 +472,8 @@ export default function CuerpoTecnicoAdminPage() {
         </div>
       ) : (
         <div className="admin-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <table className="admin-table">
+          <div className="admin-table-wrap">
+            <table className="admin-table">
             <thead>
               <tr>
                 <th>Foto</th>
@@ -599,6 +600,7 @@ export default function CuerpoTecnicoAdminPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

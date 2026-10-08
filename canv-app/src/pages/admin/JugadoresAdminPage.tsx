@@ -88,10 +88,11 @@ export default function JugadoresAdminPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [filtroDisciplina, setFiltroDisciplina] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState<'todos' | 'activos' | 'archivados'>('todos');
   const [profiles, setProfiles] = useState<{ id: string; full_name: string; email: string }[]>([]);
   const [disciplinePositions, setDisciplinePositions] = useState<string[]>([]);
   const { toast } = useToast();
-  const [confirmArchive, setConfirmArchive] = useState<string | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState<{ id: string; current: boolean; name: string } | null>(null);
 
   // Foto Oficial del Plantel (Banner Grupal)
   const [showPlantelPhotoModal, setShowPlantelPhotoModal] = useState(false);
@@ -137,7 +138,6 @@ export default function JugadoresAdminPage() {
       db
         .from('jugadores')
         .select('*, disciplinas(name, category)')
-        .eq('is_archived', false)
         .order('full_name'),
       db
         .from('disciplinas')
@@ -344,28 +344,42 @@ export default function JugadoresAdminPage() {
     }
   };
 
-  const handleArchive = async (id: string) => {
+  const handleToggleArchive = async (id: string, current: boolean) => {
     if (isDelegado && delegatedCategory) {
       const jug = jugadores.find((j) => j.id === id);
-      const isAllowed = isSameCategory(jug?.disciplinas?.category || jug?.disciplinas?.name, delegatedCategory);
+      const isAllowed = isSameCategory(
+        jug?.disciplinas?.category || jug?.disciplinas?.name,
+        delegatedCategory,
+      );
       if (!isAllowed) {
-        toast(`Solo podés archivar jugadores de ${delegatedCategory}.`, 'error');
+        toast(`Solo podés modificar jugadores de ${delegatedCategory}.`, 'error');
         setConfirmArchive(null);
         return;
       }
     }
 
-    const { error } = await db.from('jugadores').update({ is_archived: true }).eq('id', id);
-    logAdminError('archivar jugador', error);
-    if (error) toast('Error al archivar el jugador.', 'error');
-    else toast('Jugador archivado. Ya no aparece en el roster público.', 'success');
-    await fetchData();
+    const { error } = await db.from('jugadores').update({ is_archived: !current }).eq('id', id);
+    logAdminError('cambiar estado jugador', error);
+    if (error) {
+      toast('Error al actualizar el estado del jugador.', 'error');
+    } else {
+      toast(
+        current
+          ? 'Jugador reactivado en el plantel público.'
+          : 'Jugador archivado. Ya no aparece en el roster público.',
+        'success',
+      );
+      await fetchData();
+    }
     setConfirmArchive(null);
   };
 
-  const filtered = (isDelegado && delegatedCategory ? visibleJugadores : jugadores).filter(
-    (j) => !filtroDisciplina || j.disciplina_id === filtroDisciplina,
-  );
+  const filtered = (isDelegado && delegatedCategory ? visibleJugadores : jugadores).filter((j) => {
+    if (filtroDisciplina && j.disciplina_id !== filtroDisciplina) return false;
+    if (filtroEstado === 'activos' && j.is_archived) return false;
+    if (filtroEstado === 'archivados' && !j.is_archived) return false;
+    return true;
+  });
 
   return (
     <div>
@@ -390,16 +404,7 @@ export default function JugadoresAdminPage() {
       </div>
 
       {/* Form modal */}
-      <ConfirmDialog
-        isOpen={confirmArchive !== null}
-        title="Archivar jugador"
-        message="¿Estás seguro? El jugador se ocultará del roster público. Podés volver a activarlo después."
-        confirmLabel="Archivar"
-        onConfirm={() => {
-          if (confirmArchive) handleArchive(confirmArchive);
-        }}
-        onCancel={() => setConfirmArchive(null)}
-      />
+
 
       {showForm && (
         <div
@@ -670,6 +675,16 @@ export default function JugadoresAdminPage() {
               ))}
             </select>
           )}
+          <select
+            className="admin-select"
+            style={{ width: 'auto' }}
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value as 'todos' | 'activos' | 'archivados')}
+          >
+            <option value="todos">Todos los estados</option>
+            <option value="activos">Solo activos</option>
+            <option value="archivados">Solo archivados</option>
+          </select>
           <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
             {filtered.length} jugadores
           </span>
@@ -688,12 +703,13 @@ export default function JugadoresAdminPage() {
                   <th>Nº</th>
                   <th>Posición</th>
                   <th>Disciplina</th>
+                  <th>Estado</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((j) => (
-                  <tr key={j.id}>
+                  <tr key={j.id} style={{ opacity: j.is_archived ? 0.6 : 1 }}>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
                         {j.photo_url ? (
@@ -749,12 +765,23 @@ export default function JugadoresAdminPage() {
                       </span>
                     </td>
                     <td>
+                      {j.is_archived ? (
+                        <span className="status-badge status-badge--rechazado">Archivado</span>
+                      ) : (
+                        <span className="status-badge status-badge--aprobado">Activo</span>
+                      )}
+                    </td>
+                    <td>
                       <div className="admin-action-btns">
-                        <button className="btn-edit" onClick={() => openEdit(j)}>
+                        <button className="btn-edit" onClick={() => openEdit(j)} title="Editar jugador">
                           <Edit size={16} />
                         </button>
-                        <button className="btn-delete" onClick={() => setConfirmArchive(j.id)}>
-                          Archivar
+                        <button
+                          className={j.is_archived ? 'btn-approve' : 'btn-delete'}
+                          onClick={() => setConfirmArchive({ id: j.id, current: j.is_archived, name: j.full_name })}
+                          title={j.is_archived ? 'Reactivar en plantel público' : 'Archivar del plantel'}
+                        >
+                          {j.is_archived ? 'Reactivar' : 'Archivar'}
                         </button>
                       </div>
                     </td>
@@ -869,6 +896,22 @@ export default function JugadoresAdminPage() {
           </div>
         </div>
       </AdminModal>
+
+      {/* Confirm Archive / Reactivate Dialog */}
+      <ConfirmDialog
+        isOpen={confirmArchive !== null}
+        title={confirmArchive?.current ? 'Reactivar jugador' : 'Archivar jugador'}
+        message={
+          confirmArchive?.current
+            ? `¿Deseás reactivar a ${confirmArchive.name} para que vuelva a mostrarse en el plantel público?`
+            : `¿Deseás archivar a ${confirmArchive?.name}? Ya no se mostrará en el plantel público, pero podrás restaurarlo cuando quieras.`
+        }
+        confirmLabel={confirmArchive?.current ? 'Reactivar' : 'Archivar'}
+        onConfirm={() => {
+          if (confirmArchive) handleToggleArchive(confirmArchive.id, confirmArchive.current);
+        }}
+        onCancel={() => setConfirmArchive(null)}
+      />
     </div>
   );
 }
