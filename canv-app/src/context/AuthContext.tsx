@@ -10,7 +10,16 @@ import {
   type DelegatedCategory,
 } from '../lib/delegatesService';
 
-export type { UserRole, AccountStatus, TipoSocio, Profile, Socio, CuotasConfig, DelegatedRole, DelegatedCategory };
+export type {
+  UserRole,
+  AccountStatus,
+  TipoSocio,
+  Profile,
+  Socio,
+  CuotasConfig,
+  DelegatedRole,
+  DelegatedCategory,
+};
 
 interface AuthContextValue {
   user: User | null;
@@ -37,10 +46,17 @@ interface AuthContextValue {
     fullName: string;
     avatarUrl?: string;
     clerkId?: string;
+    clerkToken?: string | null;
   }) => Promise<{ error: string | null; status?: AccountStatus | UserRole; isNew?: boolean }>;
   signUp: (data: SignUpData) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+}
+
+declare global {
+  interface Window {
+    __clerkSignOut?: () => Promise<void> | void;
+  }
 }
 
 export interface SignUpData {
@@ -92,11 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchSocio = async (userId: string) => {
     try {
-      const { data } = await db
-        .from('socios')
-        .select('*')
-        .eq('profile_id', userId)
-        .maybeSingle();
+      const { data } = await db.from('socios').select('*').eq('profile_id', userId).maybeSingle();
       return (data as Socio) || null;
     } catch {
       return null;
@@ -261,9 +273,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fullName: string;
     avatarUrl?: string;
     clerkId?: string;
+    clerkToken?: string | null;
   }) => {
     try {
-      const res = await (db.auth as any).signInWithGoogle(googleData);
+      const res = await db.auth.signInWithGoogle({
+        ...googleData,
+        clerkToken: googleData.clerkToken ?? undefined,
+      });
       if (res.error) {
         return { error: res.error.message || 'Error al autenticar con Google' };
       }
@@ -358,9 +374,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
     }
-    if (typeof window !== 'undefined' && (window as any).__clerkSignOut) {
+    if (typeof window !== 'undefined' && window.__clerkSignOut) {
       try {
-        await (window as any).__clerkSignOut();
+        await window.__clerkSignOut();
       } catch {
         // noop
       }
@@ -371,10 +387,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = async () => {
     if (user) {
-      const [p, d] = await Promise.all([
-        fetchProfile(user.id),
-        getDelegatedRoleForUser(user.id),
-      ]);
+      const [p, d] = await Promise.all([fetchProfile(user.id), getDelegatedRoleForUser(user.id)]);
       setProfile(p);
       setDelegatedRole(d);
     }

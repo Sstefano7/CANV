@@ -9,20 +9,40 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       {
-        name: 'vite-dev-api-send-reset',
-        configureServer(server) {
-          server.middlewares.use(async (req, res, next) => {
-            if (req.url && req.url.startsWith('/api/send-reset') && req.method === 'POST') {
-              let bodyStr = '';
-              req.on('data', (chunk) => {
-                bodyStr += chunk;
+          name: 'vite-dev-api',
+          configureServer(server) {
+            server.middlewares.use(async (req, res, next) => {
+              const requestUrl = new URL(req.url || '/', 'http://localhost');
+              const apiPath = requestUrl.pathname.replace(/^\/api\//, '');
+              const allowedEndpoints = new Set([
+                'send-reset',
+                'query',
+                'auth/login',
+                'auth/register',
+                'auth/session',
+                'auth/logout',
+                'auth/google',
+                'auth/admin-password',
+                'password-reset/validate',
+                'password-reset/complete',
+                'member-card',
+                'audit/log',
+              ]);
+              if (requestUrl.pathname.startsWith('/api/') && allowedEndpoints.has(apiPath)) {
+                let bodyStr = '';
+                req.on('data', (chunk) => {
+                  bodyStr += chunk;
               });
               req.on('end', async () => {
                 try {
                   const body = bodyStr ? JSON.parse(bodyStr) : {};
+                  const query = Object.fromEntries(requestUrl.searchParams.entries());
                   const fakeReq = {
-                    method: 'POST',
+                    method: req.method,
                     body,
+                    headers: req.headers,
+                    query,
+                    socket: req.socket,
                   };
                   const fakeRes = {
                     setHeader: (k: string, v: string) => res.setHeader(k, v),
@@ -37,11 +57,8 @@ export default defineConfig(({ mode }) => {
                     end: () => res.end(),
                   };
 
-                  if (!process.env.DATABASE_URL && (env.DATABASE_URL || env.VITE_DATABASE_URL)) {
-                    process.env.DATABASE_URL = env.DATABASE_URL || env.VITE_DATABASE_URL;
-                  }
-                  if (!process.env.VITE_DATABASE_URL && (env.VITE_DATABASE_URL || env.DATABASE_URL)) {
-                    process.env.VITE_DATABASE_URL = env.VITE_DATABASE_URL || env.DATABASE_URL;
+                  if (!process.env.DATABASE_URL && env.DATABASE_URL) {
+                    process.env.DATABASE_URL = env.DATABASE_URL;
                   }
                   if (!process.env.RESEND_API_KEY && env.RESEND_API_KEY) {
                     process.env.RESEND_API_KEY = env.RESEND_API_KEY;
@@ -50,7 +67,7 @@ export default defineConfig(({ mode }) => {
                     process.env.RESEND_FROM_EMAIL = env.RESEND_FROM_EMAIL;
                   }
 
-                  const mod = await server.ssrLoadModule('./api/send-reset.ts');
+                  const mod = await server.ssrLoadModule(`./api/${apiPath}.ts`);
                   const handler = mod.default || mod;
                   await handler(fakeReq, fakeRes);
                 } catch (e: unknown) {

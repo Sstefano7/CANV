@@ -39,6 +39,7 @@ export interface Socio {
   id: string;
   profile_id: string;
   numero_socio: string;
+  card_token?: string;
   tipo_socio: 'socio' | 'activo' | 'cadete' | 'honorario' | 'vitalicio';
   estado: 'activo' | 'moroso' | 'suspendido' | 'inactivo';
   fecha_alta: string;

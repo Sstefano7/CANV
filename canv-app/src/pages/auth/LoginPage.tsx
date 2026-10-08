@@ -133,10 +133,7 @@ export default function LoginPage() {
             <div className="form-group">
               <label htmlFor="login-password" className="form-label">
                 Contraseña
-                <Link
-                  to="/olvide-contrasena"
-                  className="form-label-link"
-                >
+                <Link to="/olvide-contrasena" className="form-label-link">
                   ¿Olvidaste tu contraseña?
                 </Link>
               </label>

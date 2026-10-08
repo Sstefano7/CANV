@@ -56,10 +56,7 @@ En este repositorio tenés el archivo completo listo para correr:
 
 ## 4. Conexión con la Aplicación
 
-Neon es una base de datos PostgreSQL estándar serverless. Hay dos formas principales de consumirla en producción:
-
-### Opción A: Vía Backend / API Serverless (Recomendada)
-Podés conectar una API ligera (Node.js/Express, Fastify, Next.js API Routes o Cloudflare Workers/Vercel Functions) utilizando el paquete oficial `@neondatabase/serverless`:
+Neon es una base de datos PostgreSQL estándar serverless. **Solo se consume desde el servidor** mediante las funciones de `api/` (Vercel Functions) con el paquete oficial `@neondatabase/serverless`:
 
 ```bash
 npm install @neondatabase/serverless
@@ -72,21 +69,20 @@ const sql = neon(process.env.DATABASE_URL!);
 const noticias = await sql`SELECT * FROM noticias WHERE is_published = true ORDER BY published_at DESC`;
 ```
 
-### Opción B: Directo desde el Frontend con `@neondatabase/serverless` (HTTP Query)
-Neon permite realizar consultas SQL seguras mediante HTTP a través del driver serverless usando la URL de conexión con token de consulta (`DATABASE_URL`).
+El navegador nunca recibe credenciales de PostgreSQL: `src/lib/neonClient.ts` habla con `/api/query` y `/api/auth/*` mediante una cookie de sesión `HttpOnly`. Está prohibido cualquier variable `VITE_DATABASE_URL` o connection string en código cliente.
 
 ---
 
 ## 5. Variables de entorno y scripts
 
-- Copiá `.env.example` a `.env.local` y completá `VITE_DATABASE_URL` (dev) — verificado con `getDbUrl()`: si falta, la app lanza un error claro en lugar de usar credenciales por defecto.
+- Copiá `.env.example` a `.env.local` y completá `DATABASE_URL` (server-side), `APP_URL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y `CLERK_SECRET_KEY`. Nunca uses el prefijo `VITE_` para secretos.
 - Los scripts de `scripts/*.mjs` usan `process.env.DATABASE_URL` (+ `ADMIN_PASSWORD` / `TEST_PASSWORD` según el caso). Nunca llevan credenciales hardcodeadas.
-- **Seguridad:** la credencial `owner` que estaba commiteada debe rotarse en Neon. Para producción usá un rol restringido (solo las tablas de `ALLOWED_TABLES` en `src/lib/neonHandler.ts`) y, a futuro, una API serverless (Opción A) en lugar de consultas directas desde el browser.
+- **Seguridad:** toda credencial que haya estado commiteada debe considerarse expuesta: rotala en Neon/Resend, eliminala del código y purga el historial Git de forma coordinada. Para producción usá un rol restringido y la autorización por endpoint definida en `api/policy.ts`.
 
 ## 6. Modo Local / Sin Conexión
 
-La aplicación cuenta con datos iniciales en [`src/data/mockData.ts`](file:///d:/Proyectos/CANV/CANV/canv-app/src/data/mockData.ts) que varias páginas usan como estado inicial mientras cargan. Sin `VITE_DATABASE_URL`, las consultas a Neon fallan con error visible (no hay modo demo total).
+La aplicación cuenta con datos iniciales en [`src/data/mockData.ts`](file:///d:/Proyectos/CANV/CANV/canv-app/src/data/mockData.ts) que varias páginas usan como estado inicial mientras cargan. Sin `DATABASE_URL`, las funciones de `api/` responden error visible (no hay modo demo total).
 
-## 7. RPCs disponibles (vía `db.rpc(...)`)
+## 7. RPCs disponibles (vía `db.rpc(...)`, solo roles administrativos)
 
 `generar_cuotas_mes`, `contar_socios_sin_cuota`, `resumen_cuotas_socio`, `propagar_pago_familiar`, `generar_cuotas_desde_alta` — definidos al final de `scripts/neon-schema.sql`.

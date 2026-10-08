@@ -1,20 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { db } from '../../lib/db';
 import { CheckCircle, AlertCircle, Shield, ArrowLeft } from '../../icons';
 import './VerificarCarnetPage.css';
 
 interface SocioVerificado {
   numero_socio: string;
-  estado: string;
-  tipo_socio: string;
-  fecha_alta: string;
-  perfil?: {
-    full_name: string;
-    dni?: string;
-    role?: string;
-    avatar_url?: string;
-  };
+  valid: boolean;
 }
 
 export default function VerificarCarnetPage() {
@@ -30,41 +21,13 @@ export default function VerificarCarnetPage() {
         return;
       }
 
-      const cleanNum = numeroSocio.replace(/^CANV-/, '').trim();
-
       try {
-        // Buscar en tabla socios
-        const { data: sociosList } = await db
-          .from('socios')
-          .select('*')
-          .eq('numero_socio', cleanNum);
-
-        const socioData = Array.isArray(sociosList) ? sociosList[0] : sociosList;
-
-        if (socioData) {
-          // Buscar perfil
-          let perfilData = null;
-          if (socioData.profile_id) {
-            const { data: profilesList } = await db
-              .from('profiles')
-              .select('*')
-              .eq('id', socioData.profile_id);
-            perfilData = Array.isArray(profilesList) ? profilesList[0] : profilesList;
-          }
-
+        const response = await fetch(`/api/member-card?number=${encodeURIComponent(numeroSocio)}`);
+        const payload = await response.json();
+        if (response.ok && payload.found) {
           setSocio({
-            numero_socio: socioData.numero_socio,
-            estado: socioData.estado,
-            tipo_socio: socioData.tipo_socio || 'socio',
-            fecha_alta: socioData.fecha_alta,
-            perfil: perfilData
-              ? {
-                  full_name: perfilData.full_name,
-                  dni: perfilData.dni,
-                  role: perfilData.role,
-                  avatar_url: perfilData.avatar_url,
-                }
-              : undefined,
+            numero_socio: payload.numeroSocio,
+            valid: payload.valid,
           });
         }
       } catch (err) {
@@ -77,8 +40,7 @@ export default function VerificarCarnetPage() {
     fetchSocio();
   }, [numeroSocio]);
 
-  const isVitalicio = socio?.tipo_socio?.toLowerCase() === 'vitalicio';
-  const isAlDia = socio?.estado === 'activo' || socio?.estado === 'al_dia' || isVitalicio;
+  const isAlDia = socio?.valid === true;
 
   return (
     <div className="verificar-page">
@@ -107,18 +69,12 @@ export default function VerificarCarnetPage() {
                 {isAlDia ? <CheckCircle size={32} /> : <AlertCircle size={32} />}
                 <div>
                   <div className="verificar-status-title">
-                    {isVitalicio
-                      ? 'SOCIO VITALICIO / HABILITADO'
-                      : isAlDia
-                        ? 'SOCIO HABILITADO / AL DÍA'
-                        : 'CUOTA PENDIENTE / MOROSO'}
+                    {isAlDia ? 'CARNET HABILITADO' : 'CARNET NO HABILITADO'}
                   </div>
                   <div className="verificar-status-desc">
-                    {isVitalicio
-                      ? 'Membresía vitalicia permanente exenta de cuotas. Acceso pleno a instalaciones y eventos del club.'
-                      : isAlDia
-                        ? 'Credencial válida para ingreso al estadio e instalaciones'
-                        : 'El socio registra pagos pendientes ante el club'}
+                    {isAlDia
+                      ? 'Credencial válida para ingreso al estadio e instalaciones.'
+                      : 'La credencial no se encuentra habilitada para el ingreso.'}
                   </div>
                 </div>
               </div>
@@ -130,33 +86,15 @@ export default function VerificarCarnetPage() {
                   <span className="info-val info-val-highlight">{socio.numero_socio}</span>
                 </div>
                 <div className="verificar-info-item">
-                  <span className="info-label">Categoría</span>
-                  <span className="info-val">{isVitalicio ? 'Socio Vitalicio' : 'Socio'}</span>
+                  <span className="info-label">Estado</span>
+                  <span className="info-val">{isAlDia ? 'Habilitado' : 'No habilitado'}</span>
                 </div>
                 <div className="verificar-info-item full-width">
-                  <span className="info-label">Nombre y Apellido</span>
+                  <span className="info-label">Privacidad</span>
                   <span className="info-val info-val-large">
-                    {socio.perfil?.full_name || 'Nombre no registrado'}
+                    Los datos personales del socio no se muestran.
                   </span>
                 </div>
-                {socio.perfil?.dni && (
-                  <div className="verificar-info-item">
-                    <span className="info-label">DNI</span>
-                    <span className="info-val">
-                      {socio.perfil.dni.length > 4
-                        ? `••• ••• ${socio.perfil.dni.slice(-3)}`
-                        : '••••'}
-                    </span>
-                  </div>
-                )}
-                {socio.fecha_alta && (
-                  <div className="verificar-info-item">
-                    <span className="info-label">Fecha de Alta</span>
-                    <span className="info-val">
-                      {new Date(socio.fecha_alta).toLocaleDateString('es-AR')}
-                    </span>
-                  </div>
-                )}
               </div>
 
               {/* Sello de Seguridad */}

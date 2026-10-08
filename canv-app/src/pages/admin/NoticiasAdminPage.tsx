@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/db';
+import { sanitizeArticleHtml } from '../../lib/sanitizeArticleHtml';
 import { logAdminError } from '../../lib/adminUtils';
 import { logAuditEvent } from '../../lib/auditService';
 import ImageUpload from '../../components/admin/ImageUpload';
@@ -23,7 +24,14 @@ interface Noticia {
   created_at: string;
 }
 
-const CATEGORIAS = ['Institucional', 'Primera División', 'Reserva Sub-25', 'Femenino', 'Pre-Veteranos', 'Social'];
+const CATEGORIAS = [
+  'Institucional',
+  'Primera División',
+  'Reserva Sub-25',
+  'Femenino',
+  'Pre-Veteranos',
+  'Social',
+];
 
 const EMPTY: Partial<Noticia> = {
   title: '',
@@ -119,12 +127,13 @@ export default function NoticiasAdminPage() {
         title: form.title.trim(),
         slug: form.slug?.trim() || slugGenerated,
         excerpt: form.excerpt?.trim() || null,
-        content: form.content || '',
+        content: sanitizeArticleHtml(form.content || ''),
         image_url: form.image_url?.trim() || null,
-        category: isDelegado && delegatedCategory ? targetNewsCategory : (form.category ?? 'Institucional'),
+        category:
+          isDelegado && delegatedCategory ? targetNewsCategory : (form.category ?? 'Institucional'),
         is_published: form.is_published ?? false,
         is_featured: form.is_featured ?? false,
-        published_at: form.is_published ? (form.published_at || new Date().toISOString()) : null,
+        published_at: form.is_published ? form.published_at || new Date().toISOString() : null,
       };
 
       let error;

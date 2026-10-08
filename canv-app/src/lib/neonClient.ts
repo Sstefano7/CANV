@@ -1,17 +1,21 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- shim dinámico SQL: any es idiomático aquí */
-import {
-  handleQuery,
-  handleLogin,
-  handleRegister,
-  handleGoogleAuth,
-  handleStoreResetToken,
-  handleValidateResetToken,
-  handleExecutePasswordReset,
-  handleAdminSetPassword,
-  type QueryFilter,
-} from './neonHandler';
+/* eslint-disable @typescript-eslint/no-explicit-any -- shim compatible con la API */
 
-const AUTH_STORAGE_KEY = 'canv_neon_session';
+export interface QueryFilter {
+  column: string;
+  op: 'eq' | 'neq' | 'gte' | 'gt' | 'lte' | 'lt' | 'is' | 'like' | 'ilike' | 'in';
+  value: unknown;
+}
+
+async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    credentials: 'same-origin',
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || 'La solicitud no pudo completarse.');
+  return payload as T;
+}
 
 interface SessionData {
   user: {
@@ -143,16 +147,20 @@ class QueryBuilder {
 
   async execute(): Promise<{ data: any; error: any; count: number | null }> {
     try {
-      const result = await handleQuery({
-        table: this.tableName,
-        action: this.actionType,
-        select: this.selectCols,
-        filters: this.filterList,
-        order: this.orderOpts,
-        limit: this.limitCount,
-        data: this.payloadData,
-        single: this.isSingle,
+      const response = await apiRequest<{ data: any }>('/api/query', {
+        method: 'POST',
+        body: JSON.stringify({
+          table: this.tableName,
+          action: this.actionType,
+          select: this.selectCols,
+          filters: this.filterList,
+          order: this.orderOpts,
+          limit: this.limitCount,
+          data: this.payloadData,
+          single: this.isSingle,
+        }),
       });
+      const result = response.data;
       const count = Array.isArray(result) ? result.length : result ? 1 : 0;
       return {
         data: this.isHead ? null : result,
@@ -162,7 +170,8 @@ class QueryBuilder {
     } catch (err: any) {
       console.warn(`[NeonDB] Error querying table ${this.tableName}:`, err);
       const errMsg = err?.message || (typeof err === 'string' ? err : 'Error en la consulta');
-      const errObj = err && typeof err === 'object' ? { ...err, message: errMsg } : { message: errMsg };
+      const errObj =
+        err && typeof err === 'object' ? { ...err, message: errMsg } : { message: errMsg };
       return { data: null, error: errObj, count: null };
     }
   }
@@ -195,27 +204,6 @@ function notifyAuthChange(event: string, session: SessionData | null) {
   });
 }
 
-function getStoredSession(): SessionData | null {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function setStoredSession(session: SessionData | null) {
-  try {
-    if (session) {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
-    } else {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    }
-  } catch (err) {
-    console.error('Storage error:', err);
-  }
-}
-
 export const neonClient = {
   from(tableName: string) {
     return new QueryBuilder(tableName);
@@ -223,15 +211,12 @@ export const neonClient = {
 
   // RPCs Neon (cuotas familiares, resúmenes). Ver neonHandler.handleQuery action 'rpc'.
   async rpc(fnName: string, args: Record<string, any> = {}) {
-    const { handleQuery } = await import('./neonHandler');
     try {
-      const data = await handleQuery({
-        table: 'profiles',
-        action: 'rpc',
-        rpcName: fnName,
-        rpcArgs: args,
+      const response = await apiRequest<{ data: any }>('/api/query', {
+        method: 'POST',
+        body: JSON.stringify({ table: 'profiles', action: 'rpc', rpcName: fnName, rpcArgs: args }),
       });
-      return { data, error: null };
+      return { data: response.data, error: null };
     } catch (err: any) {
       return { data: null, error: { message: err?.message || 'Error RPC' } };
     }
@@ -250,20 +235,19 @@ export const neonClient = {
   auth: {
     async signInWithPassword({ email, password }: { email: string; password: string }) {
       try {
-        const res = await handleLogin(email, password);
-        if (res.error || !res.user) {
-          return {
-            data: { user: null, session: null },
-            error: { message: res.error || 'Credenciales inválidas' },
-          };
-        }
+        const res = await apiRequest<{ user: SessionData['user']; profile: any; socio: any }>(
+          '/api/auth/login',
+          {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          },
+        );
 
         const session: SessionData = {
           user: res.user,
           profile: res.profile,
           socio: res.socio,
         };
-        setStoredSession(session);
         notifyAuthChange('SIGNED_IN', session);
 
         return { data: { user: res.user, session }, error: null };
@@ -293,29 +277,27 @@ export const neonClient = {
       };
     }) {
       try {
-        const res = await handleRegister({
-          email,
-          password,
-          full_name: options?.data?.full_name || 'Nuevo Socio',
-          phone: options?.data?.phone,
-          birth_date: options?.data?.birth_date,
-          dni: options?.data?.dni,
-          tipo_socio: options?.data?.tipo_socio,
-        });
-
-        if (res.error || !res.user) {
-          return {
-            data: { user: null, session: null },
-            error: { message: res.error || 'Error de registro' },
-          };
-        }
+        const res = await apiRequest<{ user: SessionData['user']; profile: any; socio: any }>(
+          '/api/auth/register',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              email,
+              password,
+              full_name: options?.data?.full_name || 'Nuevo Socio',
+              phone: options?.data?.phone,
+              birth_date: options?.data?.birth_date,
+              dni: options?.data?.dni,
+              tipo_socio: options?.data?.tipo_socio,
+            }),
+          },
+        );
 
         const session: SessionData = {
           user: res.user,
           profile: res.profile,
           socio: null,
         };
-        setStoredSession(session);
         notifyAuthChange('SIGNED_IN', session);
 
         return { data: { user: res.user, session }, error: null };
@@ -332,33 +314,35 @@ export const neonClient = {
       fullName,
       avatarUrl,
       clerkId,
+      clerkToken,
     }: {
       email: string;
       fullName: string;
       avatarUrl?: string;
       clerkId?: string;
+      clerkToken?: string;
     }) {
       try {
-        const res = await handleGoogleAuth({
-          email,
-          fullName,
-          avatarUrl,
-          clerkId,
+        void email;
+        void fullName;
+        void avatarUrl;
+        void clerkId;
+        const res = await apiRequest<{
+          user: SessionData['user'];
+          profile: any;
+          socio: any;
+          isNew: boolean;
+        }>('/api/auth/google', {
+          method: 'POST',
+          headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {},
+          body: JSON.stringify({}),
         });
-
-        if (res.error || !res.user) {
-          return {
-            data: { user: null, session: null },
-            error: { message: res.error || 'Error al autenticar con Google' },
-          };
-        }
 
         const session: SessionData = {
           user: res.user,
           profile: res.profile,
           socio: res.socio,
         };
-        setStoredSession(session);
         notifyAuthChange('SIGNED_IN', session);
 
         return {
@@ -377,21 +361,28 @@ export const neonClient = {
     },
 
     async signOut() {
-      setStoredSession(null);
+      await apiRequest('/api/auth/logout', { method: 'POST', body: '{}' });
       notifyAuthChange('SIGNED_OUT', null);
       return { error: null };
     },
 
     async getSession() {
-      const session = getStoredSession();
-      return { data: { session }, error: null };
+      try {
+        const response = await apiRequest<{ session: SessionData | null }>('/api/auth/session');
+        return { data: { session: response.session }, error: null };
+      } catch (error: any) {
+        return {
+          data: { session: null },
+          error: { message: error?.message || 'No se pudo verificar la sesión.' },
+        };
+      }
     },
 
     onAuthStateChange(callback: AuthCallback) {
       authListeners.add(callback);
-      // Disparar estado inicial
-      const current = getStoredSession();
-      callback(current ? 'INITIAL_SESSION' : 'SIGNED_OUT', current);
+      void neonClient.auth.getSession().then(({ data }) => {
+        callback(data.session ? 'INITIAL_SESSION' : 'SIGNED_OUT', data.session);
+      });
 
       return {
         data: {
@@ -405,19 +396,37 @@ export const neonClient = {
     },
 
     async validateResetToken(token: string) {
-      return handleValidateResetToken(token);
+      try {
+        return await apiRequest<{ valid: boolean; error?: string }>(
+          `/api/password-reset/validate?token=${encodeURIComponent(token)}`,
+        );
+      } catch (error: any) {
+        return { valid: false, error: error?.message || 'No se pudo validar el enlace.' };
+      }
     },
 
     async resetPasswordWithToken(token: string, newPass: string) {
-      return handleExecutePasswordReset(token, newPass);
-    },
-
-    async storeResetToken(email: string, token: string, expiresAt: string) {
-      return handleStoreResetToken(email, token, expiresAt);
+      try {
+        await apiRequest('/api/password-reset/complete', {
+          method: 'POST',
+          body: JSON.stringify({ token, password: newPass }),
+        });
+        return { error: null };
+      } catch (error: any) {
+        return { error: error?.message || 'No se pudo actualizar la contraseña.' };
+      }
     },
 
     async adminSetUserPassword(userId: string, newPass: string) {
-      return handleAdminSetPassword(userId, newPass);
+      try {
+        const response = await apiRequest<{ user: any }>('/api/auth/admin-password', {
+          method: 'POST',
+          body: JSON.stringify({ userId, password: newPass }),
+        });
+        return { error: null, user: response.user };
+      } catch (error: any) {
+        return { error: error?.message || 'No se pudo actualizar la contraseña.' };
+      }
     },
   },
 

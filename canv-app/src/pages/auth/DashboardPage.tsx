@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/db';
-import { User, Users, Check, X, Clock, CreditCard, Shield, LogOut } from '../../icons';
+import { User, Check, X, Clock, CreditCard, LogOut } from '../../icons';
 import { ReciboDigital } from '../../components/ReciboDigital';
 import './AuthPages.css';
 import './DashboardPage.css';
@@ -20,12 +20,6 @@ interface PagoMes {
 }
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-const TIPO_SOCIO_LABEL: Record<string, string> = {
-  socio: 'Socio',
-  cadete: 'Socio',
-  activo: 'Socio',
-  vitalicio: 'Socio Vitalicio',
-};
 
 export default function DashboardPage() {
   const { profile, socio, isJugador, cuotasConfig, signOut } = useAuth();
@@ -39,7 +33,7 @@ export default function DashboardPage() {
   const currentYear = new Date().getFullYear();
 
   // Grupo familiar
-  const [grupoInfo, setGrupoInfo] = useState<{
+  const [, setGrupoInfo] = useState<{
     esTitular: boolean;
     grupoNombre?: string;
     titularNombre?: string;
@@ -379,7 +373,7 @@ export default function DashboardPage() {
 
                     <div className="carnet-qr">
                       <QRCodeSVG
-                        value={`${typeof window !== 'undefined' ? window.location.origin : 'https://canv-ten.vercel.app'}/verificar/${socio.numero_socio.replace(/^CANV-/, '')}`}
+                        value={`${typeof window !== 'undefined' ? window.location.origin : 'https://canv-ten.vercel.app'}/verificar/${socio.card_token || socio.numero_socio.replace(/^CANV-/, '')}`}
                         size={90}
                         level="H"
                         fgColor="#ffffff"
@@ -428,7 +422,11 @@ export default function DashboardPage() {
                 {profile?.tipo_socio === 'vitalicio' ? (
                   <span
                     className="cuota-item-monto"
-                    style={{ color: 'var(--color-success)', fontSize: 'var(--text-sm)', fontWeight: 700 }}
+                    style={{
+                      color: 'var(--color-success)',
+                      fontSize: 'var(--text-sm)',
+                      fontWeight: 700,
+                    }}
                   >
                     Exento (Socio Vitalicio)
                   </span>
@@ -476,7 +474,8 @@ export default function DashboardPage() {
                 const esVitalicio = profile?.tipo_socio === 'vitalicio';
                 const pagosMes = getPagosMes(mesNumero);
                 const todosAprobados =
-                  esVitalicio || (pagosMes.length > 0 && pagosMes.every((p) => p.estado === 'aprobado'));
+                  esVitalicio ||
+                  (pagosMes.length > 0 && pagosMes.every((p) => p.estado === 'aprobado'));
                 const algunPendiente =
                   !esVitalicio &&
                   pagosMes.some((p) => p.estado === 'pendiente' || p.estado === 'rechazado');
@@ -506,7 +505,9 @@ export default function DashboardPage() {
                       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
                       {esPrevioAlAlta ? (
-                        <span style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 600 }}>—</span>
+                        <span style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 600 }}>
+                          —
+                        </span>
                       ) : todosAprobados ? (
                         <Check size={16} />
                       ) : esPasado && pagosMes.length === 0 ? (
@@ -603,7 +604,6 @@ export default function DashboardPage() {
             )}
           </div>
         </section>
-
       </div>
 
       {/* Recibo oculto para exportación */}

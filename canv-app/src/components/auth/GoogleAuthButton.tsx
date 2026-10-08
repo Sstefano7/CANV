@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useClerk } from '@clerk/react';
-import { useClerkConfig } from '../../context/ClerkContext';
+import { useClerkConfig } from '../../context/clerkConfigContext';
 
 interface GoogleAuthButtonProps {
   mode?: 'login' | 'register';
@@ -164,8 +164,7 @@ export default function GoogleAuthButton({
 }: GoogleAuthButtonProps) {
   const { isConfigured, openConfigHelp } = useClerkConfig();
 
-  const label =
-    text || (mode === 'register' ? 'Registrarme con Google' : 'Continuar con Google');
+  const label = text || (mode === 'register' ? 'Registrarme con Google' : 'Continuar con Google');
 
   if (isConfigured) {
     return <ActiveClerkGoogleButton mode={mode} label={label} className={className} />;

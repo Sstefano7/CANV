@@ -59,8 +59,8 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setSubmitError(null);
 
-    if (password.length < 6) {
-      setSubmitError('La contraseña debe tener al menos 6 caracteres.');
+    if (!isValidPassword(password)) {
+      setSubmitError('La contraseña debe tener 12 caracteres, mayúscula, minúscula y número.');
       return;
     }
 
@@ -165,11 +165,7 @@ export default function ResetPasswordPage() {
                 >
                   <Key size={16} /> Solicitar un nuevo enlace
                 </Link>
-                <Link
-                  to="/login"
-                  className="btn btn-outline"
-                  style={{ justifyContent: 'center' }}
-                >
+                <Link to="/login" className="btn btn-outline" style={{ justifyContent: 'center' }}>
                   <ArrowLeft size={16} /> Volver a Iniciar Sesión
                 </Link>
               </div>
@@ -211,8 +207,8 @@ export default function ResetPasswordPage() {
                   marginBottom: 'var(--space-6)',
                 }}
               >
-                Tu contraseña ha sido restablecida exitosamente. Ya podés iniciar sesión con tu nueva
-                clave.
+                Tu contraseña ha sido restablecida exitosamente. Ya podés iniciar sesión con tu
+                nueva clave.
               </p>
 
               <button
@@ -250,7 +246,7 @@ export default function ResetPasswordPage() {
                       id="new-password"
                       type={showPassword ? 'text' : 'password'}
                       className="form-input"
-                      placeholder="Mínimo 6 caracteres"
+                      placeholder="12+ caracteres, mayúscula, minúscula y número"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -307,13 +303,14 @@ export default function ResetPasswordPage() {
                 >
                   <span
                     style={{
-                      color: password.length >= 6 ? '#22c55e' : 'inherit',
+                      color: isValidPassword(password) ? '#22c55e' : 'inherit',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
                     }}
                   >
-                    • Mínimo 6 caracteres {password.length >= 6 && '✓'}
+                    • 12 caracteres, mayúscula, minúscula y número{' '}
+                    {isValidPassword(password) && '✓'}
                   </span>
                   <span
                     style={{
@@ -346,7 +343,10 @@ export default function ResetPasswordPage() {
                 </button>
 
                 <div className="auth-switch" style={{ marginTop: 'var(--space-4)' }}>
-                  <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Link
+                    to="/login"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
                     <ArrowLeft size={14} /> Cancelar y volver al Login
                   </Link>
                 </div>
@@ -356,5 +356,11 @@ export default function ResetPasswordPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function isValidPassword(password: string): boolean {
+  return (
+    password.length >= 12 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password)
   );
 }

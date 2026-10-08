@@ -288,9 +288,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="form-label">
-                Membresía del Club
-              </label>
+              <label className="form-label">Membresía del Club</label>
               <div
                 style={{
                   background: 'linear-gradient(135deg, rgba(227,6,19,0.06), rgba(0,0,0,0.02))',
@@ -318,7 +316,13 @@ export default function RegisterPage() {
                   <Users size={20} />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+                  <div
+                    style={{
+                      fontWeight: 700,
+                      fontSize: 'var(--text-sm)',
+                      color: 'var(--color-text)',
+                    }}
+                  >
                     Socio General del C.A.N.V.
                   </div>
                   <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>

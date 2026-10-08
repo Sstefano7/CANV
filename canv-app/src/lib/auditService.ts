@@ -78,7 +78,11 @@ export function recordSystemLog(
     level,
     source,
     message,
-    details: details ? (typeof details === 'object' ? JSON.parse(JSON.stringify(details)) : details) : undefined,
+    details: details
+      ? typeof details === 'object'
+        ? JSON.parse(JSON.stringify(details))
+        : details
+      : undefined,
   };
 
   systemLogBuffer.unshift(entry);
@@ -109,9 +113,7 @@ export function getSystemLogs(): SystemLogEntry[] {
         ids.add(item.id);
       }
     }
-    return merged.sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-    );
+    return merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   } catch {
     return systemLogBuffer;
   }
@@ -163,22 +165,29 @@ export async function logAuditEvent(params: {
     // ignore
   }
 
-  // 2. Guardar en la tabla audit_logs de Neon
+  // 2. Registrar en el servidor: la identidad (usuario, email, IP) la deriva el
+  // backend desde la sesión. El respaldo local anterior se conserva como caché.
   try {
-    await db.from('audit_logs').insert({
-      id: entry.id,
-      user_id: entry.user_id,
-      user_email: entry.user_email,
-      user_name: entry.user_name,
-      action: entry.action,
-      entity: entry.entity,
-      entity_id: entry.entity_id,
-      details: entry.details,
-      ip_address: entry.ip_address,
-      created_at: entry.created_at,
+    const res = await fetch('/api/audit/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: entry.action,
+        entity: entry.entity,
+        entity_id: entry.entity_id,
+        details: entry.details,
+      }),
     });
+    if (!res.ok) {
+      recordSystemLog(
+        'warn',
+        'AuditService',
+        'El servidor rechazó el evento de auditoría:',
+        res.status,
+      );
+    }
   } catch (err) {
-    recordSystemLog('warn', 'AuditService', 'No se pudo guardar en audit_logs de base de datos:', err);
+    recordSystemLog('warn', 'AuditService', 'No se pudo guardar en audit_logs del servidor:', err);
   }
 }
 
@@ -354,12 +363,20 @@ export async function generateFullDatabaseDump(userEmail = 'admin@canv.com'): Pr
     user: { email: userEmail },
   });
 
-  recordSystemLog('info', 'BackupService', `Backup completado exitosamente: ${filename} (${totalRecords} registros)`);
+  recordSystemLog(
+    'info',
+    'BackupService',
+    `Backup completado exitosamente: ${filename} (${totalRecords} registros)`,
+  );
 
   return { backupData: dump, record, jsonString, sqlDumpString: sqlDump };
 }
 
-export function downloadBackupFile(content: string, filename: string, type: 'application/json' | 'text/sql' = 'application/json'): void {
+export function downloadBackupFile(
+  content: string,
+  filename: string,
+  type: 'application/json' | 'text/sql' = 'application/json',
+): void {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -424,7 +441,12 @@ export async function saveBackupRecord(record: BackupRecord): Promise<void> {
       created_at: record.created_at,
     });
   } catch (err) {
-    recordSystemLog('warn', 'BackupService', 'No se pudo guardar en system_backups de base de datos:', err);
+    recordSystemLog(
+      'warn',
+      'BackupService',
+      'No se pudo guardar en system_backups de base de datos:',
+      err,
+    );
   }
 }
 
@@ -496,7 +518,12 @@ export async function saveScheduledBackupConfig(config: ScheduledBackupConfig): 
       });
     }
   } catch (err) {
-    recordSystemLog('warn', 'BackupService', 'No se pudo persistir configuración en system_settings:', err);
+    recordSystemLog(
+      'warn',
+      'BackupService',
+      'No se pudo persistir configuración en system_settings:',
+      err,
+    );
   }
 
   logAuditEvent({

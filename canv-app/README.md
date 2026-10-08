@@ -11,7 +11,7 @@ Sitio institucional + gestión del club: socios, cuotas, plantel, fixture, tiend
 
 ```bash
 cd canv-app
-cp .env.example .env.local   # completar VITE_DATABASE_URL
+cp .env.example .env.local   # completar DATABASE_URL (solo servidor)
 npm install
 npm run dev
 ```
@@ -40,19 +40,19 @@ CI (`.github/workflows/ci.yml`): `lint → typecheck → format → test → bui
 ## Estructura
 
 - `src/pages/public/` (12), `src/pages/auth/` (6), `src/pages/admin/` (15, lazy)
-- `src/lib/neonHandler.ts` — capa SQL Neon con allowlist de tablas + RPCs permitidos
-- `src/lib/neonClient.ts` — cliente estilo query-builder (`from/auth/storage/channel/rpc`)
+- `api/` — funciones server-side para autenticación, consultas y recuperación de cuentas
+- `src/lib/neonClient.ts` — cliente estilo query-builder que consume la API; no contiene credenciales DB
 - `src/lib/db.ts` — exporta el cliente canonical `db` para todas las páginas de la aplicación
-- `src/context/AuthContext.tsx` — sesión Neon (`password_hash` con `crypt`, localStorage `canv_neon_session`)
+- `src/context/AuthContext.tsx` — sesión emitida por el servidor mediante cookie HttpOnly
 - `src/types/neon.ts` — tipos locales (`User`, `Session`, `PostgrestError`)
 
 ## Deploy (Vercel)
 
 - **Root Directory: `canv-app`** (el `package.json` de la raíz `CANV/` es legacy para otro esquema de deploy).
 - `vercel.json` = rewrite SPA a `/index.html`.
-- Variables: `VITE_DATABASE_URL` con **rol restringido de Neon** (nunca el owner).
+- Variables server-side: `DATABASE_URL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `APP_URL` y, para Google, `CLERK_SECRET_KEY`.
 
 ## Seguridad
 
-- Rotar la credencial `owner` que estuvo commiteada; usar rol de app con grants mínimos.
-- A futuro: mover las consultas a una API serverless (ver `NEON_SETUP.md` Opción A) en vez de Neon directo desde el browser.
+- Rotar toda credencial que haya estado commiteada y eliminarla del historial mediante un proceso coordinado.
+- La aplicación no debe desplegarse si falta `DATABASE_URL` o si se define una variable `VITE_DATABASE_URL`.

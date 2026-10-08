@@ -2,7 +2,10 @@ import fs from 'fs';
 import { neon } from '@neondatabase/serverless';
 
 const env = fs.readFileSync('.env', 'utf8');
-const match = env.match(/VITE_DATABASE_URL=([^\r\n]+)/);
+const match = env.match(/^DATABASE_URL=([^\r\n]+)/m);
+if (!match) {
+  throw new Error('Falta DATABASE_URL en .env (solo server-side, sin prefijo VITE_).');
+}
 const sql = neon(match[1].trim());
 
 async function migrate() {

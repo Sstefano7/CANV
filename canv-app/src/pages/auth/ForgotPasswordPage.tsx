@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, ArrowLeft, CheckCircle, AlertCircle, ShieldAlert, ExternalLink, Copy, Check } from '../../icons';
+import { Mail, ArrowLeft, CheckCircle, AlertCircle, Copy, Check } from '../../icons';
 import { requestPasswordReset } from '../../lib/passwordResetService';
 import './AuthPages.css';
 
@@ -9,7 +9,6 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [devResetLink, setDevResetLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const clubEmail = 'clubatleticonuevavizcaya@gmail.com';
@@ -35,9 +34,6 @@ export default function ForgotPasswordPage() {
 
     if (result.ok) {
       setSuccess(true);
-      if (result.devResetLink) {
-        setDevResetLink(result.devResetLink);
-      }
     } else {
       setError(result.error || result.message || 'Error al procesar la solicitud.');
     }
@@ -68,7 +64,8 @@ export default function ForgotPasswordPage() {
 
           <h1 className="auth-title">Recuperar contraseña</h1>
           <p className="auth-subtitle">
-            Ingresá tu correo electrónico registrado y te enviaremos un enlace seguro para crear tu nueva contraseña.
+            Ingresá tu correo electrónico registrado y te enviaremos un enlace seguro para crear tu
+            nueva contraseña.
           </p>
 
           {error && (
@@ -116,58 +113,9 @@ export default function ForgotPasswordPage() {
                 }}
               >
                 Si existe una cuenta asociada a <strong>{email}</strong>, recibirás un correo con el
-                enlace para crear una nueva contraseña. El enlace es válido durante <strong>1 hora</strong>.
+                enlace para crear una nueva contraseña. El enlace es válido durante{' '}
+                <strong>1 hora</strong>.
               </p>
-
-              {devResetLink && (
-                <div
-                  style={{
-                    background: 'rgba(234, 179, 8, 0.1)',
-                    border: '1px solid rgba(234, 179, 8, 0.3)',
-                    borderRadius: 'var(--radius-md)',
-                    padding: 'var(--space-3) var(--space-4)',
-                    marginBottom: 'var(--space-6)',
-                    textAlign: 'left',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-2)',
-                      color: '#facc15',
-                      fontWeight: 600,
-                      fontSize: 'var(--text-xs)',
-                      marginBottom: 'var(--space-1)',
-                    }}
-                  >
-                    <ShieldAlert size={14} /> Enlace de Restablecimiento Directo
-                  </div>
-                  <p
-                    style={{
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--color-text-light)',
-                      marginBottom: 'var(--space-2)',
-                    }}
-                  >
-                    Podés continuar directamente haciendo clic en el siguiente enlace:
-                  </p>
-                  <a
-                    href={devResetLink}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      fontSize: 'var(--text-xs)',
-                      color: 'var(--color-primary-light)',
-                      wordBreak: 'break-all',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Abrir enlace de restablecimiento <ExternalLink size={12} />
-                  </a>
-                </div>
-              )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
                 <Link to="/login" className="btn btn-primary" style={{ justifyContent: 'center' }}>
@@ -178,7 +126,6 @@ export default function ForgotPasswordPage() {
                   className="btn btn-outline"
                   onClick={() => {
                     setSuccess(false);
-                    setDevResetLink(null);
                   }}
                 >
                   Probar con otro correo
@@ -256,13 +203,26 @@ export default function ForgotPasswordPage() {
               gap: 'var(--space-2)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 'var(--space-2)',
+              }}
+            >
               <span>¿No tenés acceso a tu correo?</span>
               <button
                 type="button"
                 onClick={handleCopyEmail}
                 className="btn btn-sm btn-outline"
-                style={{ padding: '2px 8px', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                style={{
+                  padding: '2px 8px',
+                  fontSize: '11px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
                 title="Copiar correo de secretaría"
               >
                 {copied ? <Check size={12} style={{ color: '#22c55e' }} /> : <Copy size={12} />}
@@ -270,7 +230,8 @@ export default function ForgotPasswordPage() {
               </button>
             </div>
             <div style={{ fontSize: '11px', color: 'var(--color-text-light)' }}>
-              Escribí a <strong style={{ color: 'var(--color-primary-light)' }}>{clubEmail}</strong> o acercate a la secretaría del club en los horarios de atención.
+              Escribí a <strong style={{ color: 'var(--color-primary-light)' }}>{clubEmail}</strong>{' '}
+              o acercate a la secretaría del club en los horarios de atención.
             </div>
           </div>
         </div>

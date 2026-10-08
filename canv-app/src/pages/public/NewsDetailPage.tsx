@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { db } from '../../lib/db';
+import { sanitizeArticleHtml } from '../../lib/sanitizeArticleHtml';
 import { Calendar, ArrowLeft, Newspaper } from '../../icons';
 import { formatDate } from '../../utils/dateUtils';
 import type { NewsArticle } from '../../types';
@@ -174,7 +175,7 @@ export default function NewsDetailPage() {
                 lineHeight: 1.8,
                 color: 'var(--color-text-primary)',
               }}
-              dangerouslySetInnerHTML={{ __html: article.content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
             />
           </div>
 

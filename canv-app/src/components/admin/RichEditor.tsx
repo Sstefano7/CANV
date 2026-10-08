@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { sanitizeArticleHtml } from '../../lib/sanitizeArticleHtml';
 
 interface ToolButton {
   cmd: string;
@@ -41,7 +42,7 @@ export default function RichEditor({
     document.execCommand(cmd, false, val);
     editorRef.current?.focus();
     if (onChange) {
-      onChange(editorRef.current?.innerHTML ?? '');
+      onChange(sanitizeArticleHtml(editorRef.current?.innerHTML ?? ''));
     }
   };
 
@@ -99,10 +100,10 @@ export default function RichEditor({
         ref={editorRef}
         contentEditable
         suppressContentEditableWarning
-        onInput={() => onChange(editorRef.current?.innerHTML ?? '')}
+        onInput={() => onChange(sanitizeArticleHtml(editorRef.current?.innerHTML ?? ''))}
         onPaste={handlePaste}
         data-placeholder={placeholder}
-        dangerouslySetInnerHTML={{ __html: value }}
+        dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(value) }}
         style={{
           border: '1px solid #e2e8f0',
           borderRadius: '0 0 var(--radius-md) var(--radius-md)',

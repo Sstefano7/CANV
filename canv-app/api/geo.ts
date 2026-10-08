@@ -40,13 +40,9 @@ const COUNTRY_NAMES: Record<string, string> = {
 };
 
 export default async function handler(req: any, res: any) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  res.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
 
   if (req.method === 'OPTIONS') {
     res.status(200).end();
@@ -63,7 +59,7 @@ export default async function handler(req: any, res: any) {
       req.headers['x-real-ip'] ||
       req.socket?.remoteAddress;
 
-    let city = rawCity ? decodeURIComponent(String(rawCity)).trim() : '';
+    const city = rawCity ? decodeURIComponent(String(rawCity)).trim() : '';
     const countryCode = rawCountry ? String(rawCountry).toUpperCase().trim() : 'AR';
     const regionCode = rawRegion ? String(rawRegion).toUpperCase().trim() : '';
 

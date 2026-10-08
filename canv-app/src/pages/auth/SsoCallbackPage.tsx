@@ -45,7 +45,10 @@ export default function SsoCallbackPage() {
         <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0 }}>
           Estamos verificando tu cuenta con el Club Atlético Nueva Vizcaya.
         </p>
-        <AuthenticateWithRedirectCallback signInForceRedirectUrl="/mi-cuenta" signUpForceRedirectUrl="/cuenta-pendiente" />
+        <AuthenticateWithRedirectCallback
+          signInForceRedirectUrl="/mi-cuenta"
+          signUpForceRedirectUrl="/cuenta-pendiente"
+        />
       </div>
     </div>
   );

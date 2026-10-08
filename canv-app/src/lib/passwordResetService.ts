@@ -1,9 +1,6 @@
-import { db } from './db';
-
 export interface RequestResetResult {
   ok: boolean;
   message: string;
-  devResetLink?: string;
   error?: string;
 }
 
@@ -20,80 +17,39 @@ export interface ResetPasswordResult {
 
 /**
  * Solicita el restablecimiento de contraseña.
- * Llama al endpoint de backend /api/send-reset para enviar el email con Resend de forma segura.
- * Si estamos en entorno de desarrollo o el servidor no tiene API configurada, utiliza el fallback en DB directa.
+ * Llama al endpoint de backend /api/send-reset. El navegador nunca genera ni
+ * persiste tokens de recuperación.
  */
 export async function requestPasswordReset(email: string): Promise<RequestResetResult> {
   const normalizedEmail = email.trim().toLowerCase();
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-
   try {
     const res = await fetch('/api/send-reset', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: normalizedEmail, origin }),
+      body: JSON.stringify({ email: normalizedEmail }),
     });
 
     if (res.ok) {
       const data = await res.json();
       return {
         ok: true,
-        message: data.message || 'Si el correo electrónico está registrado, recibirás un enlace de recuperación.',
-        devResetLink: data.devResetLink,
+        message:
+          data.message ||
+          'Si el correo electrónico está registrado, recibirás un enlace de recuperación.',
       };
     }
 
     const errData = await res.json().catch(() => ({}));
-    if (res.status === 404 || res.status === 405 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504) {
-      // Si el endpoint no existe, no permite POST o falla el servidor, usamos fallback directo con DB
-      console.warn(`[PasswordReset] El endpoint /api/send-reset devolvió estado ${res.status}. Ejecutando fallback directo.`);
-      return await fallbackDirectReset(normalizedEmail, origin);
-    }
-
     return {
       ok: false,
       message: errData.error || 'No se pudo procesar la solicitud. Intentá nuevamente más tarde.',
       error: errData.error,
     };
   } catch (err: unknown) {
-    // Si fetch falla por red o endpoint ausente, probamos fallback directo
-    console.warn('[PasswordReset] Error llamando /api/send-reset, recurriendo a DB directa:', err);
-    return await fallbackDirectReset(normalizedEmail, origin);
-  }
-}
-
-/**
- * Fallback cliente directo cuando no corre la API de Vercel (p. ej. pruebas locales o dev)
- */
-async function fallbackDirectReset(email: string, origin: string): Promise<RequestResetResult> {
-  try {
-    // Generar token criptográfico en el navegador
-    const array = new Uint8Array(24);
-    window.crypto.getRandomValues(array);
-    const token = Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('');
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hora
-
-    const res = await db.auth.storeResetToken(email, token, expiresAt);
-    if (res.error) {
-      // Para seguridad en producción no revelamos si existe el email, pero en dev es útil
-      return {
-        ok: true,
-        message: 'Si el correo electrónico está registrado, recibirás un enlace de recuperación.',
-      };
-    }
-
-    const devResetLink = `${origin}/restablecer-contrasena?token=${token}`;
-
-    return {
-      ok: true,
-      message: 'Si el correo electrónico está registrado, recibirás un enlace de recuperación.',
-      devResetLink: import.meta.env.DEV ? devResetLink : undefined,
-    };
-  } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     return {
       ok: false,
-      message: 'Error al conectar con la base de datos.',
+      message: 'No se pudo procesar la solicitud. Intentá nuevamente más tarde.',
       error: msg,
     };
   }
@@ -104,7 +60,8 @@ async function fallbackDirectReset(email: string, origin: string): Promise<Reque
  */
 export async function validateResetToken(token: string): Promise<ValidateTokenResult> {
   try {
-    return await db.auth.validateResetToken(token);
+    const res = await fetch(`/api/password-reset/validate?token=${encodeURIComponent(token)}`);
+    return await res.json();
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     return { valid: false, error: msg || 'Error al validar el enlace de recuperación.' };
@@ -118,13 +75,21 @@ export async function resetPasswordWithToken(
   token: string,
   newPass: string,
 ): Promise<ResetPasswordResult> {
-  if (!newPass || newPass.length < 6) {
-    return { success: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
+  if (!isValidPassword(newPass)) {
+    return {
+      success: false,
+      error: 'La contraseña debe tener 12 caracteres, mayúscula, minúscula y número.',
+    };
   }
 
   try {
-    const res = await db.auth.resetPasswordWithToken(token, newPass);
-    if (res.error) {
+    const response = await fetch('/api/password-reset/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, password: newPass }),
+    });
+    const res = await response.json().catch(() => ({}));
+    if (!response.ok || res.error) {
       return { success: false, error: res.error };
     }
     return { success: true };
@@ -141,13 +106,21 @@ export async function adminSetUserPassword(
   userId: string,
   newPass: string,
 ): Promise<ResetPasswordResult> {
-  if (!newPass || newPass.length < 6) {
-    return { success: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
+  if (!isValidPassword(newPass)) {
+    return {
+      success: false,
+      error: 'La contraseña debe tener 12 caracteres, mayúscula, minúscula y número.',
+    };
   }
 
   try {
-    const res = await db.auth.adminSetUserPassword(userId, newPass);
-    if (res.error) {
+    const response = await fetch('/api/auth/admin-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, password: newPass }),
+    });
+    const res = await response.json().catch(() => ({}));
+    if (!response.ok || res.error) {
       return { success: false, error: res.error };
     }
     return { success: true };
@@ -157,3 +130,8 @@ export async function adminSetUserPassword(
   }
 }
 
+function isValidPassword(password: string): boolean {
+  return (
+    password.length >= 12 && /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password)
+  );
+}

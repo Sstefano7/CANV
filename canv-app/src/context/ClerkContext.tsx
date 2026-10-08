@@ -1,24 +1,9 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { ClerkProvider, useUser, useClerk } from '@clerk/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ClerkProvider, useUser, useClerk, useAuth as useClerkAuth } from '@clerk/react';
 import { esES } from '@clerk/localizations';
 import { useAuth } from './AuthContext';
 import { useNavigate } from 'react-router-dom';
-
-interface ClerkConfigContextValue {
-  isConfigured: boolean;
-  publishableKey: string | null;
-  openConfigHelp: () => void;
-}
-
-const ClerkConfigContext = createContext<ClerkConfigContextValue>({
-  isConfigured: false,
-  publishableKey: null,
-  openConfigHelp: () => {},
-});
-
-export function useClerkConfig() {
-  return useContext(ClerkConfigContext);
-}
+import { ClerkConfigContext } from './clerkConfigContext';
 
 /**
  * Componente interno que escucha los cambios en Clerk y sincroniza
@@ -27,13 +12,14 @@ export function useClerkConfig() {
 function ClerkSyncBridge({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, user: clerkUser } = useUser();
   const { signOut: clerkSignOut } = useClerk();
+  const { getToken } = useClerkAuth();
   const { user: localUser, signInWithGoogle } = useAuth();
   const [syncing, setSyncing] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      (window as any).__clerkSignOut = clerkSignOut;
+      window.__clerkSignOut = clerkSignOut;
     }
   }, [clerkSignOut]);
 
@@ -44,8 +30,7 @@ function ClerkSyncBridge({ children }: { children: ReactNode }) {
     if (!email) return;
 
     // Medida de seguridad: Validar que el correo esté verificado por Google antes de sincronizar
-    const isEmailVerified =
-      clerkUser.primaryEmailAddress?.verification?.status === 'verified';
+    const isEmailVerified = clerkUser.primaryEmailAddress?.verification?.status === 'verified';
     if (!isEmailVerified) {
       console.warn('[ClerkSync] El correo no está verificado en Google/Clerk:', email);
       return;
@@ -64,12 +49,16 @@ function ClerkSyncBridge({ children }: { children: ReactNode }) {
     const avatarUrl = clerkUser.imageUrl || undefined;
 
     setSyncing(true);
-    signInWithGoogle({
-      email,
-      fullName,
-      avatarUrl,
-      clerkId: clerkUser.id,
-    })
+    void getToken()
+      .then((clerkToken) =>
+        signInWithGoogle({
+          email,
+          fullName,
+          avatarUrl,
+          clerkId: clerkUser.id,
+          clerkToken,
+        }),
+      )
       .then((res) => {
         if (res.error) {
           console.error('[ClerkSync] Error al sincronizar usuario de Google:', res.error);
@@ -102,7 +91,7 @@ function ClerkSyncBridge({ children }: { children: ReactNode }) {
       .finally(() => {
         setSyncing(false);
       });
-  }, [isLoaded, isSignedIn, clerkUser, localUser, syncing, signInWithGoogle, navigate]);
+  }, [isLoaded, isSignedIn, clerkUser, localUser, syncing, signInWithGoogle, navigate, getToken]);
 
   return <>{children}</>;
 }
@@ -120,7 +109,7 @@ export function ClerkConfigProvider({ children }: { children: ReactNode }) {
   const publishableKey = envKey || storageKey || null;
   const isConfigured = Boolean(
     publishableKey &&
-      (publishableKey.startsWith('pk_test_') || publishableKey.startsWith('pk_live_')),
+    (publishableKey.startsWith('pk_test_') || publishableKey.startsWith('pk_live_')),
   );
 
   const openConfigHelp = () => setShowModal(true);
@@ -233,7 +222,8 @@ function ClerkConfigModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <p style={{ fontSize: '0.9rem', lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
-          Para que los socios y usuarios puedan iniciar sesión con su cuenta de <strong>Google / Gmail</strong>, necesitás la <strong>Publishable Key</strong> de Clerk:
+          Para que los socios y usuarios puedan iniciar sesión con su cuenta de{' '}
+          <strong>Google / Gmail</strong>, necesitás la <strong>Publishable Key</strong> de Clerk:
         </p>
 
         <ol
@@ -256,12 +246,23 @@ function ClerkConfigModal({ onClose }: { onClose: () => void }) {
               dashboard.clerk.com
             </a>
           </li>
-          <li>Creá una aplicación (ej. <em>Club Atlético Nueva Vizcaya</em>).</li>
           <li>
-            En <strong>User & Authentication &gt; Social Connections</strong>, asegurate de que <strong>Google</strong> esté habilitado.
+            Creá una aplicación (ej. <em>Club Atlético Nueva Vizcaya</em>).
           </li>
           <li>
-            En <strong>API Keys</strong>, copiá la <strong>Publishable Key</strong> (empieza con <code style={{ background: '#f1f5f9', padding: '2px 4px', borderRadius: '4px' }}>pk_test_...</code> o <code style={{ background: '#f1f5f9', padding: '2px 4px', borderRadius: '4px' }}>pk_live_...</code>).
+            En <strong>User & Authentication &gt; Social Connections</strong>, asegurate de que{' '}
+            <strong>Google</strong> esté habilitado.
+          </li>
+          <li>
+            En <strong>API Keys</strong>, copiá la <strong>Publishable Key</strong> (empieza con{' '}
+            <code style={{ background: '#f1f5f9', padding: '2px 4px', borderRadius: '4px' }}>
+              pk_test_...
+            </code>{' '}
+            o{' '}
+            <code style={{ background: '#f1f5f9', padding: '2px 4px', borderRadius: '4px' }}>
+              pk_live_...
+            </code>
+            ).
           </li>
         </ol>
 
@@ -291,16 +292,13 @@ function ClerkConfigModal({ onClose }: { onClose: () => void }) {
             }}
           />
           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-            También podés definirla en <code style={{ fontWeight: 600 }}>canv-app/.env</code> como <code style={{ fontWeight: 600 }}>VITE_CLERK_PUBLISHABLE_KEY=pk_test_...</code>
+            También podés definirla en <code style={{ fontWeight: 600 }}>canv-app/.env</code> como{' '}
+            <code style={{ fontWeight: 600 }}>VITE_CLERK_PUBLISHABLE_KEY=pk_test_...</code>
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '20px' }}>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={onClose}
-          >
+          <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>
             Cerrar
           </button>
           <button

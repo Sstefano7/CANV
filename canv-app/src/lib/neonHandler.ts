@@ -1,16 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- capa SQL dinámica: any es idiomático aquí */
 // CANV — Neon-only data layer. Sin Supabase: todo va a Neon Postgres.
-// La URL viene SIEMPRE de env (VITE_DATABASE_URL en browser, DATABASE_URL en scripts).
-// No hay fallback hardcodeado: si falta, se lanza error claro en lugar de exponer owner.
+// Este módulo solo puede cargarse desde funciones server-side. La URL nunca debe
+// exponerse al bundle del navegador mediante una variable VITE_.
 import { neon } from '@neondatabase/serverless';
 
 export function getDbUrl(): string {
   const g = globalThis as any;
-  const url =
-    (typeof import.meta !== 'undefined' && (import.meta as any)?.env?.VITE_DATABASE_URL) ||
-    g?.process?.env?.DATABASE_URL ||
-    g?.process?.env?.VITE_DATABASE_URL ||
-    'postgresql://canv_app:A9J9QhbVCMmwcqcnjsRE9FsqaWSbXaWS@ep-sparkling-poetry-b6zjbvxr-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
+  const url = g?.process?.env?.DATABASE_URL;
+  if (!url || typeof url !== 'string') {
+    throw new Error('DATABASE_URL no está configurada en el entorno server-side.');
+  }
   return url;
 }
 
@@ -134,7 +133,12 @@ async function hydrateRelations(sql: any, actualTable: string, rows: any[], sele
         );
         const map = new Map<string, any>(profs.map((p: any) => [p.id, p]));
         rows.forEach((r) => {
-          r.profiles = map.get(r.profile_id) || { full_name: '—', email: '', role: 'socio', tipo_socio: 'socio' };
+          r.profiles = map.get(r.profile_id) || {
+            full_name: '—',
+            email: '',
+            role: 'socio',
+            tipo_socio: 'socio',
+          };
         });
       }
     }
@@ -160,7 +164,7 @@ async function hydrateRelations(sql: any, actualTable: string, rows: any[], sele
       const socioIds = Array.from(new Set(rows.map((r) => r.socio_id).filter(Boolean)));
       const profIdsFromPagos = Array.from(new Set(rows.map((r) => r.profile_id).filter(Boolean)));
 
-      let sociosRows: any[] = [];
+      const sociosRows: any[] = [];
       if (socioIds.length > 0) {
         const { clause, values } = inClause(socioIds);
         const res = await sql.query(
@@ -179,10 +183,7 @@ async function hydrateRelations(sql: any, actualTable: string, rows: any[], sele
       }
 
       const allProfIds = Array.from(
-        new Set([
-          ...profIdsFromPagos,
-          ...sociosRows.map((s: any) => s.profile_id).filter(Boolean),
-        ]),
+        new Set([...profIdsFromPagos, ...sociosRows.map((s: any) => s.profile_id).filter(Boolean)]),
       );
 
       let profMap = new Map<string, any>();
@@ -359,7 +360,12 @@ export async function handleQuery(req: QueryRequest) {
       const conPagoProfile = new Set(existingPagos.map((pg: any) => pg.profile_id).filter(Boolean));
       const conPagoSocio = new Set(existingPagos.map((pg: any) => pg.socio_id).filter(Boolean));
 
-      const results: { socio_nombre: string; numero_socio: string; monto: number; creada: boolean }[] = [];
+      const results: {
+        socio_nombre: string;
+        numero_socio: string;
+        monto: number;
+        creada: boolean;
+      }[] = [];
 
       for (const p of profiles) {
         if (p.es_grupo_familiar && p.es_titular === false) continue;
@@ -492,7 +498,13 @@ export async function handleQuery(req: QueryRequest) {
   }
 
   if (action === 'select') {
-    let query = `SELECT * FROM ${actualTable}`;
+    // password_hash is never part of an application response, even for admins.
+    // Authentication endpoints query it directly on the server when necessary.
+    const selectedColumns =
+      actualTable === 'profiles'
+        ? 'id, full_name, email, phone, birth_date, dni, address, avatar_url, role, account_status, member_status, tipo_socio, discipline_id, es_grupo_familiar, approved_at, approved_by, rejected_at, created_at, updated_at, clerk_id'
+        : '*';
+    let query = `SELECT ${selectedColumns} FROM ${actualTable}`;
     const values: any[] = [];
     const whereClauses: string[] = [];
 
@@ -585,7 +597,12 @@ export async function handleQuery(req: QueryRequest) {
     const tuples = rows_data.map((row) => {
       const ph = firstKeys.map((k) => {
         let val = row[k] === undefined ? null : row[k];
-        if (actualTable === 'system_settings' && k === 'value' && val !== null && typeof val !== 'string') {
+        if (
+          actualTable === 'system_settings' &&
+          k === 'value' &&
+          val !== null &&
+          typeof val !== 'string'
+        ) {
           val = JSON.stringify(val);
         }
         if (actualTable === 'socios' && k === 'tipo_socio') {
@@ -620,7 +637,12 @@ export async function handleQuery(req: QueryRequest) {
     );
     const values = keys.map((k) => {
       let val = data[k] === undefined ? null : data[k];
-      if (actualTable === 'system_settings' && k === 'value' && val !== null && typeof val !== 'string') {
+      if (
+        actualTable === 'system_settings' &&
+        k === 'value' &&
+        val !== null &&
+        typeof val !== 'string'
+      ) {
         val = JSON.stringify(val);
       }
       if (actualTable === 'socios' && k === 'tipo_socio') {
@@ -687,289 +709,3 @@ export async function handleQuery(req: QueryRequest) {
 
   throw new Error(`Acción desconocida: ${action}`);
 }
-
-export async function handleLogin(email: string, password: string) {
-  const sql = getSql();
-  const rows = await sql`
-    SELECT 
-      id, full_name, email, phone, birth_date, dni, address, avatar_url,
-      role, account_status, member_status, tipo_socio, discipline_id,
-      es_grupo_familiar, approved_at, created_at, updated_at
-    FROM profiles
-    WHERE lower(email) = lower(${email.trim()})
-      AND password_hash = crypt(${password}, password_hash)
-    LIMIT 1;
-  `;
-
-  if (rows.length === 0) {
-    return { error: 'Email o contraseña incorrectos', user: null, profile: null, socio: null };
-  }
-
-  const profile = rows[0];
-  const user = {
-    id: profile.id,
-    email: profile.email,
-    user_metadata: { full_name: profile.full_name },
-  };
-
-  const socioRows = await sql`
-    SELECT * FROM socios WHERE profile_id = ${profile.id} LIMIT 1;
-  `;
-  const socio = socioRows[0] || null;
-
-  return { error: null, user, profile, socio };
-}
-
-export async function handleRegister(payload: {
-  email: string;
-  password: string;
-  full_name: string;
-  phone?: string;
-  birth_date?: string;
-  dni?: string;
-  tipo_socio?: string;
-}) {
-  const sql = getSql();
-
-  const existing = await sql`
-    SELECT id FROM profiles WHERE lower(email) = lower(${payload.email.trim()}) LIMIT 1;
-  `;
-  if (existing.length > 0) {
-    return { error: 'El correo electrónico ya está registrado', user: null, profile: null };
-  }
-
-  const profileRows = await sql`
-    INSERT INTO profiles (
-      full_name, email, password_hash, phone, birth_date, dni,
-      role, account_status, member_status, tipo_socio
-    )
-    VALUES (
-      ${payload.full_name},
-      ${payload.email.trim().toLowerCase()},
-      crypt(${payload.password}, gen_salt('bf')),
-      ${payload.phone || null},
-      ${payload.birth_date ? payload.birth_date : null},
-      ${payload.dni || null},
-      'socio',
-      'pendiente',
-      'pendiente',
-      ${payload.tipo_socio || 'socio'}
-    )
-    RETURNING 
-      id, full_name, email, phone, birth_date, dni,
-      role, account_status, member_status, tipo_socio, created_at;
-  `;
-
-  const profile = profileRows[0];
-  const user = {
-    id: profile.id,
-    email: profile.email,
-    user_metadata: { full_name: profile.full_name },
-  };
-
-  return { error: null, user, profile };
-}
-
-export async function handleGoogleAuth(payload: {
-  email: string;
-  fullName: string;
-  avatarUrl?: string;
-  clerkId?: string;
-}) {
-  const sql = getSql();
-  const cleanEmail = payload.email.trim().toLowerCase();
-
-  // 1. Buscar si ya existe un perfil con ese correo electrónico
-  const existingRows = await sql`
-    SELECT 
-      id, full_name, email, phone, birth_date, dni, address, avatar_url,
-      role, account_status, member_status, tipo_socio, discipline_id,
-      es_grupo_familiar, approved_at, created_at, updated_at
-    FROM profiles
-    WHERE lower(email) = ${cleanEmail}
-    LIMIT 1;
-  `;
-
-  let profile: any;
-  let isNew = false;
-
-  if (existingRows.length > 0) {
-    profile = existingRows[0];
-    // Si viene avatar de Google y el perfil actual no tiene foto, actualizarla
-    if (payload.avatarUrl && !profile.avatar_url) {
-      try {
-        await sql`
-          UPDATE profiles SET avatar_url = ${payload.avatarUrl} WHERE id = ${profile.id};
-        `;
-        profile.avatar_url = payload.avatarUrl;
-      } catch {
-        // noop
-      }
-    }
-  } else {
-    // 2. Nuevo usuario registrado con Google / Gmail
-    const insertRows = await sql`
-      INSERT INTO profiles (
-        full_name, email, password_hash, avatar_url,
-        role, account_status, member_status, tipo_socio
-      )
-      VALUES (
-        ${payload.fullName || 'Usuario Google'},
-        ${cleanEmail},
-        crypt(gen_random_uuid()::text, gen_salt('bf')),
-        ${payload.avatarUrl || null},
-        'socio',
-        'pendiente',
-        'pendiente',
-        'socio'
-      )
-      RETURNING 
-        id, full_name, email, phone, birth_date, dni, address, avatar_url,
-        role, account_status, member_status, tipo_socio, discipline_id,
-        es_grupo_familiar, approved_at, created_at, updated_at;
-    `;
-    profile = insertRows[0];
-    isNew = true;
-  }
-
-  const user = {
-    id: profile.id,
-    email: profile.email,
-    user_metadata: { full_name: profile.full_name, avatar_url: profile.avatar_url },
-  };
-
-  const socioRows = await sql`
-    SELECT * FROM socios WHERE profile_id = ${profile.id} LIMIT 1;
-  `;
-  const socio = socioRows[0] || null;
-
-  return { error: null, user, profile, socio, isNew };
-}
-
-export async function handleStoreResetToken(email: string, token: string, expiresAt: string) {
-  const sql = getSql();
-  const normalizedEmail = email.trim().toLowerCase();
-
-  const users = await sql`
-    SELECT id, full_name, email FROM profiles WHERE lower(email) = ${normalizedEmail} LIMIT 1;
-  `;
-  if (users.length === 0) {
-    return { error: 'No existe ningún usuario registrado con ese correo electrónico.' };
-  }
-
-  const tokenData = {
-    token,
-    email: normalizedEmail,
-    expires_at: expiresAt,
-    used: false,
-    created_at: new Date().toISOString(),
-  };
-
-  const key = `password_reset_${token}`;
-
-  await sql`
-    INSERT INTO system_settings (key, value, updated_at)
-    VALUES (${key}, ${JSON.stringify(tokenData)}, now())
-    ON CONFLICT (key) DO UPDATE
-    SET value = EXCLUDED.value, updated_at = now();
-  `;
-
-  return { error: null, user: users[0] };
-}
-
-export async function handleValidateResetToken(token: string) {
-  const sql = getSql();
-  const key = `password_reset_${token.trim()}`;
-
-  const rows = await sql`
-    SELECT value FROM system_settings WHERE key = ${key} LIMIT 1;
-  `;
-
-  if (rows.length === 0) {
-    return { valid: false, error: 'El enlace de recuperación es inválido o no existe.' };
-  }
-
-  let data = rows[0].value;
-  if (typeof data === 'string') {
-    try {
-      data = JSON.parse(data);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  if (!data || typeof data !== 'object') {
-    return { valid: false, error: 'Datos de recuperación corruptos.' };
-  }
-
-  if (data.used) {
-    return { valid: false, error: 'Este enlace de recuperación ya fue utilizado previamente.' };
-  }
-
-  const expiresAt = new Date(data.expires_at).getTime();
-  if (isNaN(expiresAt) || Date.now() > expiresAt) {
-    return { valid: false, error: 'El enlace de recuperación ha expirado. Solicitá uno nuevo.' };
-  }
-
-  return { valid: true, email: data.email as string };
-}
-
-export async function handleExecutePasswordReset(token: string, newPassword: string) {
-  const validation = await handleValidateResetToken(token);
-  if (!validation.valid || !validation.email) {
-    return { error: validation.error || 'Token inválido' };
-  }
-
-  const sql = getSql();
-  const normalizedEmail = validation.email.trim().toLowerCase();
-
-  const updated = await sql`
-    UPDATE profiles
-    SET password_hash = crypt(${newPassword}, gen_salt('bf')), updated_at = now()
-    WHERE lower(email) = ${normalizedEmail}
-    RETURNING id, full_name, email;
-  `;
-
-  if (updated.length === 0) {
-    return { error: 'No se encontró el usuario para actualizar.' };
-  }
-
-  const key = `password_reset_${token.trim()}`;
-  const rows = await sql`SELECT value FROM system_settings WHERE key = ${key} LIMIT 1;`;
-  if (rows.length > 0) {
-    let data = rows[0].value;
-    if (typeof data === 'string') {
-      try {
-        data = JSON.parse(data);
-      } catch {
-        /* ignore */
-      }
-    }
-    data.used = true;
-    data.used_at = new Date().toISOString();
-    await sql`
-      UPDATE system_settings
-      SET value = ${JSON.stringify(data)}, updated_at = now()
-      WHERE key = ${key};
-    `;
-  }
-
-  return { error: null, user: updated[0] };
-}
-
-export async function handleAdminSetPassword(userId: string, newPassword: string) {
-  const sql = getSql();
-  const updated = await sql`
-    UPDATE profiles
-    SET password_hash = crypt(${newPassword}, gen_salt('bf')), updated_at = now()
-    WHERE id = ${userId}
-    RETURNING id, full_name, email;
-  `;
-
-  if (updated.length === 0) {
-    return { error: 'No se encontró el usuario.' };
-  }
-
-  return { error: null, user: updated[0] };
-}
-

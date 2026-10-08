@@ -1,0 +1,30 @@
+import { body, hash, method, sql, type ApiRequest, type ApiResponse, validPassword } from '../_shared';
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (!method(req, res, ['POST'])) return;
+  const { token, password } = body<{ token?: unknown; password?: unknown }>(req);
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(token) || !validPassword(password)) {
+    return res.status(400).json({ error: 'El enlace o la contraseña no cumplen los requisitos de seguridad.' });
+  }
+
+  const db = sql();
+  const updated = await db`
+    WITH consumed AS (
+      UPDATE password_resets
+      SET used = true
+      WHERE token_hash = ${hash(token)}
+        AND used = false
+        AND expires_at > now()
+      RETURNING email
+    )
+    UPDATE profiles p
+    SET password_hash = crypt(${password}, gen_salt('bf')), updated_at = now()
+    FROM consumed
+    WHERE lower(p.email) = lower(consumed.email)
+    RETURNING p.id
+  `;
+  if (!updated[0]) {
+    return res.status(400).json({ error: 'El enlace de recuperación es inválido, utilizado o expirado.' });
+  }
+  return res.status(200).json({ ok: true });
+}
