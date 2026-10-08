@@ -1,5 +1,5 @@
 import { handleQuery, type QueryRequest } from '../src/lib/neonHandler.js';
-import sanitizeHtml from 'sanitize-html';
+import { FilterXSS, type IFilterXSSOptions } from 'xss';
 import {
   body,
   currentActor,
@@ -11,11 +11,24 @@ import {
 } from '../server/api-shared.js';
 import { evaluatePolicy } from '../src/lib/policy.js';
 
-const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
-  allowedTags: ['p', 'br', 'h2', 'h3', 'strong', 'em', 'u', 'ul', 'ol', 'li', 'a'],
-  allowedAttributes: { a: ['href'] },
-  allowedSchemes: ['http', 'https', 'mailto'],
+const ARTICLE_SANITIZE_OPTIONS: IFilterXSSOptions = {
+  whiteList: {
+    p: [],
+    br: [],
+    h2: [],
+    h3: [],
+    strong: [],
+    em: [],
+    u: [],
+    ul: [],
+    ol: [],
+    li: [],
+    a: ['href'],
+  },
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: ['script', 'style'],
 };
+const articleSanitizer = new FilterXSS(ARTICLE_SANITIZE_OPTIONS);
 
 function sanitizeNewsPayload(data: QueryRequest['data']) {
   if (!data) return data;
@@ -23,7 +36,7 @@ function sanitizeNewsPayload(data: QueryRequest['data']) {
     ...row,
     content:
       typeof row.content === 'string'
-        ? sanitizeHtml(row.content, ARTICLE_SANITIZE_OPTIONS)
+        ? articleSanitizer.process(row.content)
         : row.content,
   });
   if (Array.isArray(data)) {
