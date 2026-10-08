@@ -1,4 +1,4 @@
-import { handleQuery, type QueryRequest } from '../src/lib/neonHandler';
+import { handleQuery, type QueryRequest } from '../src/lib/neonHandler.js';
 import sanitizeHtml from 'sanitize-html';
 import {
   body,
@@ -8,8 +8,8 @@ import {
   requestIp,
   type ApiRequest,
   type ApiResponse,
-} from './_shared';
-import { evaluatePolicy } from './policy';
+} from './_shared.js';
+import { evaluatePolicy } from './policy.js';
 
 const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: ['p', 'br', 'h2', 'h3', 'strong', 'em', 'u', 'ul', 'ol', 'li', 'a'],

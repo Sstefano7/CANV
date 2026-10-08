@@ -1,4 +1,4 @@
-import { currentActor, method, sql, type ApiRequest, type ApiResponse } from '../_shared';
+import { currentActor, method, sql, type ApiRequest, type ApiResponse } from '../_shared.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!method(req, res, ['GET'])) return;

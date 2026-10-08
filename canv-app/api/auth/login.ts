@@ -1,4 +1,4 @@
-import { body, createSession, method, sql, type ApiRequest, type ApiResponse } from '../_shared';
+import { body, createSession, method, sql, type ApiRequest, type ApiResponse } from '../_shared.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!method(req, res, ['POST'])) return;

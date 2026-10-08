@@ -1,1 +1,1 @@
-export * from '../src/lib/policy';
+export * from '../src/lib/policy.js';

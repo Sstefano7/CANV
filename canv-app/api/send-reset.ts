@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { body, escapeHtml, hash, method, requestIp, sql, type ApiRequest, type ApiResponse } from './_shared';
+import { body, escapeHtml, hash, method, requestIp, sql, type ApiRequest, type ApiResponse } from './_shared.js';
 
 const GENERIC_MESSAGE = 'Si el correo electrónico está registrado, recibirás un enlace de recuperación.';
 

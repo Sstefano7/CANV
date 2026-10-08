@@ -5,7 +5,7 @@ import {
   sql,
   type ApiRequest,
   type ApiResponse,
-} from '../_shared';
+} from '../_shared.js';
 
 function sessionToken(req: ApiRequest): string | null {
   const raw = req.headers.cookie;

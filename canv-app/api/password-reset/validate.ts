@@ -1,4 +1,4 @@
-import { hash, method, sql, type ApiRequest, type ApiResponse } from '../_shared';
+import { hash, method, sql, type ApiRequest, type ApiResponse } from '../_shared.js';
 
 function tokenFromRequest(req: ApiRequest): string {
   const fromQuery = req.query?.token;

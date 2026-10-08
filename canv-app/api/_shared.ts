@@ -111,7 +111,7 @@ export function isSuperAdmin(actor: Actor): boolean {
   return actor.role === 'superadmin';
 }
 
-export { validPassword, escapeHtml } from '../src/lib/security';
+export { validPassword, escapeHtml } from '../src/lib/security.js';
 
 export function requestIp(req: ApiRequest): string {
   const forwarded = req.headers['x-forwarded-for'];
