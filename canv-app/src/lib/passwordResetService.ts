@@ -60,7 +60,7 @@ export async function requestPasswordReset(email: string): Promise<RequestResetR
  */
 export async function validateResetToken(token: string): Promise<ValidateTokenResult> {
   try {
-    const res = await fetch(`/api/password-reset/validate?token=${encodeURIComponent(token)}`);
+    const res = await fetch(`/api/password-reset?token=${encodeURIComponent(token)}`);
     return await res.json();
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -83,7 +83,7 @@ export async function resetPasswordWithToken(
   }
 
   try {
-    const response = await fetch('/api/password-reset/complete', {
+    const response = await fetch('/api/password-reset', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, password: newPass }),

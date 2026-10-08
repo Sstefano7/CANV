@@ -398,7 +398,7 @@ export const neonClient = {
     async validateResetToken(token: string) {
       try {
         return await apiRequest<{ valid: boolean; error?: string }>(
-          `/api/password-reset/validate?token=${encodeURIComponent(token)}`,
+          `/api/password-reset?token=${encodeURIComponent(token)}`,
         );
       } catch (error: any) {
         return { valid: false, error: error?.message || 'No se pudo validar el enlace.' };
@@ -407,7 +407,7 @@ export const neonClient = {
 
     async resetPasswordWithToken(token: string, newPass: string) {
       try {
-        await apiRequest('/api/password-reset/complete', {
+        await apiRequest('/api/password-reset', {
           method: 'POST',
           body: JSON.stringify({ token, password: newPass }),
         });

@@ -23,8 +23,7 @@ export default defineConfig(({ mode }) => {
                 'auth/logout',
                 'auth/google',
                 'auth/admin-password',
-                'password-reset/validate',
-                'password-reset/complete',
+                'password-reset',
                 'member-card',
                 'audit/log',
               ]);
