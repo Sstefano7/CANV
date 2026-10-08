@@ -5,11 +5,11 @@
 import { neon } from '@neondatabase/serverless';
 
 export function getDbUrl(): string {
+  const g = globalThis as any;
   const url =
-    import.meta.env.VITE_DATABASE_URL ||
-    (import.meta as any)?.env?.VITE_DATABASE_URL ||
-    (globalThis as any).process?.env?.DATABASE_URL ||
-    (globalThis as any).process?.env?.VITE_DATABASE_URL ||
+    (typeof import.meta !== 'undefined' && (import.meta as any)?.env?.VITE_DATABASE_URL) ||
+    g?.process?.env?.DATABASE_URL ||
+    g?.process?.env?.VITE_DATABASE_URL ||
     'postgresql://canv_app:A9J9QhbVCMmwcqcnjsRE9FsqaWSbXaWS@ep-sparkling-poetry-b6zjbvxr-pooler.c-2.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require';
   return url;
 }
@@ -129,7 +129,7 @@ async function hydrateRelations(sql: any, actualTable: string, rows: any[], sele
       if (profIds.length > 0) {
         const { clause, values } = inClause(profIds);
         const profs = await sql.query(
-          `SELECT id, full_name, email, role, tipo_socio, avatar_url, dni FROM profiles WHERE id IN ${clause}`,
+          `SELECT id, full_name, email, role, tipo_socio, avatar_url, dni, phone, account_status, created_at FROM profiles WHERE id IN ${clause}`,
           values,
         );
         const map = new Map<string, any>(profs.map((p: any) => [p.id, p]));
@@ -588,6 +588,18 @@ export async function handleQuery(req: QueryRequest) {
         if (actualTable === 'system_settings' && k === 'value' && val !== null && typeof val !== 'string') {
           val = JSON.stringify(val);
         }
+        if (actualTable === 'socios' && k === 'tipo_socio') {
+          const validTipos = new Set(['activo', 'cadete', 'familiar', 'honorario', 'vitalicio']);
+          if (!val || !validTipos.has(String(val).toLowerCase())) {
+            val = 'activo';
+          }
+        }
+        if (actualTable === 'socios' && k === 'estado') {
+          const validEstados = new Set(['activo', 'al_dia', 'moroso', 'suspendido', 'inactivo']);
+          if (!val || !validEstados.has(String(val).toLowerCase())) {
+            val = 'activo';
+          }
+        }
         values.push(val);
         return `$${values.length}`;
       });
@@ -610,6 +622,18 @@ export async function handleQuery(req: QueryRequest) {
       let val = data[k] === undefined ? null : data[k];
       if (actualTable === 'system_settings' && k === 'value' && val !== null && typeof val !== 'string') {
         val = JSON.stringify(val);
+      }
+      if (actualTable === 'socios' && k === 'tipo_socio') {
+        const validTipos = new Set(['activo', 'cadete', 'familiar', 'honorario', 'vitalicio']);
+        if (!val || !validTipos.has(String(val).toLowerCase())) {
+          val = 'activo';
+        }
+      }
+      if (actualTable === 'socios' && k === 'estado') {
+        const validEstados = new Set(['activo', 'al_dia', 'moroso', 'suspendido', 'inactivo']);
+        if (!val || !validEstados.has(String(val).toLowerCase())) {
+          val = 'activo';
+        }
       }
       return val;
     });

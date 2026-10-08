@@ -40,7 +40,9 @@ class QueryBuilder {
   }
 
   select(cols = '*', options?: { count?: 'exact' | 'planned' | 'estimated'; head?: boolean }) {
-    this.actionType = 'select';
+    if (this.actionType !== 'insert' && this.actionType !== 'update') {
+      this.actionType = 'select';
+    }
     this.selectCols = cols;
     if (options?.head) {
       this.isHead = true;
