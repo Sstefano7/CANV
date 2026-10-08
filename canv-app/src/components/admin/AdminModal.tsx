@@ -39,10 +39,12 @@ export default function AdminModal({
   return createPortal(
     <div
       ref={overlayRef}
+      className="admin-modal-overlay"
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0,0,0,0.5)',
+        background: 'rgba(0,0,0,0.6)',
+        backdropFilter: 'blur(3px)',
         zIndex: 300,
         display: 'flex',
         alignItems: 'flex-start',
@@ -55,6 +57,7 @@ export default function AdminModal({
       }}
     >
       <div
+        className="admin-modal-card"
         style={{
           background: 'var(--color-surface, #ffffff)',
           color: 'var(--color-text-primary, #0f172a)',
@@ -65,6 +68,9 @@ export default function AdminModal({
           position: 'relative',
           border: '1px solid var(--color-border, #e2e8f0)',
           boxShadow: 'var(--shadow-xl)',
+          maxHeight: '94vh',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
         <div

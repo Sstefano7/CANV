@@ -74,18 +74,19 @@ export default function LocationPromptBanner() {
       aria-label="Compartir ubicación"
       style={{
         position: 'fixed',
-        bottom: '24px',
-        right: '24px',
+        bottom: '16px',
+        right: '16px',
+        left: '16px',
         zIndex: 9999,
         maxWidth: '420px',
-        width: 'calc(100vw - 32px)',
-        background: 'rgba(15, 23, 42, 0.96)',
+        margin: '0 0 0 auto',
+        background: 'rgba(12, 12, 14, 0.96)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         color: '#f8fafc',
         borderRadius: '16px',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
-        boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05)',
+        border: '1px solid rgba(229, 37, 33, 0.35)',
+        boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(229, 37, 33, 0.15)',
         padding: '18px 20px',
         animation: 'canvSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
       }}
@@ -110,8 +111,8 @@ export default function LocationPromptBanner() {
               width: '40px',
               height: '40px',
               borderRadius: '50%',
-              background: 'rgba(34, 197, 94, 0.18)',
-              color: '#22c55e',
+              background: 'rgba(229, 37, 33, 0.18)',
+              color: 'var(--color-primary, #e52521)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -125,10 +126,10 @@ export default function LocationPromptBanner() {
               ¡Ubicación confirmada con éxito!
             </div>
             <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: '2px' }}>
-              Registrado desde: <strong style={{ color: '#22c55e' }}>{detectedLoc}</strong>
+              Registrado desde: <strong style={{ color: '#ff4742' }}>{detectedLoc}</strong>
             </div>
             <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '4px' }}>
-              Gracias por sumar tu localidad al mapa de hinchas de la V.
+              Gracias por sumar tu localidad al mapa de hinchas del Rojinegro (C.A.N.V.).
             </div>
           </div>
         </div>
@@ -142,8 +143,8 @@ export default function LocationPromptBanner() {
                   width: '34px',
                   height: '34px',
                   borderRadius: '10px',
-                  background: 'rgba(34, 197, 94, 0.15)',
-                  color: '#22c55e',
+                  background: 'rgba(229, 37, 33, 0.16)',
+                  color: 'var(--color-primary, #e52521)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -178,7 +179,7 @@ export default function LocationPromptBanner() {
           </div>
 
           <p style={{ margin: '8px 0 10px', fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.45 }}>
-            Al navegar con 4G/móvil, las operadoras suelen marcar Buenos Aires. Podés sumar tu pueblo o ciudad real a las estadísticas del Verde.
+            Al navegar con datos móviles, las antenas suelen marcar Buenos Aires. Podés sumar tu pueblo o ciudad real a las estadísticas del <strong>C.A.N.V. (El Rojinegro)</strong>.
           </p>
 
           {/* Garantía de Seguridad y Privacidad */}
@@ -187,19 +188,19 @@ export default function LocationPromptBanner() {
               display: 'flex',
               alignItems: 'flex-start',
               gap: '8px',
-              background: 'rgba(16, 185, 129, 0.08)',
-              border: '1px solid rgba(16, 185, 129, 0.2)',
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
               borderRadius: '8px',
               padding: '8px 10px',
               marginBottom: '12px',
               fontSize: '0.72rem',
-              color: '#86efac',
+              color: '#e2e8f0',
               lineHeight: 1.4,
             }}
           >
-            <Shield size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <Shield size={16} style={{ flexShrink: 0, marginTop: '2px', color: '#e52521' }} />
             <div>
-              <strong>100% Seguro y Privado:</strong> Nunca se guarda ni transmite tu dirección, calle ni casa. Las coordenadas se anonimizan a nivel de pueblo y solo se suma el contador general de la localidad.
+              <strong>100% Seguro y Privado:</strong> Nunca se guarda tu dirección exacta, calle ni casa. Las coordenadas se anonimizan a nivel de localidad para el mapa de hinchas.
             </div>
           </div>
 
@@ -226,13 +227,13 @@ export default function LocationPromptBanner() {
             onClick={handleShareLocation}
             style={{
               width: '100%',
-              background: '#16a34a',
+              background: 'var(--color-primary, #e52521)',
               color: '#ffffff',
               border: 'none',
               borderRadius: '8px',
               padding: '10px 14px',
               fontSize: '0.84rem',
-              fontWeight: 600,
+              fontWeight: 700,
               cursor: loading ? 'not-allowed' : 'pointer',
               opacity: loading ? 0.75 : 1,
               display: 'flex',
@@ -240,7 +241,8 @@ export default function LocationPromptBanner() {
               justifyContent: 'center',
               gap: '6px',
               marginBottom: '6px',
-              transition: 'background 0.15s ease',
+              boxShadow: '0 4px 12px rgba(229, 37, 33, 0.35)',
+              transition: 'all 0.15s ease',
             }}
           >
             {loading ? (

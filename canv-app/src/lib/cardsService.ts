@@ -624,7 +624,7 @@ export function computePlayerCardSummaries(
     } else if (amarillas % 5 === 4) {
       estado = 'en_capilla';
       fechas_suspension_restantes = 0;
-      motivo_estado = 'En capilla (4 tarjetas amarillas acumuladas)';
+      motivo_estado = 'En riesgo (4 tarjetas amarillas acumuladas)';
     }
 
     // Ordenar tarjetas del jugador de más reciente a más antigua

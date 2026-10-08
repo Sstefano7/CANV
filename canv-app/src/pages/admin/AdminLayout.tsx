@@ -205,7 +205,7 @@ export default function AdminLayout() {
                 style={{ gap: 'var(--space-1)', color: '#ef4444' }}
                 title="Auditoría y Backups"
               >
-                <Shield size={14} /> Auditoría
+                <Shield size={14} /> <span className="topbar-btn-text">Auditoría</span>
               </Link>
             )}
             <Link
@@ -214,11 +214,11 @@ export default function AdminLayout() {
               style={{ gap: 'var(--space-1)' }}
               title="Ver sitio público"
             >
-              <ExternalLink size={14} /> Ver sitio
+              <ExternalLink size={14} /> <span className="topbar-btn-text">Ver sitio</span>
             </Link>
             <button onClick={handleSignOut} className="admin-topbar-logout" title="Cerrar sesión">
               <LogOut size={14} />
-              <span>Salir</span>
+              <span className="topbar-btn-text">Salir</span>
             </button>
           </div>
         </header>

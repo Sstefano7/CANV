@@ -448,7 +448,7 @@ export default function TarjetasAdminTab() {
 
         <div className="admin-card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid #f97316' }}>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-            En Capilla (4 amarillas)
+            En riesgo (4 amarillas)
           </div>
           <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#ea580c', marginTop: 4 }}>
             {stats.enCapilla}
@@ -546,8 +546,9 @@ export default function TarjetasAdminTab() {
                 No se registraron amonestaciones ni expulsiones para {selectedCategory}.
               </div>
             ) : (
-              <table className="admin-table">
-                <thead>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
                   <tr>
                     <th>Jugador</th>
                     <th style={{ textAlign: 'center' }}>Dorsal</th>
@@ -663,7 +664,7 @@ export default function TarjetasAdminTab() {
                                 fontSize: '11px',
                               }}
                             >
-                              <AlertCircle size={13} /> En Capilla (4 amonestaciones)
+                              <AlertCircle size={13} /> En riesgo (4 amonestaciones)
                             </span>
                           ) : (
                             <span
@@ -703,7 +704,8 @@ export default function TarjetasAdminTab() {
                   })}
                 </tbody>
               </table>
-            )}
+            </div>
+          )}
           </div>
         </div>
       )}
@@ -763,8 +765,9 @@ export default function TarjetasAdminTab() {
                   No hay tarjetas que coincidan con los filtros seleccionados.
                 </div>
               ) : (
-                <table className="admin-table">
-                  <thead>
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
                     <tr>
                       <th>Fecha / Partido</th>
                       <th>Jugador</th>
@@ -905,7 +908,8 @@ export default function TarjetasAdminTab() {
                     })}
                   </tbody>
                 </table>
-              )}
+              </div>
+            )}
             </div>
           </div>
         </div>

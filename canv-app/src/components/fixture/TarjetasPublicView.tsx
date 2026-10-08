@@ -175,7 +175,7 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
           }}
         >
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
-            En Capilla (4 amarillas)
+            En riesgo (4 amarillas)
           </div>
           <div style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#ea580c', marginTop: 4 }}>
             {stats.enCapilla}
@@ -433,7 +433,7 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
                                 fontSize: '11px',
                               }}
                             >
-                              <AlertCircle size={13} /> En Capilla (4 amonestaciones)
+                              <AlertCircle size={13} /> En riesgo (4 amonestaciones)
                             </span>
                           ) : (
                             <span
