@@ -136,7 +136,14 @@ export default function LocationPromptBanner() {
       ) : (
         <div>
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: '8px',
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div
                 style={{
@@ -178,8 +185,16 @@ export default function LocationPromptBanner() {
             </button>
           </div>
 
-          <p style={{ margin: '8px 0 10px', fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.45 }}>
-            Al navegar con datos móviles, las antenas suelen marcar Buenos Aires. Podés sumar tu pueblo o ciudad real a las estadísticas del <strong>C.A.N.V. (El Rojinegro)</strong>.
+          <p
+            style={{
+              margin: '8px 0 10px',
+              fontSize: '0.78rem',
+              color: '#cbd5e1',
+              lineHeight: 1.45,
+            }}
+          >
+            Al navegar con datos móviles, las antenas suelen marcar Buenos Aires. Podés sumar tu
+            pueblo o ciudad real a las estadísticas del <strong>C.A.N.V. (El Rojinegro)</strong>.
           </p>
 
           {/* Garantía de Seguridad y Privacidad */}
@@ -200,7 +215,8 @@ export default function LocationPromptBanner() {
           >
             <Shield size={16} style={{ flexShrink: 0, marginTop: '2px', color: '#e52521' }} />
             <div>
-              <strong>100% Seguro y Privado:</strong> Nunca se guarda tu dirección exacta, calle ni casa. Las coordenadas se anonimizan a nivel de localidad para el mapa de hinchas.
+              <strong>100% Seguro y Privado:</strong> Nunca se guarda tu dirección exacta, calle ni
+              casa. Las coordenadas se anonimizan a nivel de localidad para el mapa de hinchas.
             </div>
           </div>
 

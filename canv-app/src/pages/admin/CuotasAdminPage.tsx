@@ -179,7 +179,14 @@ export default function CuotasAdminPage() {
       id: string;
       numero_socio: string;
       profile_id: string;
-      profiles: { id: string; full_name: string; email?: string; role: string; tipo_socio: string; phone?: string };
+      profiles: {
+        id: string;
+        full_name: string;
+        email?: string;
+        role: string;
+        tipo_socio: string;
+        phone?: string;
+      };
     }[]
   >([]);
   const [baseConfigs, setBaseConfigs] = useState<Record<string, number>>({});
@@ -227,7 +234,9 @@ export default function CuotasAdminPage() {
       query,
       db
         .from('socios')
-        .select('id, numero_socio, profile_id, profiles(id, full_name, email, role, tipo_socio, phone)')
+        .select(
+          'id, numero_socio, profile_id, profiles(id, full_name, email, role, tipo_socio, phone)',
+        )
         .eq('estado', 'activo')
         .order('numero_socio'),
       db.from('cuotas_config').select('tipo, monto'),
@@ -296,7 +305,7 @@ export default function CuotasAdminPage() {
     const baseFee =
       tipo === 'vitalicio'
         ? 0
-        : (baseConfigs[tipo] || baseConfigs['socio'] || baseConfigs['activo'] || 8000);
+        : baseConfigs[tipo] || baseConfigs['socio'] || baseConfigs['activo'] || 8000;
 
     let depoFee = 0;
     if (socio.profiles?.role === 'jugador') {
@@ -561,7 +570,9 @@ export default function CuotasAdminPage() {
         },
         user,
       });
-      alert(`Se actualizó el monto a $${customNum.toLocaleString('es-AR')} en las cuotas pendientes.`);
+      alert(
+        `Se actualizó el monto a $${customNum.toLocaleString('es-AR')} en las cuotas pendientes.`,
+      );
       await fetchPagos();
     } catch (err) {
       console.error('Error al actualizar montos masivos:', err);
@@ -687,7 +698,11 @@ export default function CuotasAdminPage() {
         return;
       }
 
-      const socioId = createdSocio?.id || (createdSocio as any)?.[0]?.id;
+      const createdSocioRecord = createdSocio as unknown as
+        { id?: string } | { id?: string }[] | null | undefined;
+      const socioId = Array.isArray(createdSocioRecord)
+        ? createdSocioRecord[0]?.id
+        : createdSocioRecord?.id;
 
       // 4. Si seleccionó generar cuota del período actual
       if (nuevoSocioForm.generar_cuota_inicial && socioId) {
@@ -702,8 +717,7 @@ export default function CuotasAdminPage() {
           monto: cuotaMonto,
           estado: nuevoSocioForm.estado_cuota_inicial,
           metodo: nuevoSocioForm.estado_cuota_inicial === 'aprobado' ? 'efectivo' : null,
-          fecha_pago:
-            nuevoSocioForm.estado_cuota_inicial === 'aprobado' ? now.toISOString() : null,
+          fecha_pago: nuevoSocioForm.estado_cuota_inicial === 'aprobado' ? now.toISOString() : null,
           tipo_pago: 'societaria',
         });
       }
@@ -964,8 +978,17 @@ export default function CuotasAdminPage() {
       >
         <div className="admin-form-row">
           <div style={{ gridColumn: '1 / -1' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <label className="form-label" style={{ margin: 0 }}>Socio *</label>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 4,
+              }}
+            >
+              <label className="form-label" style={{ margin: 0 }}>
+                Socio *
+              </label>
               <button
                 type="button"
                 className="btn btn-ghost btn-xs"
@@ -1155,12 +1178,21 @@ export default function CuotasAdminPage() {
                 {paginatedPagos.map((pago) => (
                   <tr key={pago.id}>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                        }}
+                      >
                         <div>
                           <div style={{ fontWeight: 700 }}>
                             {pago.socios?.profiles?.full_name ?? '—'}
                           </div>
-                          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                          <div
+                            style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}
+                          >
                             Nº {pago.socios?.numero_socio ?? '—'}
                           </div>
                         </div>
@@ -1204,7 +1236,8 @@ export default function CuotasAdminPage() {
                       </span>
                     </td>
                     <td>
-                      {MESES[(pago.periodo_mes ?? 1) - 1] ?? `Mes ${pago.periodo_mes}`} {pago.periodo_anio}
+                      {MESES[(pago.periodo_mes ?? 1) - 1] ?? `Mes ${pago.periodo_mes}`}{' '}
+                      {pago.periodo_anio}
                     </td>
                     <td style={{ fontWeight: 700 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1236,7 +1269,10 @@ export default function CuotasAdminPage() {
                         : '—'}
                     </td>
                     <td>
-                      <div className="admin-action-btns" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                      <div
+                        className="admin-action-btns"
+                        style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}
+                      >
                         <button
                           type="button"
                           className="btn-edit"
@@ -1342,7 +1378,9 @@ export default function CuotasAdminPage() {
               color: '#14532d',
             }}
           >
-            <strong>Envío directo 1-clic:</strong> Al presionar <em>Enviar</em>, se abrirá una conversación en WhatsApp Web / App con el mensaje pre-cargado y personalizado para cada socio. No requiere saldo ni APIs de pago.
+            <strong>Envío directo 1-clic:</strong> Al presionar <em>Enviar</em>, se abrirá una
+            conversación en WhatsApp Web / App con el mensaje pre-cargado y personalizado para cada
+            socio. No requiere saldo ni APIs de pago.
           </div>
 
           {/* Configuración rápida: Alias y vista previa */}
@@ -1357,7 +1395,14 @@ export default function CuotasAdminPage() {
               gap: 'var(--space-3)',
             }}
           >
-            <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: 'var(--space-3)',
+                alignItems: 'flex-end',
+                flexWrap: 'wrap',
+              }}
+            >
               <div style={{ flex: '1 1 180px' }}>
                 <label className="form-label" style={{ marginBottom: 4 }}>
                   Alias oficial para transferencias:
@@ -1370,7 +1415,9 @@ export default function CuotasAdminPage() {
                     setCustomAlias(val);
                     try {
                       localStorage.setItem('canv_custom_alias', val);
-                    } catch { }
+                    } catch (storageError) {
+                      console.warn('No se pudo guardar el alias en localStorage:', storageError);
+                    }
                   }}
                   placeholder="nuevavizcaya"
                   style={{ fontWeight: 700 }}
@@ -1400,7 +1447,9 @@ export default function CuotasAdminPage() {
                   disabled={processing === 'masivo_monto'}
                   title="Actualiza el valor en la base de datos de todas las cuotas pendientes para que coincida con este monto"
                 >
-                  {processing === 'masivo_monto' ? 'Actualizando...' : `Actualizar cuotas a $${Number(waCustomMonto).toLocaleString('es-AR')}`}
+                  {processing === 'masivo_monto'
+                    ? 'Actualizando...'
+                    : `Actualizar cuotas a $${Number(waCustomMonto).toLocaleString('es-AR')}`}
                 </button>
               )}
 
@@ -1438,7 +1487,11 @@ export default function CuotasAdminPage() {
                     tipo_pago: 'societaria',
                     socios: {
                       numero_socio: '1042',
-                      profiles: { full_name: 'Juan Pérez', email: 'socio@canv.com.ar', phone: '3454123456' },
+                      profiles: {
+                        full_name: 'Juan Pérez',
+                        email: 'socio@canv.com.ar',
+                        phone: '3454123456',
+                      },
                     },
                   },
                   customAlias,
@@ -1449,7 +1502,15 @@ export default function CuotasAdminPage() {
           </div>
 
           {/* Métricas y buscador */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 'var(--space-3)',
+              flexWrap: 'wrap',
+            }}
+          >
             <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
               <span className="status-badge status-badge--pendiente">
                 {pendientesList.length} pendientes
@@ -1485,7 +1546,13 @@ export default function CuotasAdminPage() {
             }}
           >
             {filteredPendientes.length === 0 ? (
-              <div style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+              <div
+                style={{
+                  padding: 'var(--space-8)',
+                  textAlign: 'center',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
                 No hay cuotas pendientes para mostrar con estos criterios.
               </div>
             ) : (
@@ -1513,7 +1580,9 @@ export default function CuotasAdminPage() {
                         <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
                           {pago.socios?.profiles?.full_name || 'Socio'}
                         </span>
-                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                        <span
+                          style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}
+                        >
                           Nº {pago.socios?.numero_socio || '—'}
                         </span>
                         <span
@@ -1531,12 +1600,24 @@ export default function CuotasAdminPage() {
                           {pago.tipo_pago === 'deportiva' ? 'Deportiva' : 'Social'}
                         </span>
                       </div>
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', marginTop: '2px', display: 'flex', gap: '12px' }}>
+                      <div
+                        style={{
+                          fontSize: 'var(--text-xs)',
+                          color: 'var(--color-text-muted)',
+                          marginTop: '2px',
+                          display: 'flex',
+                          gap: '12px',
+                        }}
+                      >
                         <span>
                           {MESES[(pago.periodo_mes ?? 1) - 1]} {pago.periodo_anio}
                         </span>
                         <span style={{ fontWeight: 600, color: '#1e293b' }}>
-                          ${(waCustomMonto && Number(waCustomMonto) > 0 ? Number(waCustomMonto) : Number(pago.monto ?? 0)).toLocaleString('es-AR')}
+                          $
+                          {(waCustomMonto && Number(waCustomMonto) > 0
+                            ? Number(waCustomMonto)
+                            : Number(pago.monto ?? 0)
+                          ).toLocaleString('es-AR')}
                         </span>
                         {hasPhone ? (
                           <span style={{ color: '#16a34a' }}>📞 {phoneRaw}</span>
@@ -1552,7 +1633,12 @@ export default function CuotasAdminPage() {
                         className="btn btn-outline btn-sm"
                         onClick={() => handleCopyWhatsApp(pago)}
                         title="Copiar texto del recordatorio"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-xs)' }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: 'var(--text-xs)',
+                        }}
                       >
                         {isCopied ? (
                           <>
@@ -1601,13 +1687,16 @@ export default function CuotasAdminPage() {
         size="md"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
+          <p
+            style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}
+          >
             Modificá el importe para la cuota de{' '}
             <strong>{editingPago?.socios?.profiles?.full_name || 'Socio'}</strong> (Nº{' '}
             {editingPago?.socios?.numero_socio || '—'}) correspondiente a{' '}
             <strong>
               {MESES[(editingPago?.periodo_mes ?? 1) - 1]} {editingPago?.periodo_anio}
-            </strong>.
+            </strong>
+            .
           </p>
 
           <div>
@@ -1624,7 +1713,14 @@ export default function CuotasAdminPage() {
             />
           </div>
 
-          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              justifyContent: 'flex-end',
+              marginTop: 'var(--space-2)',
+            }}
+          >
             <button
               type="button"
               className="btn btn-outline"
@@ -1663,7 +1759,9 @@ export default function CuotasAdminPage() {
               color: '#0369a1',
             }}
           >
-            <strong>Alta directa sin cuenta web:</strong> Ideal para vecinos de Nueva Vizcaya que no utilizan internet o no tienen correo electrónico. Quedarán registrados como socios formales del club para la gestión y cobro de cuotas.
+            <strong>Alta directa sin cuenta web:</strong> Ideal para vecinos de Nueva Vizcaya que no
+            utilizan internet o no tienen correo electrónico. Quedarán registrados como socios
+            formales del club para la gestión y cobro de cuotas.
           </div>
 
           <div className="admin-form-row">
@@ -1672,9 +1770,7 @@ export default function CuotasAdminPage() {
               <input
                 className="admin-input"
                 value={nuevoSocioForm.full_name}
-                onChange={(e) =>
-                  setNuevoSocioForm((f) => ({ ...f, full_name: e.target.value }))
-                }
+                onChange={(e) => setNuevoSocioForm((f) => ({ ...f, full_name: e.target.value }))}
                 placeholder="Ej. Juan Carlos Giménez"
                 required
               />
@@ -1684,9 +1780,7 @@ export default function CuotasAdminPage() {
               <input
                 className="admin-input"
                 value={nuevoSocioForm.dni}
-                onChange={(e) =>
-                  setNuevoSocioForm((f) => ({ ...f, dni: e.target.value }))
-                }
+                onChange={(e) => setNuevoSocioForm((f) => ({ ...f, dni: e.target.value }))}
                 placeholder="Ej. 18234567"
               />
             </div>
@@ -1698,9 +1792,7 @@ export default function CuotasAdminPage() {
               <input
                 className="admin-input"
                 value={nuevoSocioForm.phone}
-                onChange={(e) =>
-                  setNuevoSocioForm((f) => ({ ...f, phone: e.target.value }))
-                }
+                onChange={(e) => setNuevoSocioForm((f) => ({ ...f, phone: e.target.value }))}
                 placeholder="Ej. 3454123456"
               />
             </div>
@@ -1709,9 +1801,7 @@ export default function CuotasAdminPage() {
               <input
                 className="admin-input"
                 value={nuevoSocioForm.address}
-                onChange={(e) =>
-                  setNuevoSocioForm((f) => ({ ...f, address: e.target.value }))
-                }
+                onChange={(e) => setNuevoSocioForm((f) => ({ ...f, address: e.target.value }))}
                 placeholder="Ej. Zona Rural / Los Jacarandaes"
               />
             </div>
@@ -1744,9 +1834,7 @@ export default function CuotasAdminPage() {
               <input
                 className="admin-input"
                 value={nuevoSocioForm.numero_socio}
-                onChange={(e) =>
-                  setNuevoSocioForm((f) => ({ ...f, numero_socio: e.target.value }))
-                }
+                onChange={(e) => setNuevoSocioForm((f) => ({ ...f, numero_socio: e.target.value }))}
                 placeholder="Auto (Ej. CANV-1045)"
               />
             </div>
@@ -1759,9 +1847,7 @@ export default function CuotasAdminPage() {
                 type="number"
                 className="admin-input"
                 value={nuevoSocioForm.monto_cuota}
-                onChange={(e) =>
-                  setNuevoSocioForm((f) => ({ ...f, monto_cuota: e.target.value }))
-                }
+                onChange={(e) => setNuevoSocioForm((f) => ({ ...f, monto_cuota: e.target.value }))}
                 placeholder="Ej. 8000"
                 min={0}
                 step={500}
@@ -1781,7 +1867,16 @@ export default function CuotasAdminPage() {
               gap: 'var(--space-2)',
             }}
           >
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 600, fontSize: 'var(--text-sm)' }}>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer',
+                fontWeight: 600,
+                fontSize: 'var(--text-sm)',
+              }}
+            >
               <input
                 type="checkbox"
                 checked={nuevoSocioForm.generar_cuota_inicial}
@@ -1792,12 +1887,23 @@ export default function CuotasAdminPage() {
                   }))
                 }
               />
-              Generar cuota del mes actual ({MESES[new Date().getMonth()]} {new Date().getFullYear()})
+              Generar cuota del mes actual ({MESES[new Date().getMonth()]}{' '}
+              {new Date().getFullYear()})
             </label>
 
             {nuevoSocioForm.generar_cuota_inicial && (
-              <div style={{ paddingLeft: '24px', display: 'flex', gap: 'var(--space-4)', fontSize: 'var(--text-xs)', flexWrap: 'wrap' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+              <div
+                style={{
+                  paddingLeft: '24px',
+                  display: 'flex',
+                  gap: 'var(--space-4)',
+                  fontSize: 'var(--text-xs)',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <label
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                >
                   <input
                     type="radio"
                     name="estado_cuota"
@@ -1812,7 +1918,9 @@ export default function CuotasAdminPage() {
                   />
                   Dejar como Pendiente de pago
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                <label
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                >
                   <input
                     type="radio"
                     name="estado_cuota"
@@ -1831,7 +1939,14 @@ export default function CuotasAdminPage() {
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 'var(--space-3)',
+              justifyContent: 'flex-end',
+              marginTop: 'var(--space-2)',
+            }}
+          >
             <button
               type="button"
               className="btn btn-outline"

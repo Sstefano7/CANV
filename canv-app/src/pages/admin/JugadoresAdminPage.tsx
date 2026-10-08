@@ -92,7 +92,11 @@ export default function JugadoresAdminPage() {
   const [profiles, setProfiles] = useState<{ id: string; full_name: string; email: string }[]>([]);
   const [disciplinePositions, setDisciplinePositions] = useState<string[]>([]);
   const { toast } = useToast();
-  const [confirmArchive, setConfirmArchive] = useState<{ id: string; current: boolean; name: string } | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState<{
+    id: string;
+    current: boolean;
+    name: string;
+  } | null>(null);
 
   // Foto Oficial del Plantel (Banner Grupal)
   const [showPlantelPhotoModal, setShowPlantelPhotoModal] = useState(false);
@@ -135,25 +139,14 @@ export default function JugadoresAdminPage() {
       { data: profs, error: profsError },
       { data: photoSetting },
     ] = await Promise.all([
-      db
-        .from('jugadores')
-        .select('*, disciplinas(name, category)')
-        .order('full_name'),
-      db
-        .from('disciplinas')
-        .select('id, name, category')
-        .eq('is_active', true)
-        .order('sort_order'),
+      db.from('jugadores').select('*, disciplinas(name, category)').order('full_name'),
+      db.from('disciplinas').select('id, name, category').eq('is_active', true).order('sort_order'),
       db
         .from('profiles')
         .select('id, full_name, email')
         .eq('account_status', 'aprobado')
         .order('full_name'),
-      db
-        .from('system_settings')
-        .select('value')
-        .eq('key', 'plantel_category_photos')
-        .maybeSingle(),
+      db.from('system_settings').select('value').eq('key', 'plantel_category_photos').maybeSingle(),
     ]);
     logAdminError('cargar jugadores', jugsError);
     logAdminError('cargar disciplinas', discsError);
@@ -254,8 +247,7 @@ export default function JugadoresAdminPage() {
     });
     setEditing(j.id);
     setShowForm(true);
-    db
-      .from('disciplinas')
+    db.from('disciplinas')
       .select('positions')
       .eq('id', j.disciplina_id)
       .single()
@@ -405,7 +397,6 @@ export default function JugadoresAdminPage() {
 
       {/* Form modal */}
 
-
       {showForm && (
         <div
           style={{
@@ -491,7 +482,14 @@ export default function JugadoresAdminPage() {
                   ))}
                 </select>
                 {isDelegado && delegatedCategory && (
-                  <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '2px', display: 'block' }}>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'var(--color-text-muted)',
+                      marginTop: '2px',
+                      display: 'block',
+                    }}
+                  >
                     Asignado a: {delegatedCategory}
                   </span>
                 )}
@@ -656,7 +654,12 @@ export default function JugadoresAdminPage() {
           {isDelegado && delegatedCategory ? (
             <span
               className="btn btn-sm btn-primary"
-              style={{ cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              style={{
+                cursor: 'default',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
             >
               🛡️ {delegatedCategory}
             </span>
@@ -773,13 +776,25 @@ export default function JugadoresAdminPage() {
                     </td>
                     <td>
                       <div className="admin-action-btns">
-                        <button className="btn-edit" onClick={() => openEdit(j)} title="Editar jugador">
+                        <button
+                          className="btn-edit"
+                          onClick={() => openEdit(j)}
+                          title="Editar jugador"
+                        >
                           <Edit size={16} />
                         </button>
                         <button
                           className={j.is_archived ? 'btn-approve' : 'btn-delete'}
-                          onClick={() => setConfirmArchive({ id: j.id, current: j.is_archived, name: j.full_name })}
-                          title={j.is_archived ? 'Reactivar en plantel público' : 'Archivar del plantel'}
+                          onClick={() =>
+                            setConfirmArchive({
+                              id: j.id,
+                              current: j.is_archived,
+                              name: j.full_name,
+                            })
+                          }
+                          title={
+                            j.is_archived ? 'Reactivar en plantel público' : 'Archivar del plantel'
+                          }
                         >
                           {j.is_archived ? 'Reactivar' : 'Archivar'}
                         </button>
@@ -803,7 +818,9 @@ export default function JugadoresAdminPage() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           <p style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', margin: 0 }}>
-            Esta imagen es la fotografía oficial del equipo completo que se exhibe en el encabezado de la página pública de <strong>Planteles Oficiales</strong> (/plantel) para cada categoría.
+            Esta imagen es la fotografía oficial del equipo completo que se exhibe en el encabezado
+            de la página pública de <strong>Planteles Oficiales</strong> (/plantel) para cada
+            categoría.
           </p>
 
           {/* Selector de Categoría */}
@@ -815,7 +832,12 @@ export default function JugadoresAdminPage() {
                   🛡️ {delegatedCategory} (Categoría Asignada)
                 </span>
               ) : (
-                ['Primera División', 'Reserva Sub-25', 'Primera División Femenino', 'Pre-Veteranos'].map((cat) => (
+                [
+                  'Primera División',
+                  'Reserva Sub-25',
+                  'Primera División Femenino',
+                  'Pre-Veteranos',
+                ].map((cat) => (
                   <button
                     key={cat}
                     type="button"

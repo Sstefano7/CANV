@@ -50,7 +50,9 @@ export default function AuditoriaBackupsPage() {
 
   // Backups
   const [backupHistory, setBackupHistory] = useState<BackupRecord[]>([]);
-  const [scheduledConfig, setScheduledConfig] = useState<ScheduledBackupConfig>(getScheduledBackupConfig());
+  const [scheduledConfig, setScheduledConfig] = useState<ScheduledBackupConfig>(
+    getScheduledBackupConfig(),
+  );
   const [generatingBackup, setGeneratingBackup] = useState(false);
   const [backupFormat, setBackupFormat] = useState<'json' | 'sql'>('json');
   const [verifiedFile, setVerifiedFile] = useState<{
@@ -97,7 +99,8 @@ export default function AuditoriaBackupsPage() {
           Acceso Restringido a Administradores
         </h2>
         <p style={{ color: 'var(--color-text-muted)', maxWidth: 500, margin: '8px auto' }}>
-          Este módulo contiene herramientas sensibles del sistema, logs de auditoría y gestión de copias de seguridad de la base de datos de C.A.N.V.
+          Este módulo contiene herramientas sensibles del sistema, logs de auditoría y gestión de
+          copias de seguridad de la base de datos de C.A.N.V.
         </p>
       </div>
     );
@@ -137,7 +140,6 @@ export default function AuditoriaBackupsPage() {
     await saveScheduledBackupConfig(scheduledConfig);
     toast('Configuración de backup programado guardada en la base de datos.', 'success');
   };
-
 
   const handleClearLogs = () => {
     clearSystemLogs();
@@ -183,12 +185,35 @@ export default function AuditoriaBackupsPage() {
     if (!matchesSearch) return false;
 
     if (auditFilter === 'todos') return true;
-    if (auditFilter === 'usuarios') return log.entity === 'profiles' || log.entity === 'socios' || log.entity === 'grupos_familiares';
-    if (auditFilter === 'cuotas') return log.entity === 'pagos' || log.entity === 'cuotas' || log.action.includes('PAGO');
-    if (auditFilter === 'seguridad') return log.action.includes('ROL') || log.action.includes('AUTH') || log.action.includes('SESION') || log.action.includes('RECHAZAR');
-    if (auditFilter === 'deportes') return log.entity === 'partidos' || log.entity === 'matches' || log.entity === 'disciplinas' || log.entity === 'jugadores';
-    if (auditFilter === 'contenido') return log.entity === 'noticias' || log.entity === 'galeria' || log.entity === 'sponsors' || log.entity === 'productos';
-    if (auditFilter === 'backups') return log.entity === 'backups' || log.entity === 'config_backups';
+    if (auditFilter === 'usuarios')
+      return (
+        log.entity === 'profiles' || log.entity === 'socios' || log.entity === 'grupos_familiares'
+      );
+    if (auditFilter === 'cuotas')
+      return log.entity === 'pagos' || log.entity === 'cuotas' || log.action.includes('PAGO');
+    if (auditFilter === 'seguridad')
+      return (
+        log.action.includes('ROL') ||
+        log.action.includes('AUTH') ||
+        log.action.includes('SESION') ||
+        log.action.includes('RECHAZAR')
+      );
+    if (auditFilter === 'deportes')
+      return (
+        log.entity === 'partidos' ||
+        log.entity === 'matches' ||
+        log.entity === 'disciplinas' ||
+        log.entity === 'jugadores'
+      );
+    if (auditFilter === 'contenido')
+      return (
+        log.entity === 'noticias' ||
+        log.entity === 'galeria' ||
+        log.entity === 'sponsors' ||
+        log.entity === 'productos'
+      );
+    if (auditFilter === 'backups')
+      return log.entity === 'backups' || log.entity === 'config_backups';
     return true;
   });
 
@@ -222,7 +247,8 @@ export default function AuditoriaBackupsPage() {
           </div>
           <h1 className="admin-page-title">Centro de Auditoría, Logs y Backups</h1>
           <p className="admin-page-subtitle">
-            Monitoreo en tiempo real de operaciones, registro de seguridad y control integral de copias de seguridad de la base de datos
+            Monitoreo en tiempo real de operaciones, registro de seguridad y control integral de
+            copias de seguridad de la base de datos
           </p>
         </div>
 
@@ -233,7 +259,10 @@ export default function AuditoriaBackupsPage() {
 
       {/* Tabs */}
       <div style={{ marginBottom: 'var(--space-6)' }}>
-        <div className="tabs" style={{ borderBottom: '2px solid var(--color-border)', display: 'flex', gap: '8px' }}>
+        <div
+          className="tabs"
+          style={{ borderBottom: '2px solid var(--color-border)', display: 'flex', gap: '8px' }}
+        >
           <button
             className={`tab ${activeTab === 'audit' ? 'active' : ''}`}
             onClick={() => setActiveTab('audit')}
@@ -273,30 +302,58 @@ export default function AuditoriaBackupsPage() {
             }}
           >
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Total Eventos</div>
-              <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px' }}>{auditLogs.length}</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                Total Eventos
+              </div>
+              <div style={{ fontSize: '24px', fontWeight: 700, marginTop: '4px' }}>
+                {auditLogs.length}
+              </div>
             </div>
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Usuarios / Socios</div>
-              <div style={{ fontSize: '24px', fontWeight: 700, color: '#2563eb', marginTop: '4px' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                Usuarios / Socios
+              </div>
+              <div
+                style={{ fontSize: '24px', fontWeight: 700, color: '#2563eb', marginTop: '4px' }}
+              >
                 {auditLogs.filter((l) => l.entity === 'profiles' || l.entity === 'socios').length}
               </div>
             </div>
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Cuotas y Pagos</div>
-              <div style={{ fontSize: '24px', fontWeight: 700, color: '#16a34a', marginTop: '4px' }}>
-                {auditLogs.filter((l) => l.entity === 'pagos' || l.entity === 'cuotas' || l.action.includes('PAGO')).length}
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                Cuotas y Pagos
+              </div>
+              <div
+                style={{ fontSize: '24px', fontWeight: 700, color: '#16a34a', marginTop: '4px' }}
+              >
+                {
+                  auditLogs.filter(
+                    (l) =>
+                      l.entity === 'pagos' || l.entity === 'cuotas' || l.action.includes('PAGO'),
+                  ).length
+                }
               </div>
             </div>
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Seguridad y Roles</div>
-              <div style={{ fontSize: '24px', fontWeight: 700, color: '#dc2626', marginTop: '4px' }}>
-                {auditLogs.filter((l) => l.action.includes('ROL') || l.action.includes('AUTH')).length}
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                Seguridad y Roles
+              </div>
+              <div
+                style={{ fontSize: '24px', fontWeight: 700, color: '#dc2626', marginTop: '4px' }}
+              >
+                {
+                  auditLogs.filter((l) => l.action.includes('ROL') || l.action.includes('AUTH'))
+                    .length
+                }
               </div>
             </div>
             <div className="admin-card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>Backups Realizados</div>
-              <div style={{ fontSize: '24px', fontWeight: 700, color: '#7c3aed', marginTop: '4px' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                Backups Realizados
+              </div>
+              <div
+                style={{ fontSize: '24px', fontWeight: 700, color: '#7c3aed', marginTop: '4px' }}
+              >
                 {auditLogs.filter((l) => l.entity === 'backups').length}
               </div>
             </div>
@@ -324,13 +381,29 @@ export default function AuditoriaBackupsPage() {
                 />
                 <Search
                   size={16}
-                  style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}
+                  style={{
+                    position: 'absolute',
+                    left: 10,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    color: '#94a3b8',
+                  }}
                 />
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {(['todos', 'usuarios', 'cuotas', 'seguridad', 'deportes', 'contenido', 'backups'] as const).map((fil) => (
+              {(
+                [
+                  'todos',
+                  'usuarios',
+                  'cuotas',
+                  'seguridad',
+                  'deportes',
+                  'contenido',
+                  'backups',
+                ] as const
+              ).map((fil) => (
                 <button
                   key={fil}
                   className={`btn btn-sm ${auditFilter === fil ? 'btn-primary' : 'btn-secondary'}`}
@@ -342,7 +415,6 @@ export default function AuditoriaBackupsPage() {
               ))}
             </div>
           </div>
-
 
           {/* Tabla de Auditoría */}
           <div className="admin-card">
@@ -361,18 +433,31 @@ export default function AuditoriaBackupsPage() {
                   {loadingAudit ? (
                     <tr>
                       <td colSpan={5} style={{ textAlign: 'center', padding: 'var(--space-8)' }}>
-                        <span className="spinner" style={{ width: 28, height: 28, borderWidth: 3 }} />
+                        <span
+                          className="spinner"
+                          style={{ width: 28, height: 28, borderWidth: 3 }}
+                        />
                       </td>
                     </tr>
                   ) : filteredAudit.length === 0 ? (
                     <tr>
-                      <td colSpan={5} style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--color-text-muted)' }}>
+                      <td
+                        colSpan={5}
+                        style={{
+                          textAlign: 'center',
+                          padding: 'var(--space-8)',
+                          color: 'var(--color-text-muted)',
+                        }}
+                      >
                         No se encontraron registros de auditoría que coincidan con la búsqueda.
                       </td>
                     </tr>
                   ) : (
                     filteredAudit.map((log) => {
-                      const isSecurity = log.action.includes('ROL') || log.action.includes('AUTH') || log.action.includes('RECHAZAR');
+                      const isSecurity =
+                        log.action.includes('ROL') ||
+                        log.action.includes('AUTH') ||
+                        log.action.includes('RECHAZAR');
                       const isBackup = log.entity === 'backups';
 
                       return (
@@ -388,8 +473,12 @@ export default function AuditoriaBackupsPage() {
                             })}
                           </td>
                           <td>
-                            <div style={{ fontWeight: 600, fontSize: '13px' }}>{log.user_name || 'Super Admin'}</div>
-                            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>{log.user_email || '—'}</div>
+                            <div style={{ fontWeight: 600, fontSize: '13px' }}>
+                              {log.user_name || 'Super Admin'}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                              {log.user_email || '—'}
+                            </div>
                           </td>
                           <td>
                             <span
@@ -399,7 +488,11 @@ export default function AuditoriaBackupsPage() {
                                 borderRadius: '6px',
                                 fontSize: '11px',
                                 fontWeight: 700,
-                                background: isSecurity ? '#fee2e2' : isBackup ? '#dcfce7' : '#f1f5f9',
+                                background: isSecurity
+                                  ? '#fee2e2'
+                                  : isBackup
+                                    ? '#dcfce7'
+                                    : '#f1f5f9',
                                 color: isSecurity ? '#991b1b' : isBackup ? '#166534' : '#334155',
                               }}
                             >
@@ -407,7 +500,13 @@ export default function AuditoriaBackupsPage() {
                             </span>
                           </td>
                           <td>
-                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                            <span
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: 'var(--color-text-muted)',
+                              }}
+                            >
                               {log.entity}
                             </span>
                           </td>
@@ -428,7 +527,9 @@ export default function AuditoriaBackupsPage() {
                                 {JSON.stringify(log.details, null, 2)}
                               </pre>
                             ) : (
-                              <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }}>—</span>
+                              <span style={{ color: 'var(--color-text-muted)', fontSize: '12px' }}>
+                                —
+                              </span>
                             )}
                           </td>
                         </tr>
@@ -478,7 +579,10 @@ export default function AuditoriaBackupsPage() {
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
                   const content = systemLogs
-                    .map((l) => `[${l.timestamp}] [${l.level.toUpperCase()}] [${l.source}]: ${l.message}`)
+                    .map(
+                      (l) =>
+                        `[${l.timestamp}] [${l.level.toUpperCase()}] [${l.source}]: ${l.message}`,
+                    )
                     .join('\n');
                   downloadBackupFile(content, `canv_system_logs_${Date.now()}.txt`, 'text/sql');
                 }}
@@ -563,13 +667,32 @@ export default function AuditoriaBackupsPage() {
               padding: 'var(--space-6)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 'var(--space-4)',
+              }}
+            >
               <div>
-                <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-xl)', color: '#fff', margin: 0, marginBottom: '4px' }}>
+                <h2
+                  style={{
+                    fontFamily: 'var(--font-heading)',
+                    fontSize: 'var(--text-xl)',
+                    color: '#fff',
+                    margin: 0,
+                    marginBottom: '4px',
+                  }}
+                >
                   Generar Backup Completo Inmediato
                 </h2>
-                <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#94a3b8', maxWidth: 600 }}>
-                  Exporta en tiempo real las 14 tablas del sistema ({ALL_BACKUP_TABLES.join(', ')}), socios, cuotas, jugadores y noticias en un archivo autocontenido descargable.
+                <p
+                  style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#94a3b8', maxWidth: 600 }}
+                >
+                  Exporta en tiempo real las 14 tablas del sistema ({ALL_BACKUP_TABLES.join(', ')}),
+                  socios, cuotas, jugadores y noticias en un archivo autocontenido descargable.
                 </p>
               </div>
 
@@ -578,7 +701,12 @@ export default function AuditoriaBackupsPage() {
                   className="admin-select"
                   value={backupFormat}
                   onChange={(e) => setBackupFormat(e.target.value as 'json' | 'sql')}
-                  style={{ width: 'auto', background: '#334155', color: '#fff', borderColor: '#475569' }}
+                  style={{
+                    width: 'auto',
+                    background: '#334155',
+                    color: '#fff',
+                    borderColor: '#475569',
+                  }}
                 >
                   <option value="json">Formato JSON (Estructurado)</option>
                   <option value="sql">Formato SQL (Dump INSERTs)</option>
@@ -624,13 +752,18 @@ export default function AuditoriaBackupsPage() {
             {/* Configuración de Backup Programado */}
             <div className="admin-card">
               <div className="admin-card-header">
-                <h3 className="admin-card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h3
+                  className="admin-card-title"
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
                   <Calendar size={18} /> Programación Automática de Backups
                 </h3>
               </div>
               <div className="admin-card-body">
                 <div style={{ marginBottom: 'var(--space-4)' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                  <label
+                    style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                  >
                     <input
                       type="checkbox"
                       checked={scheduledConfig.enabled}
@@ -639,7 +772,9 @@ export default function AuditoriaBackupsPage() {
                       }
                       style={{ width: 18, height: 18 }}
                     />
-                    <span style={{ fontWeight: 600 }}>Habilitar Backups Automáticos Programados</span>
+                    <span style={{ fontWeight: 600 }}>
+                      Habilitar Backups Automáticos Programados
+                    </span>
                   </label>
                 </div>
 
@@ -705,13 +840,17 @@ export default function AuditoriaBackupsPage() {
             {/* Verificador de Backup */}
             <div className="admin-card">
               <div className="admin-card-header">
-                <h3 className="admin-card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h3
+                  className="admin-card-title"
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
                   <Archive size={18} /> Verificar Integridad de Archivo de Backup
                 </h3>
               </div>
               <div className="admin-card-body">
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
-                  Seleccioná un archivo <code>.json</code> descargado previamente para validar su estructura, cantidad de registros y tablas incluidas:
+                  Seleccioná un archivo <code>.json</code> descargado previamente para validar su
+                  estructura, cantidad de registros y tablas incluidas:
                 </p>
 
                 <input
@@ -735,9 +874,16 @@ export default function AuditoriaBackupsPage() {
                     <div style={{ fontWeight: 700, color: '#16a34a', marginBottom: 4 }}>
                       ✅ Archivo Válido: {verifiedFile.filename}
                     </div>
-                    <div><strong>Total Registros:</strong> {verifiedFile.totalRecords}</div>
-                    <div><strong>Fecha de Exportación:</strong> {new Date(verifiedFile.exportedAt).toLocaleString('es-AR')}</div>
-                    <div><strong>Tablas incluidas:</strong> {verifiedFile.tables.join(', ')}</div>
+                    <div>
+                      <strong>Total Registros:</strong> {verifiedFile.totalRecords}
+                    </div>
+                    <div>
+                      <strong>Fecha de Exportación:</strong>{' '}
+                      {new Date(verifiedFile.exportedAt).toLocaleString('es-AR')}
+                    </div>
+                    <div>
+                      <strong>Tablas incluidas:</strong> {verifiedFile.tables.join(', ')}
+                    </div>
                   </div>
                 )}
               </div>
@@ -764,7 +910,14 @@ export default function AuditoriaBackupsPage() {
                 <tbody>
                   {backupHistory.length === 0 ? (
                     <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--color-text-muted)' }}>
+                      <td
+                        colSpan={6}
+                        style={{
+                          textAlign: 'center',
+                          padding: 'var(--space-6)',
+                          color: 'var(--color-text-muted)',
+                        }}
+                      >
                         Aún no se han generado copias de seguridad en esta sesión.
                       </td>
                     </tr>
@@ -792,7 +945,15 @@ export default function AuditoriaBackupsPage() {
                         <td>{b.total_records}</td>
                         <td>{(b.size_bytes / 1024).toFixed(1)} KB</td>
                         <td>
-                          <span style={{ color: '#16a34a', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <span
+                            style={{
+                              color: '#16a34a',
+                              fontWeight: 600,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                            }}
+                          >
                             <CheckCircle size={14} /> Completado
                           </span>
                         </td>

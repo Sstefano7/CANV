@@ -3,7 +3,7 @@ import { db } from '../../lib/db';
 import { useAuth } from '../../context/AuthContext';
 import { logAdminError } from '../../lib/adminUtils';
 import { logAuditEvent } from '../../lib/auditService';
-import { Check, Shield, AlertCircle, ChevronDown, ChevronUp } from '../../icons';
+import { Check, Shield, ChevronDown, ChevronUp } from '../../icons';
 import './Admin.css';
 
 interface CuotaConfig {
@@ -155,7 +155,9 @@ export default function CuotasConfigPage() {
             Membresía Única Simplificada
           </div>
           <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
-            Actualmente el club opera con <strong>un único tipo de socio general</strong> («Socio»), sin distinción entre cadetes ni grupos familiares. Podés ajustar el monto mensual y la descripción oficial a continuación.
+            Actualmente el club opera con <strong>un único tipo de socio general</strong> («Socio»),
+            sin distinción entre cadetes ni grupos familiares. Podés ajustar el monto mensual y la
+            descripción oficial a continuación.
           </p>
         </div>
       </div>
@@ -199,7 +201,8 @@ export default function CuotasConfigPage() {
                 margin: '4px 0 0',
               }}
             >
-              Esta es la membresía que ven todos los socios al registrarse o consultar en la web oficial.
+              Esta es la membresía que ven todos los socios al registrarse o consultar en la web
+              oficial.
             </p>
           </div>
         </div>
@@ -244,9 +247,7 @@ export default function CuotasConfigPage() {
                   className="admin-input"
                   style={{ paddingLeft: '28px', fontSize: 'var(--text-xl)', fontWeight: 700 }}
                   value={valores['socio'] ?? socioConfig.monto}
-                  onChange={(e) =>
-                    setValores((v) => ({ ...v, socio: Number(e.target.value) }))
-                  }
+                  onChange={(e) => setValores((v) => ({ ...v, socio: Number(e.target.value) }))}
                   min={0}
                   step={500}
                 />
@@ -269,9 +270,7 @@ export default function CuotasConfigPage() {
                 type="text"
                 className="admin-input"
                 value={descripciones['socio'] ?? socioConfig.descripcion}
-                onChange={(e) =>
-                  setDescripciones((d) => ({ ...d, socio: e.target.value }))
-                }
+                onChange={(e) => setDescripciones((d) => ({ ...d, socio: e.target.value }))}
                 placeholder="Ej. Cuota social general del club"
               />
             </div>
@@ -365,7 +364,9 @@ export default function CuotasConfigPage() {
                       style={{ borderLeft: `4px solid ${info.color}` }}
                     >
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                        <div
+                          style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+                        >
                           <span className="admin-card-title">{info.label}</span>
                           {info.badge && (
                             <span
@@ -411,7 +412,11 @@ export default function CuotasConfigPage() {
                           <input
                             type="number"
                             className="admin-input"
-                            style={{ paddingLeft: '28px', fontSize: 'var(--text-base)', fontWeight: 600 }}
+                            style={{
+                              paddingLeft: '28px',
+                              fontSize: 'var(--text-base)',
+                              fontWeight: 600,
+                            }}
                             value={valores[config.tipo] ?? config.monto}
                             onChange={(e) =>
                               setValores((v) => ({ ...v, [config.tipo]: Number(e.target.value) }))
@@ -427,7 +432,10 @@ export default function CuotasConfigPage() {
                           disabled={isSaving}
                         >
                           {isSaving ? (
-                            <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
+                            <span
+                              className="spinner"
+                              style={{ width: 14, height: 14, borderWidth: 2 }}
+                            />
                           ) : isSaved ? (
                             'Guardado'
                           ) : (
@@ -567,50 +575,50 @@ export default function CuotasConfigPage() {
         </div>
         <div className="admin-card-body">
           <div className="admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Tipo</th>
-                <th>Descripción</th>
-                <th>Monto mensual</th>
-                <th>Monto anual</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>
-                    Socio (Cuota General)
-                  </span>
-                </td>
-                <td style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-                  {descripciones['socio'] || socioConfig.descripcion}
-                </td>
-                <td style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>
-                  ${(valores['socio'] ?? socioConfig.monto).toLocaleString('es-AR')}
-                </td>
-                <td style={{ color: 'var(--color-text-muted)' }}>
-                  ${((valores['socio'] ?? socioConfig.monto) * 12).toLocaleString('es-AR')}
-                </td>
-              </tr>
-              {disciplinas.map((d) => (
-                <tr key={d.id}>
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Tipo</th>
+                  <th>Descripción</th>
+                  <th>Monto mensual</th>
+                  <th>Monto anual</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
                   <td>
-                    <span style={{ fontWeight: 600 }}>Deportiva: {d.name}</span>
+                    <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>
+                      Socio (Cuota General)
+                    </span>
                   </td>
                   <td style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-                    Cuota mensual disciplina {d.name} ({d.category || 'General'})
+                    {descripciones['socio'] || socioConfig.descripcion}
                   </td>
-                  <td style={{ fontWeight: 700, fontSize: 'var(--text-base)' }}>
-                    ${(valores[`disc_${d.id}`] ?? d.monto_mensual).toLocaleString('es-AR')}
+                  <td style={{ fontWeight: 700, fontSize: 'var(--text-lg)' }}>
+                    ${(valores['socio'] ?? socioConfig.monto).toLocaleString('es-AR')}
                   </td>
                   <td style={{ color: 'var(--color-text-muted)' }}>
-                    ${((valores[`disc_${d.id}`] ?? d.monto_mensual) * 12).toLocaleString('es-AR')}
+                    ${((valores['socio'] ?? socioConfig.monto) * 12).toLocaleString('es-AR')}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+                {disciplinas.map((d) => (
+                  <tr key={d.id}>
+                    <td>
+                      <span style={{ fontWeight: 600 }}>Deportiva: {d.name}</span>
+                    </td>
+                    <td style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
+                      Cuota mensual disciplina {d.name} ({d.category || 'General'})
+                    </td>
+                    <td style={{ fontWeight: 700, fontSize: 'var(--text-base)' }}>
+                      ${(valores[`disc_${d.id}`] ?? d.monto_mensual).toLocaleString('es-AR')}
+                    </td>
+                    <td style={{ color: 'var(--color-text-muted)' }}>
+                      ${((valores[`disc_${d.id}`] ?? d.monto_mensual) * 12).toLocaleString('es-AR')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
           <div
@@ -623,7 +631,10 @@ export default function CuotasConfigPage() {
             }}
           >
             <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: '#334155' }}>
-              <strong>Nota:</strong> Todos los nuevos socios abonan la cuota base de <strong>Socio</strong>. Si el socio es además jugador federado en una disciplina, su cuota mensual total será la suma de la cuota social + la cuota deportiva correspondiente.
+              <strong>Nota:</strong> Todos los nuevos socios abonan la cuota base de{' '}
+              <strong>Socio</strong>. Si el socio es además jugador federado en una disciplina, su
+              cuota mensual total será la suma de la cuota social + la cuota deportiva
+              correspondiente.
             </p>
           </div>
         </div>

@@ -11,7 +11,6 @@ import {
   fetchTournaments,
   FORMAT_PRESETS,
   isSameCategory,
-  normalizeCategory,
   type StandingRow,
   type ScorerRow,
   type Tournament,
@@ -44,7 +43,8 @@ interface DisciplineItem {
 export default function FixturePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewParam = searchParams.get('view') || searchParams.get('tab');
-  const catParam = searchParams.get('categoria') || searchParams.get('cat') || searchParams.get('c');
+  const catParam =
+    searchParams.get('categoria') || searchParams.get('cat') || searchParams.get('c');
 
   const initialView =
     viewParam === 'tarjetas' || viewParam === 'sanciones'
@@ -55,7 +55,9 @@ export default function FixturePage() {
           ? 'goleadores'
           : 'fixture';
 
-  const [activeView, setActiveView] = useState<'fixture' | 'posiciones' | 'goleadores' | 'tarjetas'>(initialView);
+  const [activeView, setActiveView] = useState<
+    'fixture' | 'posiciones' | 'goleadores' | 'tarjetas'
+  >(initialView);
 
   const initialCat = catParam
     ? catParam.toLowerCase().includes('femenin')
@@ -114,7 +116,13 @@ export default function FixturePage() {
     fetchData();
   }, []);
 
-  const categories = ['Todas', 'Primera División', 'Reserva Sub-25', 'Primera División Femenino', 'Pre-Veteranos'];
+  const categories = [
+    'Todas',
+    'Primera División',
+    'Reserva Sub-25',
+    'Primera División Femenino',
+    'Pre-Veteranos',
+  ];
 
   const filteredMatches = matches.filter((m) => {
     if (activeCategory === 'Todas') return true;
@@ -130,8 +138,7 @@ export default function FixturePage() {
   const results = filteredMatches.filter((m) => isPast(m.match_date) && m.result !== 'Pendiente');
 
   // Filtrado de posiciones
-  const targetCategory =
-    activeCategory === 'Todas' ? 'Primera División' : activeCategory;
+  const targetCategory = activeCategory === 'Todas' ? 'Primera División' : activeCategory;
 
   const activeTournament =
     tournaments.find((t) => isSameCategory(t.categoria, targetCategory) && t.is_active) ||
@@ -172,9 +179,7 @@ export default function FixturePage() {
   const defaultTopLimit = activeTournament?.mostrar_goleadores_top ?? 10;
   const isLimitedScorers = defaultTopLimit > 0;
   const effectiveScorers =
-    isLimitedScorers && !showAllScorers
-      ? currentScorers.slice(0, defaultTopLimit)
-      : currentScorers;
+    isLimitedScorers && !showAllScorers ? currentScorers.slice(0, defaultTopLimit) : currentScorers;
 
   return (
     <div>
@@ -426,15 +431,24 @@ export default function FixturePage() {
 
                           return (
                             <div key={match.id} className="fixture-card-result">
-                              <div className="fixture-row" style={{ border: 'none', background: 'transparent', padding: 0 }}>
+                              <div
+                                className="fixture-row"
+                                style={{ border: 'none', background: 'transparent', padding: 0 }}
+                              >
                                 <div className="fixture-row-discipline">
                                   <span className="badge badge-outline">
-                                    {match.disciplina?.category || match.disciplina?.name || 'Fútbol'}
+                                    {match.disciplina?.category ||
+                                      match.disciplina?.name ||
+                                      'Fútbol'}
                                   </span>
                                 </div>
                                 <div className="fixture-row-teams">
                                   <div className="fixture-team home">
-                                    <img src="/escudo.png" alt="CANV" className="fixture-team-logo" />
+                                    <img
+                                      src="/escudo.png"
+                                      alt="CANV"
+                                      className="fixture-team-logo"
+                                    />
                                     <strong>C.A.N.V.</strong>
                                   </div>
                                   <div className={`fixture-row-score result-score result-${res}`}>
@@ -484,7 +498,9 @@ export default function FixturePage() {
                                   )}
                                   {hasOppGoals && (
                                     <div className="fixture-goals-col rival">
-                                      <span className="fixture-goals-tag">⚽ {match.opponent_name}:</span>
+                                      <span className="fixture-goals-tag">
+                                        ⚽ {match.opponent_name}:
+                                      </span>
                                       <span className="fixture-goals-names">
                                         {scorersData.opponent_goals
                                           .map((g) => `${g.player} ${g.minute || ''}`)
@@ -524,10 +540,12 @@ export default function FixturePage() {
                         Temporada Oficial {activeTournament?.temporada || '2026'}
                       </span>
                       <h2 className="standings-title">
-                        Tabla de Posiciones — <span style={{ color: 'var(--color-primary)' }}>{targetCategory}</span>
+                        Tabla de Posiciones —{' '}
+                        <span style={{ color: 'var(--color-primary)' }}>{targetCategory}</span>
                       </h2>
                       <p className="standings-subtitle">
-                        {activeTournament?.nombre || 'Liga Federalense de Fútbol'} — {formatPreset?.label || 'Liga General'}
+                        {activeTournament?.nombre || 'Liga Federalense de Fútbol'} —{' '}
+                        {formatPreset?.label || 'Liga General'}
                       </p>
                     </div>
                   </div>
@@ -566,7 +584,9 @@ export default function FixturePage() {
 
                   {/* Renderizado de tablas por Grupo / Zona */}
                   {isGroups ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+                    <div
+                      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}
+                    >
                       {(selectedZone === 'Todas' ? distinctZones : [selectedZone]).map((grp) => {
                         const grpTeams = currentStandings
                           .filter((t) => (t.grupo?.trim() || 'Zona A') === grp)
@@ -578,7 +598,9 @@ export default function FixturePage() {
                               <h3 className="standings-group-title">
                                 <Trophy size={18} style={{ color: '#0284c7' }} /> {grp}
                               </h3>
-                              <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
+                              <span
+                                style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}
+                              >
                                 Clasifican el 1° y 2° a Semifinales
                               </span>
                             </div>
@@ -614,7 +636,11 @@ export default function FixturePage() {
                                         <td style={{ textAlign: 'center' }}>
                                           <span
                                             className={`pos-number ${isLeader ? 'pos-1' : ''}`}
-                                            title={isPlayoff ? 'Puesto de clasificación a semifinales' : undefined}
+                                            title={
+                                              isPlayoff
+                                                ? 'Puesto de clasificación a semifinales'
+                                                : undefined
+                                            }
                                           >
                                             {team.posicion}
                                           </span>
@@ -644,18 +670,33 @@ export default function FixturePage() {
                                           </div>
                                         </td>
                                         <td style={{ textAlign: 'center' }}>{team.pj}</td>
-                                        <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 600 }}>
+                                        <td
+                                          style={{
+                                            textAlign: 'center',
+                                            color: '#16a34a',
+                                            fontWeight: 600,
+                                          }}
+                                        >
                                           {team.pg}
                                         </td>
-                                        <td style={{ textAlign: 'center', color: '#64748b' }}>{team.pe}</td>
-                                        <td style={{ textAlign: 'center', color: '#dc2626' }}>{team.pp}</td>
+                                        <td style={{ textAlign: 'center', color: '#64748b' }}>
+                                          {team.pe}
+                                        </td>
+                                        <td style={{ textAlign: 'center', color: '#dc2626' }}>
+                                          {team.pp}
+                                        </td>
                                         <td style={{ textAlign: 'center' }}>{team.gf}</td>
                                         <td style={{ textAlign: 'center' }}>{team.gc}</td>
                                         <td
                                           style={{
                                             textAlign: 'center',
                                             fontWeight: 700,
-                                            color: team.dg > 0 ? '#16a34a' : team.dg < 0 ? '#dc2626' : 'inherit',
+                                            color:
+                                              team.dg > 0
+                                                ? '#16a34a'
+                                                : team.dg < 0
+                                                  ? '#dc2626'
+                                                  : 'inherit',
                                           }}
                                         >
                                           {team.dg > 0 ? `+${team.dg}` : team.dg}
@@ -673,7 +714,9 @@ export default function FixturePage() {
                             <div className="standings-legend">
                               <div className="legend-item">
                                 <span className="legend-indicator playoff" />
-                                <span>Clasifican a Semifinales (Puestos 1° al {cantidadClasificados}°)</span>
+                                <span>
+                                  Clasifican a Semifinales (Puestos 1° al {cantidadClasificados}°)
+                                </span>
                               </div>
                               <div className="legend-item">
                                 <span className="legend-indicator canv" />
@@ -767,18 +810,33 @@ export default function FixturePage() {
                                     </div>
                                   </td>
                                   <td style={{ textAlign: 'center' }}>{team.pj}</td>
-                                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 600 }}>
+                                  <td
+                                    style={{
+                                      textAlign: 'center',
+                                      color: '#16a34a',
+                                      fontWeight: 600,
+                                    }}
+                                  >
                                     {team.pg}
                                   </td>
-                                  <td style={{ textAlign: 'center', color: '#64748b' }}>{team.pe}</td>
-                                  <td style={{ textAlign: 'center', color: '#dc2626' }}>{team.pp}</td>
+                                  <td style={{ textAlign: 'center', color: '#64748b' }}>
+                                    {team.pe}
+                                  </td>
+                                  <td style={{ textAlign: 'center', color: '#dc2626' }}>
+                                    {team.pp}
+                                  </td>
                                   <td style={{ textAlign: 'center' }}>{team.gf}</td>
                                   <td style={{ textAlign: 'center' }}>{team.gc}</td>
                                   <td
                                     style={{
                                       textAlign: 'center',
                                       fontWeight: 700,
-                                      color: team.dg > 0 ? '#16a34a' : team.dg < 0 ? '#dc2626' : 'inherit',
+                                      color:
+                                        team.dg > 0
+                                          ? '#16a34a'
+                                          : team.dg < 0
+                                            ? '#dc2626'
+                                            : 'inherit',
                                     }}
                                   >
                                     {team.dg > 0 ? `+${team.dg}` : team.dg}
@@ -809,7 +867,8 @@ export default function FixturePage() {
                             <div className="legend-item">
                               <span className="legend-indicator playoff" />
                               <span>
-                                <strong>2° al 4° Puesto:</strong> Disputan el Torneo Reducido Semifinal
+                                <strong>2° al 4° Puesto:</strong> Disputan el Torneo Reducido
+                                Semifinal
                               </span>
                             </div>
                           </>
@@ -817,7 +876,8 @@ export default function FixturePage() {
                           <div className="legend-item">
                             <span className="legend-indicator playoff" />
                             <span>
-                              Clasifican a Semifinales / Play-offs (Puestos 1° al {cantidadClasificados}°)
+                              Clasifican a Semifinales / Play-offs (Puestos 1° al{' '}
+                              {cantidadClasificados}°)
                             </span>
                           </div>
                         )}
@@ -851,7 +911,8 @@ export default function FixturePage() {
                         Temporada Oficial {activeTournament?.temporada || '2026'}
                       </span>
                       <h2 className="standings-title">
-                        Tabla de Goleadores — <span style={{ color: 'var(--color-primary)' }}>{targetCategory}</span>
+                        Tabla de Goleadores —{' '}
+                        <span style={{ color: 'var(--color-primary)' }}>{targetCategory}</span>
                       </h2>
                       <p className="standings-subtitle">
                         {isLimitedScorers && !showAllScorers
@@ -912,7 +973,8 @@ export default function FixturePage() {
                               <span className="goals-lbl">Goles</span>
                             </div>
                             <div className="podium-matches">
-                              {sc.partidos} partidos jugados ({((sc.goles / Math.max(sc.partidos, 1))).toFixed(2)} gol/p)
+                              {sc.partidos} partidos jugados (
+                              {(sc.goles / Math.max(sc.partidos, 1)).toFixed(2)} gol/p)
                             </div>
                           </div>
                         ))}
@@ -967,13 +1029,15 @@ export default function FixturePage() {
                                 </div>
                               </td>
                               <td>
-                                <span style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+                                <span
+                                  style={{ color: 'var(--color-text-secondary)', fontWeight: 600 }}
+                                >
                                   {sc.equipo}
                                 </span>
                               </td>
                               <td style={{ textAlign: 'center' }}>{sc.partidos}</td>
                               <td style={{ textAlign: 'center', color: 'var(--color-text-muted)' }}>
-                                {((sc.goles / Math.max(sc.partidos, 1))).toFixed(2)}
+                                {(sc.goles / Math.max(sc.partidos, 1)).toFixed(2)}
                               </td>
                               <td style={{ textAlign: 'center' }}>
                                 <span className="scorer-goals-pill">⚽ {sc.goles}</span>
@@ -1001,14 +1065,19 @@ export default function FixturePage() {
                               onClick={() => setShowAllScorers(true)}
                               style={{ fontSize: '0.85rem' }}
                             >
-                              📋 Ver listado completo con todos los artilleros ({currentScorers.length} goleadores) ↓
+                              📋 Ver listado completo con todos los artilleros (
+                              {currentScorers.length} goleadores) ↓
                             </button>
                           ) : (
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
                               onClick={() => setShowAllScorers(false)}
-                              style={{ fontSize: '0.85rem', color: 'var(--color-primary)', fontWeight: 700 }}
+                              style={{
+                                fontSize: '0.85rem',
+                                color: 'var(--color-primary)',
+                                fontWeight: 700,
+                              }}
                             >
                               🎯 Volver al Top {defaultTopLimit} Oficial ↑
                             </button>
@@ -1023,9 +1092,7 @@ export default function FixturePage() {
               {/* ====================================================
                   VISTA 4: TARJETAS Y SANCIONES
                   ==================================================== */}
-              {activeView === 'tarjetas' && (
-                <TarjetasPublicView activeCategory={activeCategory} />
-              )}
+              {activeView === 'tarjetas' && <TarjetasPublicView activeCategory={activeCategory} />}
             </>
           )}
         </div>

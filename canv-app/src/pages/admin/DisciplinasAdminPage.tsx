@@ -188,10 +188,7 @@ export default function DisciplinasAdminPage() {
   const handleToggle = async (id: string, current: boolean) => {
     setSaving(`toggle_${id}`);
     const disc = disciplinas.find((d) => d.id === id);
-    const { error } = await db
-      .from('disciplinas')
-      .update({ is_active: !current })
-      .eq('id', id);
+    const { error } = await db.from('disciplinas').update({ is_active: !current }).eq('id', id);
     logAdminError('toggle disciplina', error);
     if (error) {
       toast('Error al cambiar el estado.', 'error');

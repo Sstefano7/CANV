@@ -25,9 +25,7 @@ export default function ImageUpload({ bucket, value, onChange, label }: ImageUpl
     setImgError(false);
     const ext = file.name.split('.').pop() || 'jpg';
     const path = `${Date.now()}.${ext}`;
-    const { data, error } = await db.storage
-      .from(bucket)
-      .upload(path, file, { upsert: true });
+    const { data, error } = await db.storage.from(bucket).upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
 
     if (error) {

@@ -1,10 +1,7 @@
 import { db } from './db';
 
 export type DelegatedCategory =
-  | 'Primera División'
-  | 'Reserva Sub-25'
-  | 'Primera División Femenino'
-  | 'Pre-Veteranos';
+  'Primera División' | 'Reserva Sub-25' | 'Primera División Femenino' | 'Pre-Veteranos';
 
 export interface DelegatedPermissions {
   matches: boolean; // Fixture, partidos y resultados
@@ -42,7 +39,12 @@ export type DelegatedRolesMap = Record<string, DelegatedRole>;
 const SETTINGS_KEY = 'canv_delegated_roles_v1';
 const LOCAL_CACHE_KEY = 'canv_delegated_roles_cache_v1';
 
-export const DELEGATE_CATEGORIES: { id: DelegatedCategory; label: string; icon: string; description: string }[] = [
+export const DELEGATE_CATEGORIES: {
+  id: DelegatedCategory;
+  label: string;
+  icon: string;
+  description: string;
+}[] = [
   {
     id: 'Primera División',
     label: 'Primera División',
@@ -184,17 +186,10 @@ export async function deleteDelegatedRole(userId: string): Promise<void> {
 
   // 2. Revertir rol a 'socio' si no es superadmin
   try {
-    const { data: prof } = await db
-      .from('profiles')
-      .select('role')
-      .eq('id', userId)
-      .maybeSingle();
+    const { data: prof } = await db.from('profiles').select('role').eq('id', userId).maybeSingle();
 
     if (prof && prof.role === 'admin') {
-      await db
-        .from('profiles')
-        .update({ role: 'socio', updated_at: nowIso })
-        .eq('id', userId);
+      await db.from('profiles').update({ role: 'socio', updated_at: nowIso }).eq('id', userId);
     }
   } catch (err) {
     console.warn('[Delegates] Error al revertir rol a socio:', err);

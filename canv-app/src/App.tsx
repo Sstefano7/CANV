@@ -242,7 +242,10 @@ export default function App() {
                   <Route path="/asociarse" element={<AsociatePage />} />
                   <Route path="/verificar/:numeroSocio" element={<VerificarCarnetPage />} />
                   <Route path="/terminos" element={<StaticPage title="Términos y Condiciones" />} />
-                  <Route path="/privacidad" element={<StaticPage title="Política de Privacidad" />} />
+                  <Route
+                    path="/privacidad"
+                    element={<StaticPage title="Política de Privacidad" />}
+                  />
 
                   {/* Auth routes */}
                   <Route path="/login" element={<LoginPage />} />
@@ -252,117 +255,123 @@ export default function App() {
                   <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
                   <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
 
-                {/* Páginas de estado de cuenta (accesibles sin aprobación) */}
+                  {/* Páginas de estado de cuenta (accesibles sin aprobación) */}
+                  <Route
+                    path="/cuenta-pendiente"
+                    element={
+                      <ProtectedRoute>
+                        <PendingPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/cuenta-rechazada" element={<RejectedPage />} />
+
+                  {/* Panel del socio/jugador */}
+                  <Route
+                    path="/mi-cuenta"
+                    element={
+                      <ProtectedRoute requireApproved>
+                        <DashboardPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/mi-cuenta/cuotas" element={<Navigate to="/mi-cuenta" replace />} />
+                  <Route path="/mi-cuenta/carnet" element={<Navigate to="/mi-cuenta" replace />} />
+
+                  {/* Panel del profesor */}
+                  <Route
+                    path="/mi-cuenta/profesor"
+                    element={
+                      <ProtectedRoute requireApproved requireRole="profesor">
+                        <ProfesorDashboardPage />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  {/* 404 */}
+                  <Route path="*" element={<ComingSoonPage title="Página no encontrada (404)" />} />
+                </Route>
+
+                {/* ─── Panel de Administración (Lazy Loaded) ─── */}
                 <Route
-                  path="/cuenta-pendiente"
+                  path="/admin"
                   element={
-                    <ProtectedRoute>
-                      <PendingPage />
+                    <ProtectedRoute requireAdmin>
+                      <Suspense
+                        fallback={
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              height: '100vh',
+                              background: '#0a0a0c',
+                              color: '#fff',
+                            }}
+                          >
+                            <span
+                              className="spinner"
+                              style={{ width: 40, height: 40, borderWidth: 3 }}
+                            />
+                          </div>
+                        }
+                      >
+                        <AdminLayout />
+                      </Suspense>
                     </ProtectedRoute>
                   }
-                />
-                <Route path="/cuenta-rechazada" element={<RejectedPage />} />
-
-                {/* Panel del socio/jugador */}
-                <Route
-                  path="/mi-cuenta"
-                  element={
-                    <ProtectedRoute requireApproved>
-                      <DashboardPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="/mi-cuenta/cuotas" element={<Navigate to="/mi-cuenta" replace />} />
-                <Route path="/mi-cuenta/carnet" element={<Navigate to="/mi-cuenta" replace />} />
-
-                {/* Panel del profesor */}
-                <Route
-                  path="/mi-cuenta/profesor"
-                  element={
-                    <ProtectedRoute requireApproved requireRole="profesor">
-                      <ProfesorDashboardPage />
-                    </ProtectedRoute>
-                  }
-                />
-
-                {/* 404 */}
-                <Route path="*" element={<ComingSoonPage title="Página no encontrada (404)" />} />
-              </Route>
-
-              {/* ─── Panel de Administración (Lazy Loaded) ─── */}
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute requireAdmin>
-                    <Suspense
-                      fallback={
+                >
+                  <Route index element={<AdminDashboardHome />} />
+                  <Route path="usuarios" element={<UsersPage />} />
+                  <Route path="grupos-familiares" element={<GrupoFamiliarAdminPage />} />
+                  <Route path="cuotas" element={<CuotasAdminPage />} />
+                  <Route path="cuotas-config" element={<CuotasConfigPage />} />
+                  <Route path="noticias" element={<NoticiasAdminPage />} />
+                  <Route path="galeria" element={<GaleriaAdminPage />} />
+                  <Route path="disciplinas" element={<DisciplinasAdminPage />} />
+                  <Route path="partidos" element={<FixtureAdminPage />} />
+                  <Route path="fixture" element={<Navigate to="/admin/partidos" replace />} />
+                  <Route
+                    path="posiciones"
+                    element={<Navigate to="/admin/partidos?tab=posiciones" replace />}
+                  />
+                  <Route
+                    path="torneos"
+                    element={<Navigate to="/admin/partidos?tab=posiciones" replace />}
+                  />
+                  <Route path="jugadores" element={<JugadoresAdminPage />} />
+                  <Route path="cuerpo-tecnico" element={<CuerpoTecnicoAdminPage />} />
+                  <Route path="logros" element={<LogrosAdminPage />} />
+                  <Route path="tienda" element={<TiendaAdminPage />} />
+                  <Route path="sponsors" element={<SponsorsAdminPage />} />
+                  <Route path="auditoria" element={<AuditoriaBackupsPage />} />
+                  <Route path="roles" element={<RolesAdminPage />} />
+                  <Route
+                    path="*"
+                    element={
+                      <div className="empty-state" style={{ paddingTop: 'var(--space-12)' }}>
                         <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            height: '100vh',
-                            background: '#0a0a0c',
-                            color: '#fff',
-                          }}
+                          className="empty-state-icon"
+                          style={{ display: 'flex', justifyContent: 'center' }}
                         >
-                          <span
-                            className="spinner"
-                            style={{ width: 40, height: 40, borderWidth: 3 }}
-                          />
+                          <Search size={40} />
                         </div>
-                      }
-                    >
-                      <AdminLayout />
-                    </Suspense>
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<AdminDashboardHome />} />
-                <Route path="usuarios" element={<UsersPage />} />
-                <Route path="grupos-familiares" element={<GrupoFamiliarAdminPage />} />
-                <Route path="cuotas" element={<CuotasAdminPage />} />
-                <Route path="cuotas-config" element={<CuotasConfigPage />} />
-                <Route path="noticias" element={<NoticiasAdminPage />} />
-                <Route path="galeria" element={<GaleriaAdminPage />} />
-                <Route path="disciplinas" element={<DisciplinasAdminPage />} />
-                <Route path="partidos" element={<FixtureAdminPage />} />
-                <Route path="fixture" element={<Navigate to="/admin/partidos" replace />} />
-                <Route path="posiciones" element={<Navigate to="/admin/partidos?tab=posiciones" replace />} />
-                <Route path="torneos" element={<Navigate to="/admin/partidos?tab=posiciones" replace />} />
-                <Route path="jugadores" element={<JugadoresAdminPage />} />
-                <Route path="cuerpo-tecnico" element={<CuerpoTecnicoAdminPage />} />
-                <Route path="logros" element={<LogrosAdminPage />} />
-                <Route path="tienda" element={<TiendaAdminPage />} />
-                <Route path="sponsors" element={<SponsorsAdminPage />} />
-                <Route path="auditoria" element={<AuditoriaBackupsPage />} />
-                <Route path="roles" element={<RolesAdminPage />} />
-                <Route
-                  path="*"
-                  element={
-                    <div className="empty-state" style={{ paddingTop: 'var(--space-12)' }}>
-                      <div
-                        className="empty-state-icon"
-                        style={{ display: 'flex', justifyContent: 'center' }}
-                      >
-                        <Search size={40} />
+                        <h2 className="empty-state-title">Página no encontrada</h2>
+                        <p className="empty-state-text">
+                          La sección de administración que buscás no existe.
+                        </p>
+                        <a
+                          href="/admin"
+                          className="btn btn-primary"
+                          style={{ marginTop: 'var(--space-4)' }}
+                        >
+                          Volver al Dashboard
+                        </a>
                       </div>
-                      <h2 className="empty-state-title">Página no encontrada</h2>
-                      <p className="empty-state-text">
-                        La sección de administración que buscás no existe.
-                      </p>
-                      <a
-                        href="/admin"
-                        className="btn btn-primary"
-                        style={{ marginTop: 'var(--space-4)' }}
-                      >
-                        Volver al Dashboard
-                      </a>
-                    </div>
-                  }
-                />
-              </Route>
-            </Routes>
+                    }
+                  />
+                </Route>
+              </Routes>
             </ClerkConfigProvider>
           </AuthProvider>
         </BrowserRouter>

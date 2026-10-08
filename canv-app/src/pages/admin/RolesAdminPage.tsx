@@ -5,19 +5,7 @@ import { logAuditEvent } from '../../lib/auditService';
 import { useToast } from '../../components/admin/AdminToast';
 import AdminModal from '../../components/admin/AdminModal';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
-import {
-  Shield,
-  Plus,
-  Trash2,
-  Edit,
-  Check,
-  Users,
-  Trophy,
-  Newspaper,
-  Image,
-  Dumbbell,
-  Calendar,
-} from '../../icons';
+import { Shield, Plus, Trash2, Edit } from '../../icons';
 import {
   fetchDelegatedRoles,
   saveDelegatedRole,
@@ -55,7 +43,9 @@ export default function RolesAdminPage() {
   const [selectedUserId, setSelectedUserId] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<DelegatedCategory>('Primera División');
   const [roleTitle, setRoleTitle] = useState('Delegado Primera División');
-  const [permissions, setPermissions] = useState<DelegatedPermissions>(DEFAULT_DELEGATE_PERMISSIONS);
+  const [permissions, setPermissions] = useState<DelegatedPermissions>(
+    DEFAULT_DELEGATE_PERMISSIONS,
+  );
   const [userSearch, setUserSearch] = useState('');
 
   // Diálogo de Confirmación para Revocar
@@ -66,7 +56,10 @@ export default function RolesAdminPage() {
     try {
       const [map, usersRes] = await Promise.all([
         fetchDelegatedRoles(),
-        db.from('profiles').select('id, full_name, email, dni, role').order('full_name', { ascending: true }),
+        db
+          .from('profiles')
+          .select('id, full_name, email, dni, role')
+          .order('full_name', { ascending: true }),
       ]);
       setRolesMap(map || {});
       if (usersRes.data) {
@@ -194,7 +187,7 @@ export default function RolesAdminPage() {
         (c) =>
           c.full_name?.toLowerCase().includes(q) ||
           c.email?.toLowerCase().includes(q) ||
-          c.dni?.includes(q)
+          c.dni?.includes(q),
       )
       .slice(0, 30);
   }, [candidates, userSearch]);
@@ -208,7 +201,8 @@ export default function RolesAdminPage() {
           </div>
           <h2 className="empty-state-title">Acceso Restringido a Superadmin</h2>
           <p className="empty-state-text">
-            La creación y administración de roles delegados está reservada exclusivamente a la máxima autoridad del club.
+            La creación y administración de roles delegados está reservada exclusivamente a la
+            máxima autoridad del club.
           </p>
         </div>
       </div>
@@ -220,12 +214,16 @@ export default function RolesAdminPage() {
       {/* Encabezado */}
       <div className="admin-page-header">
         <div>
-          <h1 className="admin-page-title" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <h1
+            className="admin-page-title"
+            style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
+          >
             <Shield size={24} color="var(--color-primary)" />
             Gestión de Roles y Delegados de Categoría
           </h1>
           <p className="admin-page-subtitle">
-            Asigná delegados para que gestionen fixture, resultados, posiciones, fotos y noticias de su categoría sin acceso a datos sensibles.
+            Asigná delegados para que gestionen fixture, resultados, posiciones, fotos y noticias de
+            su categoría sin acceso a datos sensibles.
           </p>
         </div>
         <button
@@ -263,7 +261,9 @@ export default function RolesAdminPage() {
                 boxShadow: 'var(--shadow-sm)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+              >
                 <span style={{ fontSize: '1.4rem' }}>{cat.icon}</span>
                 <span
                   style={{
@@ -271,24 +271,58 @@ export default function RolesAdminPage() {
                     fontWeight: 700,
                     padding: '2px 8px',
                     borderRadius: '999px',
-                    background: hasDelegates ? 'rgba(34, 197, 94, 0.12)' : 'rgba(148, 163, 184, 0.15)',
+                    background: hasDelegates
+                      ? 'rgba(34, 197, 94, 0.12)'
+                      : 'rgba(148, 163, 184, 0.15)',
                     color: hasDelegates ? '#16a34a' : 'var(--color-text-muted)',
                   }}
                 >
-                  {hasDelegates ? `${delegatesInCat.length} asignado${delegatesInCat.length > 1 ? 's' : ''}` : 'Sin delegado'}
+                  {hasDelegates
+                    ? `${delegatesInCat.length} asignado${delegatesInCat.length > 1 ? 's' : ''}`
+                    : 'Sin delegado'}
                 </span>
               </div>
-              <div style={{ marginTop: 'var(--space-2)', fontWeight: 700, fontSize: '0.92rem', color: 'var(--color-text-primary)' }}>
+              <div
+                style={{
+                  marginTop: 'var(--space-2)',
+                  fontWeight: 700,
+                  fontSize: '0.92rem',
+                  color: 'var(--color-text-primary)',
+                }}
+              >
                 {cat.label}
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px', lineHeight: 1.3 }}>
+              <div
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--color-text-muted)',
+                  marginTop: '2px',
+                  lineHeight: 1.3,
+                }}
+              >
                 {cat.description}
               </div>
 
               {hasDelegates && (
-                <div style={{ marginTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)', paddingTop: '6px' }}>
+                <div
+                  style={{
+                    marginTop: 'var(--space-3)',
+                    borderTop: '1px solid var(--color-border)',
+                    paddingTop: '6px',
+                  }}
+                >
                   {delegatesInCat.map((d) => (
-                    <div key={d.userId} style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <div
+                      key={d.userId}
+                      style={{
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        color: 'var(--color-text-secondary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                      }}
+                    >
                       👤 {d.userFullName}
                     </div>
                   ))}
@@ -302,19 +336,37 @@ export default function RolesAdminPage() {
       {/* Tabla de Delegados Activos */}
       <div className="admin-card">
         <div className="admin-card-header">
-          <h2 className="admin-card-title">Delegados con Permisos Activos ({activeDelegates.length})</h2>
+          <h2 className="admin-card-title">
+            Delegados con Permisos Activos ({activeDelegates.length})
+          </h2>
         </div>
         <div className="admin-card-body" style={{ padding: 0 }}>
           {loading ? (
-            <div style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+            <div
+              style={{
+                padding: 'var(--space-8)',
+                textAlign: 'center',
+                color: 'var(--color-text-muted)',
+              }}
+            >
               Cargando roles delegados...
             </div>
           ) : activeDelegates.length === 0 ? (
             <div style={{ padding: 'var(--space-8)', textAlign: 'center' }}>
               <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📋</div>
-              <div style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>No hay delegados asignados todavía</div>
-              <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', maxWidth: '420px', margin: '4px auto 16px' }}>
-                Podés tomar a cualquier usuario registrado del club y darle acceso exclusivo a una categoría (ej. Delegado Primera División).
+              <div style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                No hay delegados asignados todavía
+              </div>
+              <p
+                style={{
+                  fontSize: '0.82rem',
+                  color: 'var(--color-text-muted)',
+                  maxWidth: '420px',
+                  margin: '4px auto 16px',
+                }}
+              >
+                Podés tomar a cualquier usuario registrado del club y darle acceso exclusivo a una
+                categoría (ej. Delegado Primera División).
               </p>
               <button type="button" onClick={openCreateModal} className="btn btn-primary btn-sm">
                 + Asignar Primer Delegado
@@ -377,39 +429,97 @@ export default function RolesAdminPage() {
                       </td>
                       <td style={{ fontWeight: 600, fontSize: '0.82rem' }}>{del.roleTitle}</td>
                       <td>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', maxWidth: '320px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '4px',
+                            maxWidth: '320px',
+                          }}
+                        >
                           {del.permissions.matches && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'var(--color-surface-2)', borderRadius: '4px' }}>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                padding: '2px 6px',
+                                background: 'var(--color-surface-2)',
+                                borderRadius: '4px',
+                              }}
+                            >
                               Fixture
                             </span>
                           )}
                           {del.permissions.standings && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'var(--color-surface-2)', borderRadius: '4px' }}>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                padding: '2px 6px',
+                                background: 'var(--color-surface-2)',
+                                borderRadius: '4px',
+                              }}
+                            >
                               Posiciones
                             </span>
                           )}
                           {del.permissions.scorers && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'var(--color-surface-2)', borderRadius: '4px' }}>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                padding: '2px 6px',
+                                background: 'var(--color-surface-2)',
+                                borderRadius: '4px',
+                              }}
+                            >
                               Goleadores
                             </span>
                           )}
                           {del.permissions.cards && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'rgba(234, 179, 8, 0.15)', color: '#854d0e', borderRadius: '4px', fontWeight: 600 }}>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                padding: '2px 6px',
+                                background: 'rgba(234, 179, 8, 0.15)',
+                                color: '#854d0e',
+                                borderRadius: '4px',
+                                fontWeight: 600,
+                              }}
+                            >
                               Tarjetas
                             </span>
                           )}
                           {del.permissions.roster && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'var(--color-surface-2)', borderRadius: '4px' }}>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                padding: '2px 6px',
+                                background: 'var(--color-surface-2)',
+                                borderRadius: '4px',
+                              }}
+                            >
                               Plantel
                             </span>
                           )}
                           {del.permissions.news && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'var(--color-surface-2)', borderRadius: '4px' }}>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                padding: '2px 6px',
+                                background: 'var(--color-surface-2)',
+                                borderRadius: '4px',
+                              }}
+                            >
                               Noticias
                             </span>
                           )}
                           {del.permissions.gallery && (
-                            <span style={{ fontSize: '0.7rem', padding: '2px 6px', background: 'var(--color-surface-2)', borderRadius: '4px' }}>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                padding: '2px 6px',
+                                background: 'var(--color-surface-2)',
+                                borderRadius: '4px',
+                              }}
+                            >
                               Fotos
                             </span>
                           )}
@@ -456,7 +566,10 @@ export default function RolesAdminPage() {
           onClose={() => setModalOpen(false)}
           title={editingUserId ? 'Editar Delegado de Categoría' : 'Asignar Nuevo Delegado'}
         >
-          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <form
+            onSubmit={handleSave}
+            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+          >
             {/* Paso 1: Seleccionar Usuario (si es nuevo) */}
             {!editingUserId ? (
               <div>
@@ -485,20 +598,42 @@ export default function RolesAdminPage() {
                   </option>
                   {filteredCandidates.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.full_name} ({c.email || 'sin email'}) {c.dni ? `• DNI: ${c.dni}` : ''} {c.role === 'admin' ? '[Admin]' : ''}
+                      {c.full_name} ({c.email || 'sin email'}) {c.dni ? `• DNI: ${c.dni}` : ''}{' '}
+                      {c.role === 'admin' ? '[Admin]' : ''}
                     </option>
                   ))}
                 </select>
                 <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
-                  Al asignarlo como delegado, tendrá permiso para ingresar al panel de administración únicamente a su categoría.
+                  Al asignarlo como delegado, tendrá permiso para ingresar al panel de
+                  administración únicamente a su categoría.
                 </span>
               </div>
             ) : (
-              <div style={{ background: 'var(--color-surface-2)', padding: '10px 14px', borderRadius: '8px' }}>
-                <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
+              <div
+                style={{
+                  background: 'var(--color-surface-2)',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    color: 'var(--color-text-muted)',
+                    textTransform: 'uppercase',
+                    fontWeight: 700,
+                  }}
+                >
                   Usuario Asignado
                 </span>
-                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-text-primary)', marginTop: '2px' }}>
+                <div
+                  style={{
+                    fontSize: '1rem',
+                    fontWeight: 700,
+                    color: 'var(--color-text-primary)',
+                    marginTop: '2px',
+                  }}
+                >
                   {rolesMap[editingUserId]?.userFullName}
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
@@ -529,7 +664,9 @@ export default function RolesAdminPage() {
                       style={{
                         padding: '10px',
                         borderRadius: '8px',
-                        border: isSelected ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+                        border: isSelected
+                          ? '2px solid var(--color-primary)'
+                          : '1px solid var(--color-border)',
                         background: isSelected ? 'rgba(37, 99, 235, 0.08)' : 'var(--color-surface)',
                         color: 'var(--color-text-primary)',
                         textAlign: 'left',
@@ -570,7 +707,15 @@ export default function RolesAdminPage() {
                 4. Módulos que puede gestionar para esta categoría:
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={permissions.matches}
@@ -578,15 +723,33 @@ export default function RolesAdminPage() {
                   />
                   <span>⚽ Fixture y Resultados</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={permissions.standings}
-                    onChange={(e) => setPermissions({ ...permissions, standings: e.target.checked })}
+                    onChange={(e) =>
+                      setPermissions({ ...permissions, standings: e.target.checked })
+                    }
                   />
                   <span>🏆 Tabla de Posiciones</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={permissions.scorers}
@@ -594,7 +757,15 @@ export default function RolesAdminPage() {
                   />
                   <span>🎯 Tabla de Goleadores</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={permissions.cards ?? true}
@@ -602,7 +773,15 @@ export default function RolesAdminPage() {
                   />
                   <span>🟨 Tarjetas y Sanciones</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={permissions.roster}
@@ -610,7 +789,15 @@ export default function RolesAdminPage() {
                   />
                   <span>🏃 Plantel y Jugadores</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={permissions.news}
@@ -618,7 +805,15 @@ export default function RolesAdminPage() {
                   />
                   <span>📰 Noticias de la categoría</span>
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', cursor: 'pointer' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.82rem',
+                    cursor: 'pointer',
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={permissions.gallery}
@@ -630,7 +825,14 @@ export default function RolesAdminPage() {
             </div>
 
             {/* Botones de acción */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: 'var(--space-2)' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                gap: '10px',
+                marginTop: 'var(--space-2)',
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
@@ -644,7 +846,11 @@ export default function RolesAdminPage() {
                 className="btn btn-primary"
                 disabled={saving || (!editingUserId && !selectedUserId)}
               >
-                {saving ? 'Guardando...' : editingUserId ? 'Guardar Cambios' : 'Confirmar y Asignar Rol'}
+                {saving
+                  ? 'Guardando...'
+                  : editingUserId
+                    ? 'Guardar Cambios'
+                    : 'Confirmar y Asignar Rol'}
               </button>
             </div>
           </form>

@@ -104,9 +104,9 @@
 .kits-section {
   position: relative;
   padding: var(--space-20) 0;
-  background: radial-gradient(circle at 50% 15%, rgba(229, 37, 33, 0.18) 0%, transparent 55%),
-              radial-gradient(circle at 85% 80%, rgba(185, 28, 28, 0.14) 0%, transparent 50%),
-              #08080a;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(229, 37, 33, 0.18) 0%, transparent 55%),
+    radial-gradient(circle at 85% 80%, rgba(185, 28, 28, 0.14) 0%, transparent 50%), #08080a;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
@@ -167,8 +167,12 @@
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 30px;
   padding: 12px;
-  box-shadow: 0 30px 80px -15px rgba(0, 0, 0, 0.85), 0 0 45px rgba(0, 0, 0, 0.4);
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
+  box-shadow:
+    0 30px 80px -15px rgba(0, 0, 0, 0.85),
+    0 0 45px rgba(0, 0, 0, 0.4);
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s ease;
   overflow: visible;
 }
 
@@ -197,7 +201,9 @@
   height: 100%;
   object-fit: contain;
   border-radius: 22px;
-  transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    opacity 0.45s ease,
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   display: block;
 }
 
@@ -248,7 +254,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 26px rgba(229, 37, 33, 0.4);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.6),
+    0 0 26px rgba(229, 37, 33, 0.4);
   z-index: 10;
   transition: transform 0.3s ease;
 }
@@ -361,7 +369,9 @@
   background: linear-gradient(135deg, rgba(229, 37, 33, 0.6) 0%, rgba(18, 18, 22, 0.95) 100%);
   color: #ffffff;
   border-color: #e52521;
-  box-shadow: 0 0 24px rgba(229, 37, 33, 0.5), inset 0 0 12px rgba(229, 37, 33, 0.25);
+  box-shadow:
+    0 0 24px rgba(229, 37, 33, 0.5),
+    inset 0 0 12px rgba(229, 37, 33, 0.25);
 }
 
 .hero-kit-pill-icon {

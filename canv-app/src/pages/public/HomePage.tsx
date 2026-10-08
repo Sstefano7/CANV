@@ -8,7 +8,6 @@ import {
   Trophy,
   Star,
   Users,
-  Newspaper,
   Check,
   ShoppingBag,
   ChevronRight,
@@ -300,20 +299,36 @@ export default function HomePage() {
                   Próximo Partido
                 </div>
                 <div className="ticker-match">
-                  <span className="ticker-team" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <img src="/escudo.png" alt="CANV" style={{ width: 18, height: 18, objectFit: 'contain' }} />
+                  <span
+                    className="ticker-team"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <img
+                      src="/escudo.png"
+                      alt="CANV"
+                      style={{ width: 18, height: 18, objectFit: 'contain' }}
+                    />
                     C.A.N.V.
                   </span>
                   <div className="ticker-vs">
                     <span className="vs-text">vs</span>
                     <div className="ticker-date">{formatMatchDate(featuredMatch.match_date)}</div>
                   </div>
-                  <span className="ticker-team" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span
+                    className="ticker-team"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
                     {featuredMatch.opponent_logo_url && (
                       <img
                         src={featuredMatch.opponent_logo_url}
                         alt={featuredMatch.opponent_name}
-                        style={{ width: 18, height: 18, objectFit: 'contain', borderRadius: '50%', background: '#fff' }}
+                        style={{
+                          width: 18,
+                          height: 18,
+                          objectFit: 'contain',
+                          borderRadius: '50%',
+                          background: '#fff',
+                        }}
                       />
                     )}
                     {featuredMatch.opponent_name}
@@ -370,12 +385,16 @@ export default function HomePage() {
               La Piel del <span style={{ color: 'var(--color-primary-light)' }}>C.A.N.V.</span>
             </h2>
             <p className="kits-header-desc">
-              Diseñada para la alta competencia y el sentido de pertenencia. Conocé los conjuntos oficiales que visten a cada una de nuestras divisiones con orgullo rojinegro.
+              Diseñada para la alta competencia y el sentido de pertenencia. Conocé los conjuntos
+              oficiales que visten a cada una de nuestras divisiones con orgullo rojinegro.
             </p>
           </div>
 
           {/* 1. SHOWCASE CENTRADO — CONJUNTO COMPLETO */}
-          <div className="kits-center-showcase-wrap animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+          <div
+            className="kits-center-showcase-wrap animate-fade-in-up"
+            style={{ animationDelay: '100ms' }}
+          >
             <div
               className="hero-kit-showcase"
               onMouseEnter={() => setIsHovered(true)}
@@ -427,7 +446,10 @@ export default function HomePage() {
           </div>
 
           {/* 2. SELECTOR DE CATEGORÍA Y DETALLES DEBAJO DEL SHOWCASE */}
-          <div className="kits-below-showcase animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+          <div
+            className="kits-below-showcase animate-fade-in-up"
+            style={{ animationDelay: '200ms' }}
+          >
             <div className="hero-kit-pills-label">
               <span>Elegí una categoría para explorar</span>
             </div>
@@ -470,12 +492,8 @@ export default function HomePage() {
             {/* Ficha técnica y atributos oficiales */}
             <div className="kits-details-box">
               <div className="hero-kit-info-tag">{activeKit.tag}</div>
-              <h3 className="kits-details-title">
-                Conjunto Oficial {activeKit.label}
-              </h3>
-              <p className="kits-details-desc">
-                {activeKit.description}
-              </p>
+              <h3 className="kits-details-title">Conjunto Oficial {activeKit.label}</h3>
+              <p className="kits-details-desc">{activeKit.description}</p>
 
               <div className="kits-specs-grid">
                 <div className="kits-spec-card">
@@ -773,7 +791,13 @@ export default function HomePage() {
                               src={match.opponent_logo_url}
                               alt={match.opponent_name}
                               className="match-team-logo"
-                              style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: '50%', background: '#fff' }}
+                              style={{
+                                width: 32,
+                                height: 32,
+                                objectFit: 'contain',
+                                borderRadius: '50%',
+                                background: '#fff',
+                              }}
                             />
                           ) : (
                             <div className="match-team-placeholder-logo">
@@ -850,7 +874,13 @@ export default function HomePage() {
                                 src={match.opponent_logo_url}
                                 alt={match.opponent_name}
                                 className="match-team-logo"
-                                style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: '50%', background: '#fff' }}
+                                style={{
+                                  width: 32,
+                                  height: 32,
+                                  objectFit: 'contain',
+                                  borderRadius: '50%',
+                                  background: '#fff',
+                                }}
                               />
                             ) : (
                               <div className="match-team-placeholder-logo">
@@ -927,11 +957,14 @@ export default function HomePage() {
                 >
                   Temporada Oficial 2026 • Liga Federalense
                 </span>
-                <h4 style={{ margin: '2px 0 0', fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+                <h4
+                  style={{ margin: '2px 0 0', fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}
+                >
                   Tabla de Posiciones y Goleadores Oficiales
                 </h4>
                 <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#cbd5e1' }}>
-                  Consultá las posiciones de Primera División, Reserva Sub-25 y Femenino con todos los clubes regionales y sus escudos.
+                  Consultá las posiciones de Primera División, Reserva Sub-25 y Femenino con todos
+                  los clubes regionales y sus escudos.
                 </p>
               </div>
             </div>

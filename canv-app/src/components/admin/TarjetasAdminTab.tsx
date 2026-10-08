@@ -4,20 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/admin/AdminToast';
 import AdminModal from '../../components/admin/AdminModal';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
-import {
-  Shield,
-  Plus,
-  Trash2,
-  Edit,
-  AlertCircle,
-  CheckCircle,
-  Calendar,
-  Filter,
-  User,
-  Clock,
-  ChevronDown,
-  Search,
-} from '../../icons';
+import { Shield, Plus, Trash2, Edit, AlertCircle, CheckCircle, Filter, Search } from '../../icons';
 import {
   fetchMatchCards,
   addCardEvent,
@@ -30,7 +17,7 @@ import {
   type MatchCardEvent,
   type PlayerCardSummary,
 } from '../../lib/cardsService';
-import { DELEGATE_CATEGORIES, type DelegatedCategory } from '../../lib/delegatesService';
+import { DELEGATE_CATEGORIES } from '../../lib/delegatesService';
 import { isSameCategory } from '../../lib/tournamentService';
 
 const FECHAS_PRESET = Array.from({ length: 18 }, (_, i) => `Fecha ${i + 1}`);
@@ -45,6 +32,16 @@ const RIVALES_DEFAULT = [
   'Ferrocarril',
   'Juventud Unida',
 ];
+
+interface RosterJugadorRow {
+  id: string;
+  full_name: string;
+  shirt_number?: number | null;
+  disciplinas?:
+    | { category?: string | null; name?: string | null }
+    | { category?: string | null; name?: string | null }[]
+    | null;
+}
 
 export default function TarjetasAdminTab() {
   const { isDelegado, delegatedCategory } = useAuth();
@@ -122,9 +119,16 @@ export default function TarjetasAdminTab() {
         .order('shirt_number', { ascending: true });
 
       if (!error && data) {
-        const filtered = (data as any[]).filter((j) =>
-          isSameCategory(j.disciplinas?.category || j.disciplinas?.name, cat),
-        );
+        const filtered = (data as unknown as RosterJugadorRow[])
+          .filter((j) => {
+            const disc = Array.isArray(j.disciplinas) ? j.disciplinas[0] : j.disciplinas;
+            return isSameCategory(disc?.category || disc?.name, cat);
+          })
+          .map((j) => ({
+            id: j.id,
+            full_name: j.full_name,
+            shirt_number: j.shirt_number ?? undefined,
+          }));
         setRosterPlayers(filtered);
       }
     } catch {
@@ -240,7 +244,9 @@ export default function TarjetasAdminTab() {
 
     setFormFechaPartido(card.fecha_partido || new Date().toISOString().split('T')[0]);
     setFormSancionFechas(card.sancion_fechas || 1);
-    setFormEstadoSancion(card.estado_sancion || (card.tipo_tarjeta === 'roja' ? 'activa' : 'sin_sancion'));
+    setFormEstadoSancion(
+      card.estado_sancion || (card.tipo_tarjeta === 'roja' ? 'activa' : 'sin_sancion'),
+    );
     setModalOpen(true);
   };
 
@@ -354,18 +360,42 @@ export default function TarjetasAdminTab() {
         }}
       >
         <div>
-          <h2 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h2
+            style={{
+              fontSize: 'var(--text-xl)',
+              fontWeight: 800,
+              margin: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
             <span>🟨🟥</span> Control de Tarjetas y Sanciones
           </h2>
-          <p style={{ margin: '4px 0 0', fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
+          <p
+            style={{
+              margin: '4px 0 0',
+              fontSize: 'var(--text-sm)',
+              color: 'var(--color-text-muted)',
+            }}
+          >
             Llevá la cuenta de amonestaciones y expulsiones por jugador y por fecha
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+        <div
+          style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}
+        >
           {/* Selector de Categoría */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+            <span
+              style={{
+                fontSize: 'var(--text-xs)',
+                fontWeight: 700,
+                color: 'var(--color-text-muted)',
+                textTransform: 'uppercase',
+              }}
+            >
               Categoría:
             </span>
             {isDelegado && delegatedCategory ? (
@@ -422,11 +452,23 @@ export default function TarjetasAdminTab() {
           marginBottom: 'var(--space-6)',
         }}
       >
-        <div className="admin-card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid #eab308' }}>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+        <div
+          className="admin-card"
+          style={{ padding: 'var(--space-4)', borderLeft: '4px solid #eab308' }}
+        >
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+            }}
+          >
             Tarjetas Amarillas
           </div>
-          <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#ca8a04', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#ca8a04', marginTop: 4 }}
+          >
             {stats.totalAmarillas}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -434,11 +476,23 @@ export default function TarjetasAdminTab() {
           </div>
         </div>
 
-        <div className="admin-card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid #ef4444' }}>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+        <div
+          className="admin-card"
+          style={{ padding: 'var(--space-4)', borderLeft: '4px solid #ef4444' }}
+        >
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+            }}
+          >
             Tarjetas Rojas
           </div>
-          <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#dc2626', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#dc2626', marginTop: 4 }}
+          >
             {stats.totalRojas}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -446,11 +500,23 @@ export default function TarjetasAdminTab() {
           </div>
         </div>
 
-        <div className="admin-card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid #f97316' }}>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+        <div
+          className="admin-card"
+          style={{ padding: 'var(--space-4)', borderLeft: '4px solid #f97316' }}
+        >
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+            }}
+          >
             En riesgo (4 amarillas)
           </div>
-          <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#ea580c', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#ea580c', marginTop: 4 }}
+          >
             {stats.enCapilla}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -458,11 +524,23 @@ export default function TarjetasAdminTab() {
           </div>
         </div>
 
-        <div className="admin-card" style={{ padding: 'var(--space-4)', borderLeft: '4px solid #b91c1c' }}>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+        <div
+          className="admin-card"
+          style={{ padding: 'var(--space-4)', borderLeft: '4px solid #b91c1c' }}
+        >
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+            }}
+          >
             Suspendidos
           </div>
-          <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#991b1b', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-2xl)', fontWeight: 900, color: '#991b1b', marginTop: 4 }}
+          >
             {stats.suspendidos}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -527,7 +605,10 @@ export default function TarjetasAdminTab() {
       {/* ── VISTA 1: TABLA ACUMULADA POR JUGADOR ── */}
       {subView === 'jugadores' && (
         <div className="admin-card">
-          <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div
+            className="admin-card-header"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
             <h3 className="admin-card-title" style={{ fontSize: 'var(--text-base)' }}>
               Tabla Acumulada de Tarjetas — {selectedCategory}
             </h3>
@@ -542,170 +623,199 @@ export default function TarjetasAdminTab() {
                 <span className="spinner" style={{ width: 32, height: 32, borderWidth: 3 }} />
               </div>
             ) : filteredSummaries.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--color-text-muted)' }}>
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: 'var(--space-8)',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
                 No se registraron amonestaciones ni expulsiones para {selectedCategory}.
               </div>
             ) : (
               <div className="admin-table-wrap">
                 <table className="admin-table">
                   <thead>
-                  <tr>
-                    <th>Jugador</th>
-                    <th style={{ textAlign: 'center' }}>Dorsal</th>
-                    <th style={{ textAlign: 'center' }}>🟨 Amarillas</th>
-                    <th style={{ textAlign: 'center' }}>🟥 Rojas</th>
-                    <th>Estado Disciplinario</th>
-                    <th style={{ textAlign: 'center' }}>Total</th>
-                    <th style={{ textAlign: 'right' }}>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredSummaries.map((p) => {
-                    const isSuspendido = p.estado === 'suspendido';
-                    const isEnCapilla = p.estado === 'en_capilla';
+                    <tr>
+                      <th>Jugador</th>
+                      <th style={{ textAlign: 'center' }}>Dorsal</th>
+                      <th style={{ textAlign: 'center' }}>🟨 Amarillas</th>
+                      <th style={{ textAlign: 'center' }}>🟥 Rojas</th>
+                      <th>Estado Disciplinario</th>
+                      <th style={{ textAlign: 'center' }}>Total</th>
+                      <th style={{ textAlign: 'right' }}>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredSummaries.map((p) => {
+                      const isSuspendido = p.estado === 'suspendido';
+                      const isEnCapilla = p.estado === 'en_capilla';
 
-                    return (
-                      <tr
-                        key={p.jugador_nombre}
-                        style={{
-                          background: isSuspendido
-                            ? 'rgba(239, 68, 68, 0.05)'
-                            : isEnCapilla
-                              ? 'rgba(249, 115, 22, 0.05)'
-                              : undefined,
-                        }}
-                      >
-                        <td>
-                          <div style={{ fontWeight: 700, color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                            {p.jugador_nombre}
-                            <span style={{ fontSize: '10px', background: 'var(--color-surface-2)', padding: '1px 5px', borderRadius: 4, color: 'var(--color-text-muted)' }}>
-                              {p.equipo}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                            {p.tarjetas.length} registro{p.tarjetas.length > 1 ? 's' : ''} en el torneo
-                          </div>
-                        </td>
+                      return (
+                        <tr
+                          key={p.jugador_nombre}
+                          style={{
+                            background: isSuspendido
+                              ? 'rgba(239, 68, 68, 0.05)'
+                              : isEnCapilla
+                                ? 'rgba(249, 115, 22, 0.05)'
+                                : undefined,
+                          }}
+                        >
+                          <td>
+                            <div
+                              style={{
+                                fontWeight: 700,
+                                color: 'var(--color-text)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 6,
+                              }}
+                            >
+                              {p.jugador_nombre}
+                              <span
+                                style={{
+                                  fontSize: '10px',
+                                  background: 'var(--color-surface-2)',
+                                  padding: '1px 5px',
+                                  borderRadius: 4,
+                                  color: 'var(--color-text-muted)',
+                                }}
+                              >
+                                {p.equipo}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                              {p.tarjetas.length} registro{p.tarjetas.length > 1 ? 's' : ''} en el
+                              torneo
+                            </div>
+                          </td>
 
-                        <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--color-text-muted)' }}>
-                          {p.dorsal ? `#${p.dorsal}` : '—'}
-                        </td>
-
-                        <td style={{ textAlign: 'center' }}>
-                          <span
+                          <td
                             style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              minWidth: 26,
-                              height: 26,
-                              padding: '0 6px',
-                              borderRadius: 4,
-                              background: '#fef08a',
-                              color: '#854d0e',
-                              fontWeight: 900,
-                              fontSize: 'var(--text-sm)',
-                              border: '1px solid #eab308',
+                              textAlign: 'center',
+                              fontWeight: 700,
+                              color: 'var(--color-text-muted)',
                             }}
                           >
-                            {p.amarillas}
-                          </span>
-                        </td>
+                            {p.dorsal ? `#${p.dorsal}` : '—'}
+                          </td>
 
-                        <td style={{ textAlign: 'center' }}>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              minWidth: 26,
-                              height: 26,
-                              padding: '0 6px',
-                              borderRadius: 4,
-                              background: p.rojas > 0 ? '#fecaca' : '#f1f5f9',
-                              color: p.rojas > 0 ? '#b91c1c' : '#94a3b8',
-                              fontWeight: 900,
-                              fontSize: 'var(--text-sm)',
-                              border: p.rojas > 0 ? '1px solid #ef4444' : '1px solid #e2e8f0',
-                            }}
-                          >
-                            {p.rojas}
-                          </span>
-                        </td>
-
-                        <td>
-                          {isSuspendido ? (
+                          <td style={{ textAlign: 'center' }}>
                             <span
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: 4,
-                                padding: '3px 8px',
-                                borderRadius: 12,
-                                background: '#fee2e2',
-                                color: '#b91c1c',
-                                fontWeight: 700,
-                                fontSize: '11px',
+                                justifyContent: 'center',
+                                minWidth: 26,
+                                height: 26,
+                                padding: '0 6px',
+                                borderRadius: 4,
+                                background: '#fef08a',
+                                color: '#854d0e',
+                                fontWeight: 900,
+                                fontSize: 'var(--text-sm)',
+                                border: '1px solid #eab308',
                               }}
                             >
-                              <AlertCircle size={13} /> {p.motivo_estado}
+                              {p.amarillas}
                             </span>
-                          ) : isEnCapilla ? (
+                          </td>
+
+                          <td style={{ textAlign: 'center' }}>
                             <span
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
-                                gap: 4,
-                                padding: '3px 8px',
-                                borderRadius: 12,
-                                background: '#ffedd5',
-                                color: '#c2410c',
-                                fontWeight: 700,
-                                fontSize: '11px',
+                                justifyContent: 'center',
+                                minWidth: 26,
+                                height: 26,
+                                padding: '0 6px',
+                                borderRadius: 4,
+                                background: p.rojas > 0 ? '#fecaca' : '#f1f5f9',
+                                color: p.rojas > 0 ? '#b91c1c' : '#94a3b8',
+                                fontWeight: 900,
+                                fontSize: 'var(--text-sm)',
+                                border: p.rojas > 0 ? '1px solid #ef4444' : '1px solid #e2e8f0',
                               }}
                             >
-                              <AlertCircle size={13} /> En riesgo (4 amonestaciones)
+                              {p.rojas}
                             </span>
-                          ) : (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '3px 8px',
-                                borderRadius: 12,
-                                background: '#dcfce7',
-                                color: '#15803d',
-                                fontWeight: 600,
-                                fontSize: '11px',
-                              }}
+                          </td>
+
+                          <td>
+                            {isSuspendido ? (
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '3px 8px',
+                                  borderRadius: 12,
+                                  background: '#fee2e2',
+                                  color: '#b91c1c',
+                                  fontWeight: 700,
+                                  fontSize: '11px',
+                                }}
+                              >
+                                <AlertCircle size={13} /> {p.motivo_estado}
+                              </span>
+                            ) : isEnCapilla ? (
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '3px 8px',
+                                  borderRadius: 12,
+                                  background: '#ffedd5',
+                                  color: '#c2410c',
+                                  fontWeight: 700,
+                                  fontSize: '11px',
+                                }}
+                              >
+                                <AlertCircle size={13} /> En riesgo (4 amonestaciones)
+                              </span>
+                            ) : (
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: '3px 8px',
+                                  borderRadius: 12,
+                                  background: '#dcfce7',
+                                  color: '#15803d',
+                                  fontWeight: 600,
+                                  fontSize: '11px',
+                                }}
+                              >
+                                <CheckCircle size={13} /> Habilitado
+                              </span>
+                            )}
+                          </td>
+
+                          <td style={{ textAlign: 'center', fontWeight: 700 }}>
+                            {p.total_tarjetas}
+                          </td>
+
+                          <td style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => setHistoryModalPlayer(p)}
+                              style={{ fontSize: '11px', padding: '3px 8px' }}
                             >
-                              <CheckCircle size={13} /> Habilitado
-                            </span>
-                          )}
-                        </td>
-
-                        <td style={{ textAlign: 'center', fontWeight: 700 }}>
-                          {p.total_tarjetas}
-                        </td>
-
-                        <td style={{ textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm"
-                            onClick={() => setHistoryModalPlayer(p)}
-                            style={{ fontSize: '11px', padding: '3px 8px' }}
-                          >
-                            Ver Historial ({p.tarjetas.length})
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                              Ver Historial ({p.tarjetas.length})
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -727,7 +837,9 @@ export default function TarjetasAdminTab() {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               <Filter size={14} color="var(--color-text-muted)" />
-              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700 }}>Filtrar por Fecha:</span>
+              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700 }}>
+                Filtrar por Fecha:
+              </span>
               <select
                 className="admin-select"
                 style={{ fontSize: 'var(--text-xs)', height: 32 }}
@@ -749,7 +861,7 @@ export default function TarjetasAdminTab() {
                 className="admin-select"
                 style={{ fontSize: 'var(--text-xs)', height: 32 }}
                 value={filtroTipo}
-                onChange={(e) => setFiltroTipo(e.target.value as any)}
+                onChange={(e) => setFiltroTipo(e.target.value as 'todas' | 'amarilla' | 'roja')}
               >
                 <option value="todas">Amarillas y Rojas</option>
                 <option value="amarilla">Solo Amarillas</option>
@@ -761,155 +873,173 @@ export default function TarjetasAdminTab() {
           <div className="admin-card">
             <div className="admin-card-body" style={{ padding: 0 }}>
               {filteredTimelineCards.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--color-text-muted)' }}>
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: 'var(--space-8)',
+                    color: 'var(--color-text-muted)',
+                  }}
+                >
                   No hay tarjetas que coincidan con los filtros seleccionados.
                 </div>
               ) : (
                 <div className="admin-table-wrap">
                   <table className="admin-table">
                     <thead>
-                    <tr>
-                      <th>Fecha / Partido</th>
-                      <th>Jugador</th>
-                      <th style={{ textAlign: 'center' }}>Tarjeta</th>
-                      <th style={{ textAlign: 'center' }}>Minuto</th>
-                      <th>Motivo / Causa</th>
-                      <th>Sanción Disciplinaria</th>
-                      <th style={{ textAlign: 'right' }}>Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTimelineCards.map((card) => {
-                      const isRoja = card.tipo_tarjeta === 'roja';
-                      return (
-                        <tr key={card.id}>
-                          <td>
-                            <div style={{ fontWeight: 700, color: 'var(--color-text)' }}>
-                              {card.fecha_numero}
-                            </div>
-                            <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                              {card.partido} {card.fecha_partido ? `(${card.fecha_partido})` : ''}
-                            </div>
-                          </td>
-
-                          <td>
-                            <div style={{ fontWeight: 600 }}>{card.jugador_nombre}</div>
-                            {card.dorsal && (
-                              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                                Camiseta #{card.dorsal}
+                      <tr>
+                        <th>Fecha / Partido</th>
+                        <th>Jugador</th>
+                        <th style={{ textAlign: 'center' }}>Tarjeta</th>
+                        <th style={{ textAlign: 'center' }}>Minuto</th>
+                        <th>Motivo / Causa</th>
+                        <th>Sanción Disciplinaria</th>
+                        <th style={{ textAlign: 'right' }}>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredTimelineCards.map((card) => {
+                        const isRoja = card.tipo_tarjeta === 'roja';
+                        return (
+                          <tr key={card.id}>
+                            <td>
+                              <div style={{ fontWeight: 700, color: 'var(--color-text)' }}>
+                                {card.fecha_numero}
                               </div>
-                            )}
-                          </td>
+                              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                                {card.partido} {card.fecha_partido ? `(${card.fecha_partido})` : ''}
+                              </div>
+                            </td>
 
-                          <td style={{ textAlign: 'center' }}>
-                            {isRoja ? (
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  background: '#fee2e2',
-                                  color: '#b91c1c',
-                                  padding: '2px 8px',
-                                  borderRadius: 4,
-                                  fontWeight: 800,
-                                  fontSize: '11px',
-                                  border: '1px solid #ef4444',
-                                }}
-                              >
-                                🟥 ROJA
-                              </span>
-                            ) : (
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  background: '#fef08a',
-                                  color: '#854d0e',
-                                  padding: '2px 8px',
-                                  borderRadius: 4,
-                                  fontWeight: 800,
-                                  fontSize: '11px',
-                                  border: '1px solid #eab308',
-                                }}
-                              >
-                                🟨 AMARILLA
-                              </span>
-                            )}
-                          </td>
+                            <td>
+                              <div style={{ fontWeight: 600 }}>{card.jugador_nombre}</div>
+                              {card.dorsal && (
+                                <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                                  Camiseta #{card.dorsal}
+                                </div>
+                              )}
+                            </td>
 
-                          <td style={{ textAlign: 'center', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-                            {card.minuto || '—'}
-                          </td>
-
-                          <td style={{ fontSize: 'var(--text-xs)', maxWidth: 220 }}>
-                            {card.motivo || 'Sin motivo especificado'}
-                          </td>
-
-                          <td>
-                            {isRoja ? (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <td style={{ textAlign: 'center' }}>
+                              {isRoja ? (
                                 <span
                                   style={{
-                                    fontSize: '11px',
-                                    fontWeight: 700,
-                                    padding: '2px 6px',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    background: '#fee2e2',
+                                    color: '#b91c1c',
+                                    padding: '2px 8px',
                                     borderRadius: 4,
-                                    background: card.estado_sancion === 'cumplida' ? '#dcfce7' : '#fee2e2',
-                                    color: card.estado_sancion === 'cumplida' ? '#15803d' : '#b91c1c',
+                                    fontWeight: 800,
+                                    fontSize: '11px',
+                                    border: '1px solid #ef4444',
                                   }}
                                 >
-                                  {card.estado_sancion === 'cumplida'
-                                    ? 'Sanción Cumplida'
-                                    : `${card.sancion_fechas || 1} fecha(s) activa`}
+                                  🟥 ROJA
                                 </span>
+                              ) : (
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    background: '#fef08a',
+                                    color: '#854d0e',
+                                    padding: '2px 8px',
+                                    borderRadius: 4,
+                                    fontWeight: 800,
+                                    fontSize: '11px',
+                                    border: '1px solid #eab308',
+                                  }}
+                                >
+                                  🟨 AMARILLA
+                                </span>
+                              )}
+                            </td>
+
+                            <td
+                              style={{
+                                textAlign: 'center',
+                                fontWeight: 600,
+                                color: 'var(--color-text-muted)',
+                              }}
+                            >
+                              {card.minuto || '—'}
+                            </td>
+
+                            <td style={{ fontSize: 'var(--text-xs)', maxWidth: 220 }}>
+                              {card.motivo || 'Sin motivo especificado'}
+                            </td>
+
+                            <td>
+                              {isRoja ? (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  <span
+                                    style={{
+                                      fontSize: '11px',
+                                      fontWeight: 700,
+                                      padding: '2px 6px',
+                                      borderRadius: 4,
+                                      background:
+                                        card.estado_sancion === 'cumplida' ? '#dcfce7' : '#fee2e2',
+                                      color:
+                                        card.estado_sancion === 'cumplida' ? '#15803d' : '#b91c1c',
+                                    }}
+                                  >
+                                    {card.estado_sancion === 'cumplida'
+                                      ? 'Sanción Cumplida'
+                                      : `${card.sancion_fechas || 1} fecha(s) activa`}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleSancion(card)}
+                                    className="btn btn-outline btn-sm"
+                                    style={{ fontSize: '10px', padding: '1px 5px' }}
+                                    title="Conmutar estado de cumplimiento"
+                                  >
+                                    {card.estado_sancion === 'cumplida'
+                                      ? 'Reactivar'
+                                      : 'Marcar cumplida'}
+                                  </button>
+                                </div>
+                              ) : (
+                                <span
+                                  style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}
+                                >
+                                  Acumulativa
+                                </span>
+                              )}
+                            </td>
+
+                            <td style={{ textAlign: 'right' }}>
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
                                 <button
                                   type="button"
-                                  onClick={() => handleToggleSancion(card)}
                                   className="btn btn-outline btn-sm"
-                                  style={{ fontSize: '10px', padding: '1px 5px' }}
-                                  title="Conmutar estado de cumplimiento"
+                                  onClick={() => openEditModal(card)}
+                                  style={{ padding: '3px 6px' }}
+                                  title="Editar tarjeta"
                                 >
-                                  {card.estado_sancion === 'cumplida' ? 'Reactivar' : 'Marcar cumplida'}
+                                  <Edit size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => setConfirmDeleteId(card.id)}
+                                  style={{ padding: '3px 6px' }}
+                                  title="Eliminar tarjeta"
+                                >
+                                  <Trash2 size={13} />
                                 </button>
                               </div>
-                            ) : (
-                              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                                Acumulativa
-                              </span>
-                            )}
-                          </td>
-
-                          <td style={{ textAlign: 'right' }}>
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                onClick={() => openEditModal(card)}
-                                style={{ padding: '3px 6px' }}
-                                title="Editar tarjeta"
-                              >
-                                <Edit size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-danger btn-sm"
-                                onClick={() => setConfirmDeleteId(card.id)}
-                                style={{ padding: '3px 6px' }}
-                                title="Eliminar tarjeta"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -921,7 +1051,10 @@ export default function TarjetasAdminTab() {
         onClose={() => setModalOpen(false)}
         title={editingCard ? 'Editar Tarjeta' : 'Registrar Amonestación o Expulsión'}
       >
-        <form onSubmit={handleSubmitCard} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <form
+          onSubmit={handleSubmitCard}
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+        >
           {/* Info de Categoría */}
           <div
             style={{
@@ -934,10 +1067,23 @@ export default function TarjetasAdminTab() {
             }}
           >
             <div>
-              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
+              <span
+                style={{
+                  fontSize: '11px',
+                  color: 'var(--color-text-muted)',
+                  textTransform: 'uppercase',
+                  fontWeight: 700,
+                }}
+              >
                 Categoría
               </span>
-              <div style={{ fontWeight: 800, fontSize: 'var(--text-base)', color: 'var(--color-primary)' }}>
+              <div
+                style={{
+                  fontWeight: 800,
+                  fontSize: 'var(--text-base)',
+                  color: 'var(--color-primary)',
+                }}
+              >
                 {selectedCategory}
               </div>
             </div>
@@ -1010,16 +1156,21 @@ export default function TarjetasAdminTab() {
 
           {/* Selección de Jugador */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 4,
+              }}
+            >
               <label className="form-label" style={{ fontWeight: 700, margin: 0 }}>
                 Jugador *
               </label>
               {!editingCard && rosterPlayers.length > 0 && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setFormJugadorModo((m) => (m === 'roster' ? 'manual' : 'roster'))
-                  }
+                  onClick={() => setFormJugadorModo((m) => (m === 'roster' ? 'manual' : 'roster'))}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -1029,7 +1180,9 @@ export default function TarjetasAdminTab() {
                     cursor: 'pointer',
                   }}
                 >
-                  {formJugadorModo === 'roster' ? 'Escribir nombre manualmente' : 'Elegir del plantel oficial'}
+                  {formJugadorModo === 'roster'
+                    ? 'Escribir nombre manualmente'
+                    : 'Elegir del plantel oficial'}
                 </button>
               )}
             </div>
@@ -1059,7 +1212,9 @@ export default function TarjetasAdminTab() {
                 ))}
               </select>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 'var(--space-2)' }}>
+              <div
+                style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 'var(--space-2)' }}
+              >
                 <input
                   type="text"
                   className="form-input"
@@ -1211,7 +1366,9 @@ export default function TarjetasAdminTab() {
                   className="admin-select"
                   style={{ width: '100%' }}
                   value={formEstadoSancion}
-                  onChange={(e) => setFormEstadoSancion(e.target.value as any)}
+                  onChange={(e) =>
+                    setFormEstadoSancion(e.target.value as 'activa' | 'cumplida' | 'sin_sancion')
+                  }
                 >
                   <option value="activa">Activa (Inhabilitado para la próxima fecha)</option>
                   <option value="cumplida">Cumplida (Habilitado para jugar)</option>
@@ -1221,7 +1378,14 @@ export default function TarjetasAdminTab() {
           )}
 
           {/* Botones */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 'var(--space-2)',
+              marginTop: 'var(--space-3)',
+            }}
+          >
             <button
               type="button"
               className="btn btn-outline"
@@ -1295,8 +1459,22 @@ export default function TarjetasAdminTab() {
             </div>
 
             {/* Estado Actual */}
-            <div style={{ padding: 'var(--space-3)', borderRadius: 'var(--radius-md)', background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
-              <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
+            <div
+              style={{
+                padding: 'var(--space-3)',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--color-bg)',
+                border: '1px solid var(--color-border)',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: 'var(--color-text-muted)',
+                  textTransform: 'uppercase',
+                  fontWeight: 700,
+                }}
+              >
                 Situación Reglamentaria
               </div>
               <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)', marginTop: 2 }}>
@@ -1306,7 +1484,15 @@ export default function TarjetasAdminTab() {
 
             {/* Listado de tarjetas de este jugador */}
             <div>
-              <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 8, textTransform: 'uppercase' }}>
+              <div
+                style={{
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 700,
+                  color: 'var(--color-text-muted)',
+                  marginBottom: 8,
+                  textTransform: 'uppercase',
+                }}
+              >
                 Detalle por Partido:
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1325,7 +1511,8 @@ export default function TarjetasAdminTab() {
                   >
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
-                        {t.fecha_numero} {t.partido ? `— ${t.partido}` : ''} {t.minuto ? `(${t.minuto})` : ''}
+                        {t.fecha_numero} {t.partido ? `— ${t.partido}` : ''}{' '}
+                        {t.minuto ? `(${t.minuto})` : ''}
                       </div>
                       <div style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
                         {t.motivo || 'Sin motivo'} {t.fecha_partido ? `• ${t.fecha_partido}` : ''}
@@ -1359,7 +1546,9 @@ export default function TarjetasAdminTab() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
+            <div
+              style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}
+            >
               <button
                 type="button"
                 className="btn btn-secondary"

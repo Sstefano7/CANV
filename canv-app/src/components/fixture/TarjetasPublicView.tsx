@@ -3,10 +3,9 @@ import {
   fetchMatchCards,
   computePlayerCardSummaries,
   type MatchCardEvent,
-  type PlayerCardSummary,
 } from '../../lib/cardsService';
 import { isSameCategory } from '../../lib/tournamentService';
-import { AlertCircle, CheckCircle, Filter, Search, Calendar, Shield } from '../../icons';
+import { AlertCircle, CheckCircle, Filter, Search } from '../../icons';
 
 interface TarjetasPublicViewProps {
   activeCategory: string;
@@ -106,7 +105,10 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
       {/* ── Encabezado y Métricas ── */}
       <div style={{ marginBottom: 'var(--space-6)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 4 }}>
-          <h2 className="fixture-section-title" style={{ margin: 0, color: 'var(--color-primary)' }}>
+          <h2
+            className="fixture-section-title"
+            style={{ margin: 0, color: 'var(--color-primary)' }}
+          >
             🟨🟥 Tarjetas y Situación Disciplinaria
           </h2>
         </div>
@@ -134,10 +136,19 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
             padding: 'var(--space-4)',
           }}
         >
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+            }}
+          >
             Tarjetas Amarillas
           </div>
-          <div style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#ca8a04', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#ca8a04', marginTop: 4 }}
+          >
             {stats.totalAmarillas}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -154,10 +165,19 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
             padding: 'var(--space-4)',
           }}
         >
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+            }}
+          >
             Tarjetas Rojas
           </div>
-          <div style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#dc2626', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#dc2626', marginTop: 4 }}
+          >
             {stats.totalRojas}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -174,10 +194,19 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
             padding: 'var(--space-4)',
           }}
         >
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+            }}
+          >
             En riesgo (4 amarillas)
           </div>
-          <div style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#ea580c', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#ea580c', marginTop: 4 }}
+          >
             {stats.enCapilla}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -194,10 +223,19 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
             padding: 'var(--space-4)',
           }}
         >
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--color-text-muted)',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+            }}
+          >
             Suspendidos
           </div>
-          <div style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#991b1b', marginTop: 4 }}>
+          <div
+            style={{ fontSize: 'var(--text-3xl)', fontWeight: 900, color: '#991b1b', marginTop: 4 }}
+          >
             {stats.suspendidos}
           </div>
           <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginTop: 2 }}>
@@ -280,7 +318,9 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
               background: 'var(--color-surface-2, #f8fafc)',
             }}
           >
-            <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}>
+            <span
+              style={{ fontWeight: 700, fontSize: 'var(--text-sm)', color: 'var(--color-text)' }}
+            >
               Acumulación Individual de Tarjetas
             </span>
             <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
@@ -289,7 +329,13 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
           </div>
 
           {filteredSummaries.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--color-text-muted)' }}>
+            <div
+              style={{
+                textAlign: 'center',
+                padding: 'var(--space-8)',
+                color: 'var(--color-text-muted)',
+              }}
+            >
               No se registran tarjetas para la categoría seleccionada.
             </div>
           ) : (
@@ -356,7 +402,13 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
                           </div>
                         </td>
 
-                        <td style={{ textAlign: 'center', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+                        <td
+                          style={{
+                            textAlign: 'center',
+                            fontWeight: 700,
+                            color: 'var(--color-text-muted)',
+                          }}
+                        >
                           {p.dorsal ? `#${p.dorsal}` : '—'}
                         </td>
 
@@ -454,9 +506,7 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
                           )}
                         </td>
 
-                        <td style={{ textAlign: 'center', fontWeight: 800 }}>
-                          {p.total_tarjetas}
-                        </td>
+                        <td style={{ textAlign: 'center', fontWeight: 800 }}>{p.total_tarjetas}</td>
                       </tr>
                     );
                   })}
@@ -508,7 +558,7 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
                 className="admin-select"
                 style={{ fontSize: 'var(--text-xs)', height: 32 }}
                 value={filterTipo}
-                onChange={(e) => setFilterTipo(e.target.value as any)}
+                onChange={(e) => setFilterTipo(e.target.value as 'todas' | 'amarilla' | 'roja')}
               >
                 <option value="todas">Amarillas y Rojas</option>
                 <option value="amarilla">Solo Amarillas</option>
@@ -527,7 +577,13 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
             }}
           >
             {filteredTimeline.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--color-text-muted)' }}>
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: 'var(--space-8)',
+                  color: 'var(--color-text-muted)',
+                }}
+              >
                 No hay tarjetas registradas para los filtros aplicados.
               </div>
             ) : (
@@ -562,7 +618,13 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
                               {c.jugador_nombre}
                             </strong>
                             {c.dorsal && (
-                              <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', display: 'block' }}>
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  color: 'var(--color-text-muted)',
+                                  display: 'block',
+                                }}
+                              >
                                 Camiseta #{c.dorsal}
                               </span>
                             )}
@@ -606,7 +668,13 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
                             )}
                           </td>
 
-                          <td style={{ textAlign: 'center', fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                          <td
+                            style={{
+                              textAlign: 'center',
+                              fontWeight: 600,
+                              color: 'var(--color-text-muted)',
+                            }}
+                          >
                             {c.minuto || '—'}
                           </td>
 
@@ -622,7 +690,8 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
                                   fontWeight: 700,
                                   padding: '2px 6px',
                                   borderRadius: 4,
-                                  background: c.estado_sancion === 'cumplida' ? '#dcfce7' : '#fee2e2',
+                                  background:
+                                    c.estado_sancion === 'cumplida' ? '#dcfce7' : '#fee2e2',
                                   color: c.estado_sancion === 'cumplida' ? '#15803d' : '#b91c1c',
                                 }}
                               >

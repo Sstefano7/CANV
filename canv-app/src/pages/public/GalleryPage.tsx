@@ -170,7 +170,9 @@ export default function GalleryPage() {
                     lineHeight: 1.5,
                   }}
                 >
-                  Un recorrido fotográfico por los momentos fundacionales, antiguos planteles, campeonatos memorables y figuras que construyeron la rica historia del Club Atlético Nueva Vizcaya.
+                  Un recorrido fotográfico por los momentos fundacionales, antiguos planteles,
+                  campeonatos memorables y figuras que construyeron la rica historia del Club
+                  Atlético Nueva Vizcaya.
                 </p>
               </div>
             </div>

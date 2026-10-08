@@ -259,7 +259,11 @@ export default function RosterPage() {
           >
             <div style={{ position: 'relative', maxHeight: '520px', overflow: 'hidden' }}>
               <img
-                src={categoryPhotos[activeCategory] || CATEGORY_PHOTO[activeCategory] || '/images/club/primera.jpg'}
+                src={
+                  categoryPhotos[activeCategory] ||
+                  CATEGORY_PHOTO[activeCategory] ||
+                  '/images/club/primera.jpg'
+                }
                 alt={`Plantel Oficial ${activeCategory}`}
                 style={{
                   width: '100%',

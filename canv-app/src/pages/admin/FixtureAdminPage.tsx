@@ -7,7 +7,7 @@ import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import ImageUpload from '../../components/admin/ImageUpload';
 import { formatMatchDate } from '../../utils/dateUtils';
-import { Calendar, Edit, Trash2, Trophy, Check, Clock, Plus, Shield, Target } from '../../icons';
+import { Calendar, Edit, Trash2, Trophy, Check, Plus, Target } from '../../icons';
 import { useAuth } from '../../context/AuthContext';
 import { logAuditEvent } from '../../lib/auditService';
 import {
@@ -15,24 +15,18 @@ import {
   serializeMatchScorers,
   fetchTournaments,
   persistTournaments,
-  fetchStandings,
-  persistStandings,
   fetchScorers,
   persistScorers,
   createNewTournament,
   syncTournamentWithMatches,
   STANDARD_REGIONAL_CLUBS,
-  DEFAULT_STANDINGS,
-  DEFAULT_SCORERS,
   INITIAL_TOURNAMENTS,
   TOURNAMENT_CATEGORIES,
   FORMAT_PRESETS,
   SCORERS_DISPLAY_OPTIONS,
   type TournamentFormat,
   isSameCategory,
-  normalizeCategory,
   type MatchGoal,
-  type StandingRow,
   type ScorerRow,
   type Tournament,
   type TournamentTeam,
@@ -83,7 +77,7 @@ const PRESET_OPPONENTS = [
   { name: 'Talleres', logo: '/images/escudos/Talleres.png' },
 ];
 
-function toDatetimeLocal(val: any): string {
+function toDatetimeLocal(val: string | number | Date | null | undefined): string {
   if (!val) return '';
   const d = new Date(val);
   if (isNaN(d.getTime())) return '';
@@ -121,7 +115,9 @@ export default function FixtureAdminPage() {
                 ? 'goleadores'
                 : 'tarjetas';
 
-  const [activeTab, setActiveTab] = useState<'partidos' | 'posiciones' | 'goleadores' | 'tarjetas'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'partidos' | 'posiciones' | 'goleadores' | 'tarjetas'>(
+    initialTab,
+  );
 
   useEffect(() => {
     const t = searchParams.get('tab');
@@ -181,7 +177,6 @@ export default function FixtureAdminPage() {
   // Torneos y Posiciones
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>('');
-  const [standings, setStandings] = useState<StandingRow[]>([]);
   const [scorers, setScorers] = useState<ScorerRow[]>([]);
   const [standingsCategory, setStandingsCategory] = useState('Primera División');
   const [scorersCategory, setScorersCategory] = useState('Primera División');
@@ -232,8 +227,16 @@ export default function FixtureAdminPage() {
     gc: 0,
   });
 
-  const [editingTeamLogo, setEditingTeamLogo] = useState<{ id: string; nombre: string; logo_url: string } | null>(null);
-  const [confirmDeleteTeam, setConfirmDeleteTeam] = useState<{ tournamentId: string; teamId: string; teamName: string } | null>(null);
+  const [editingTeamLogo, setEditingTeamLogo] = useState<{
+    id: string;
+    nombre: string;
+    logo_url: string;
+  } | null>(null);
+  const [confirmDeleteTeam, setConfirmDeleteTeam] = useState<{
+    tournamentId: string;
+    teamId: string;
+    teamName: string;
+  } | null>(null);
 
   // Modal de Nuevo Goleador
   const [showAddScorerModal, setShowAddScorerModal] = useState(false);
@@ -256,7 +259,6 @@ export default function FixtureAdminPage() {
         { data: dData, error: dError },
         { data: pData },
         tournamentsData,
-        standingsData,
         scorersData,
       ] = await Promise.all([
         db
@@ -274,7 +276,6 @@ export default function FixtureAdminPage() {
           .eq('is_archived', false)
           .order('full_name'),
         fetchTournaments(),
-        fetchStandings(),
         fetchScorers(),
       ]);
 
@@ -286,7 +287,6 @@ export default function FixtureAdminPage() {
       if (tournamentsData) {
         setTournaments(tournamentsData);
       }
-      if (standingsData) setStandings(standingsData);
       if (scorersData) setScorers(scorersData);
     } catch (err) {
       logAdminError('fetchData fixture', err);
@@ -309,13 +309,17 @@ export default function FixtureAdminPage() {
     }
   }, [isDelegado, delegatedCategory]);
 
-  const availableDisciplines = isDelegado && delegatedCategory
-    ? disciplines.filter((d) => isSameCategory(d.category || d.name, delegatedCategory))
-    : disciplines;
+  const availableDisciplines =
+    isDelegado && delegatedCategory
+      ? disciplines.filter((d) => isSameCategory(d.category || d.name, delegatedCategory))
+      : disciplines;
 
-  const visibleMatches = isDelegado && delegatedCategory
-    ? matches.filter((m) => isSameCategory(m.disciplina?.category || m.disciplina?.name, delegatedCategory))
-    : matches;
+  const visibleMatches =
+    isDelegado && delegatedCategory
+      ? matches.filter((m) =>
+          isSameCategory(m.disciplina?.category || m.disciplina?.name, delegatedCategory),
+        )
+      : matches;
 
   // Jugadores filtrados para la disciplina seleccionada en el formulario
   const activeDisciplinePlayers = players.filter(
@@ -462,7 +466,20 @@ export default function FixtureAdminPage() {
       notes: form.match_notes,
     });
 
-    const payload: Record<string, any> = {
+    const payload: {
+      disciplina_id: string;
+      opponent_name: string;
+      opponent_logo_url: string | null;
+      match_date: string;
+      location: 'local' | 'visitante';
+      venue_name: string | null;
+      result: string;
+      home_score: number | null;
+      away_score: number | null;
+      competition: string;
+      notes: string;
+      updated_at: string;
+    } = {
       disciplina_id: discId,
       opponent_name: form.opponent_name.trim(),
       opponent_logo_url: form.opponent_logo_url.trim() || null,
@@ -524,8 +541,8 @@ export default function FixtureAdminPage() {
       );
       await fetchData();
       setShowForm(false);
-    } catch (err: any) {
-      toast('Error al guardar: ' + (err?.message || err), 'error');
+    } catch (err) {
+      toast('Error al guardar: ' + (err instanceof Error ? err.message : String(err)), 'error');
     } finally {
       setSaving(null);
     }
@@ -547,8 +564,8 @@ export default function FixtureAdminPage() {
         });
         await fetchData();
       }
-    } catch (err: any) {
-      toast('Error al eliminar: ' + (err?.message || err), 'error');
+    } catch (err) {
+      toast('Error al eliminar: ' + (err instanceof Error ? err.message : String(err)), 'error');
     } finally {
       setSaving(null);
       setConfirmDelete(null);
@@ -643,8 +660,11 @@ export default function FixtureAdminPage() {
         toast('Fixture inicial cargado con escudos y autores de goles.', 'success');
         await fetchData();
       }
-    } catch (err: any) {
-      toast('Error al importar fixture: ' + (err?.message || err), 'error');
+    } catch (err) {
+      toast(
+        'Error al importar fixture: ' + (err instanceof Error ? err.message : String(err)),
+        'error',
+      );
     } finally {
       setSeeding(false);
     }
@@ -653,7 +673,9 @@ export default function FixtureAdminPage() {
   // ------------------------------------------------------------
   // GESTIÓN DE TORNEOS Y EQUIPOS
   // ------------------------------------------------------------
-  const categoryTournaments = tournaments.filter((t) => isSameCategory(t.categoria, standingsCategory));
+  const categoryTournaments = tournaments.filter((t) =>
+    isSameCategory(t.categoria, standingsCategory),
+  );
   const activeTournament =
     categoryTournaments.find((t) => t.id === selectedTournamentId) ||
     categoryTournaments.find((t) => t.is_active) ||
@@ -662,7 +684,9 @@ export default function FixtureAdminPage() {
   // Auto-aprovisionar torneo oficial si no existe ninguno para la categoría actual
   useEffect(() => {
     if (!loading && tournaments.length > 0 && categoryTournaments.length === 0) {
-      const initCat = INITIAL_TOURNAMENTS.find((it) => isSameCategory(it.categoria, standingsCategory));
+      const initCat = INITIAL_TOURNAMENTS.find((it) =>
+        isSameCategory(it.categoria, standingsCategory),
+      );
       if (initCat) {
         const updated = [...tournaments, initCat];
         setTournaments(updated);
@@ -714,7 +738,10 @@ export default function FixtureAdminPage() {
     const ok = await persistTournaments(updatedTournaments);
     setSavingTournament(false);
     if (ok) {
-      toast(`Torneo "${newT.nombre} (${newT.temporada})" creado con ${newT.equipos.length} equipos para ${newT.categoria}.`, 'success');
+      toast(
+        `Torneo "${newT.nombre} (${newT.temporada})" creado con ${newT.equipos.length} equipos para ${newT.categoria}.`,
+        'success',
+      );
       await logAuditEvent({
         action: 'CREAR_TORNEO',
         entity: 'torneos',
@@ -728,8 +755,6 @@ export default function FixtureAdminPage() {
         },
         user: user ? { id: user.id, email: user.email } : null,
       });
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
     } else {
       toast('Error al persistir el torneo en la base de datos.', 'error');
     }
@@ -766,7 +791,10 @@ export default function FixtureAdminPage() {
 
     const updatedTournaments = tournaments.map((t) => {
       if (t.id !== editTournamentForm.id) {
-        if (editTournamentForm.is_active && isSameCategory(t.categoria, editTournamentForm.categoria)) {
+        if (
+          editTournamentForm.is_active &&
+          isSameCategory(t.categoria, editTournamentForm.categoria)
+        ) {
           return { ...t, is_active: false };
         }
         return t;
@@ -794,8 +822,6 @@ export default function FixtureAdminPage() {
 
     if (ok) {
       toast('Formato y reglas del torneo actualizados con éxito.', 'success');
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
       await logAuditEvent({
         action: 'ACTUALIZAR_FORMATO_TORNEO',
         entity: 'torneos',
@@ -830,7 +856,7 @@ export default function FixtureAdminPage() {
     const pp = Number(teamForm.pp) || 0;
     const gf = Number(teamForm.gf) || 0;
     const gc = Number(teamForm.gc) || 0;
-    const pj = Number(teamForm.pj) || (pg + pe + pp);
+    const pj = Number(teamForm.pj) || pg + pe + pp;
     const dg = gf - gc;
     const pts = pg * 3 + pe;
 
@@ -839,7 +865,8 @@ export default function FixtureAdminPage() {
       nombre: teamForm.nombre.trim(),
       logo_url: teamForm.logo_url.trim() || undefined,
       es_canv: teamForm.es_canv,
-      grupo: activeTournament.formato === 'fase_grupos' ? (teamForm.grupo?.trim() || 'Zona A') : undefined,
+      grupo:
+        activeTournament.formato === 'fase_grupos' ? teamForm.grupo?.trim() || 'Zona A' : undefined,
       pj,
       pg,
       pe,
@@ -879,15 +906,18 @@ export default function FixtureAdminPage() {
     setSavingTournament(false);
     if (ok) {
       toast(`Equipo "${newTeam.nombre}" agregado con éxito al torneo.`, 'success');
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
     } else {
       toast('Error al guardar el equipo.', 'error');
     }
   };
 
   // Actualizar un campo de un equipo en el torneo activo
-  const updateTeamField = (tournamentId: string, teamId: string, field: keyof TournamentTeam, val: any) => {
+  const updateTeamField = (
+    tournamentId: string,
+    teamId: string,
+    field: keyof TournamentTeam,
+    val: TournamentTeam[keyof TournamentTeam],
+  ) => {
     setTournaments((prev) =>
       prev.map((t) => {
         if (t.id !== tournamentId) return t;
@@ -918,8 +948,6 @@ export default function FixtureAdminPage() {
     setSavingTournament(false);
     if (ok) {
       toast('Torneos y tabla de posiciones guardados con éxito en la base de datos.', 'success');
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
       await logAuditEvent({
         action: 'ACTUALIZAR_TORNEOS',
         entity: 'torneos',
@@ -957,9 +985,10 @@ export default function FixtureAdminPage() {
     const ok = await persistTournaments(updatedTournaments);
     setSavingTournament(false);
     if (ok) {
-      toast(`Estadísticas de "${activeTournament.nombre}" sincronizadas con los resultados cargados en el fixture.`, 'success');
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
+      toast(
+        `Estadísticas de "${activeTournament.nombre}" sincronizadas con los resultados cargados en el fixture.`,
+        'success',
+      );
     } else {
       toast('Error al guardar la sincronización.', 'error');
     }
@@ -984,8 +1013,6 @@ export default function FixtureAdminPage() {
     setSavingTournament(false);
     if (ok) {
       toast(`Equipo "${teamName}" eliminado del torneo.`, 'success');
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
     } else {
       toast('Error al guardar cambios.', 'error');
     }
@@ -1011,8 +1038,6 @@ export default function FixtureAdminPage() {
     setSavingTournament(false);
     if (ok) {
       toast('Torneo activado como oficial para la categoría.', 'success');
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
     }
   };
 
@@ -1045,14 +1070,7 @@ export default function FixtureAdminPage() {
     setSavingTournament(false);
     if (ok) {
       toast('8 clubes de la Liga Federalense cargados con sus escudos oficiales.', 'success');
-      const newStandings = await fetchStandings();
-      setStandings(newStandings);
     }
-  };
-
-  // Guardar cambios manuales en tabla de posiciones (fallback plano)
-  const handleSaveStandings = async () => {
-    await handleSaveTournaments();
   };
 
   // Sincronizar autores de goles desde los reportes de partidos
@@ -1078,10 +1096,11 @@ export default function FixtureAdminPage() {
       return;
     }
 
-    let updatedScorers = [...scorers];
+    const updatedScorers = [...scorers];
     entries.forEach(([name, count]) => {
       const idx = updatedScorers.findIndex(
-        (s) => s.categoria === scorersCategory && s.jugador_nombre.toLowerCase() === name.toLowerCase(),
+        (s) =>
+          s.categoria === scorersCategory && s.jugador_nombre.toLowerCase() === name.toLowerCase(),
       );
       if (idx >= 0) {
         updatedScorers[idx] = {
@@ -1213,27 +1232,13 @@ export default function FixtureAdminPage() {
     }
   };
 
-  // Actualizar un campo de un equipo en posiciones
-  const updateStandingField = (id: string, field: keyof StandingRow, value: any) => {
-    setStandings((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const updated = { ...row, [field]: value };
-        if (['pg', 'pe', 'pp', 'gf', 'gc'].includes(field as string)) {
-          updated.pj = Number(updated.pg) + Number(updated.pe) + Number(updated.pp);
-          updated.dg = Number(updated.gf) - Number(updated.gc);
-          updated.pts = Number(updated.pg) * 3 + Number(updated.pe);
-        }
-        return updated;
-      }),
-    );
-  };
-
   // Actualizar un campo de un goleador
-  const updateScorerField = (id: string, field: keyof ScorerRow, value: any) => {
-    setScorers((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
-    );
+  const updateScorerField = (
+    id: string,
+    field: keyof ScorerRow,
+    value: ScorerRow[keyof ScorerRow],
+  ) => {
+    setScorers((prev) => prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
   };
 
   if (loading) {
@@ -1244,10 +1249,6 @@ export default function FixtureAdminPage() {
       </div>
     );
   }
-
-  const filteredStandings = standings
-    .filter((s) => isSameCategory(s.categoria, standingsCategory))
-    .sort((a, b) => a.posicion - b.posicion);
 
   const filteredScorers = scorers
     .filter((s) => isSameCategory(s.categoria, scorersCategory))
@@ -1287,7 +1288,8 @@ export default function FixtureAdminPage() {
               onClick={handleSaveTournaments}
               disabled={savingTournament}
             >
-              <Check size={16} /> {savingTournament ? 'Guardando...' : 'Guardar Torneo y Posiciones'}
+              <Check size={16} />{' '}
+              {savingTournament ? 'Guardando...' : 'Guardar Torneo y Posiciones'}
             </button>
           )}
 
@@ -1567,7 +1569,10 @@ export default function FixtureAdminPage() {
                         </p>
                         <p
                           className="admin-empty-sub"
-                          style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-4)' }}
+                          style={{
+                            color: 'var(--color-text-muted)',
+                            marginBottom: 'var(--space-4)',
+                          }}
                         >
                           {isDelegado && delegatedCategory
                             ? `Hacé clic en "+ Cargar Partido" para agendar el primer encuentro de ${delegatedCategory}.`
@@ -1611,13 +1616,20 @@ export default function FixtureAdminPage() {
             }}
           >
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+              <span
+                style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}
+              >
                 Categoría:
               </span>
               {isDelegado && delegatedCategory ? (
                 <span
                   className="btn btn-xs btn-primary"
-                  style={{ cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  style={{
+                    cursor: 'default',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
                 >
                   🛡️ {delegatedCategory} (Categoría Asignada)
                 </span>
@@ -1741,19 +1753,27 @@ export default function FixtureAdminPage() {
                   gap: 'var(--space-3)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}
+                >
                   <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
                     🏆 Torneo:
                   </span>
                   <select
                     className="admin-input"
-                    style={{ minWidth: 260, fontWeight: 700, padding: '4px 10px', fontSize: '0.88rem' }}
+                    style={{
+                      minWidth: 260,
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      fontSize: '0.88rem',
+                    }}
                     value={activeTournament.id}
                     onChange={(e) => setSelectedTournamentId(e.target.value)}
                   >
                     {categoryTournaments.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.nombre} ({t.temporada}) {t.is_active ? '— [OFICIAL ACTIVO]' : '— [Histórico]'}
+                        {t.nombre} ({t.temporada}){' '}
+                        {t.is_active ? '— [OFICIAL ACTIVO]' : '— [Histórico]'}
                       </option>
                     ))}
                   </select>
@@ -1767,7 +1787,10 @@ export default function FixtureAdminPage() {
                     </span>
                   ) : (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span className="status-badge" style={{ background: '#f1f5f9', color: '#64748b' }}>
+                      <span
+                        className="status-badge"
+                        style={{ background: '#f1f5f9', color: '#64748b' }}
+                      >
                         ⚪ Torneo Histórico
                       </span>
                       <button
@@ -1818,7 +1841,9 @@ export default function FixtureAdminPage() {
                     fontWeight: 700,
                   }}
                 >
-                  📋 Formato: {FORMAT_PRESETS.find((p) => p.id === activeTournament.formato)?.label || 'Liga General'}
+                  📋 Formato:{' '}
+                  {FORMAT_PRESETS.find((p) => p.id === activeTournament.formato)?.label ||
+                    'Liga General'}
                 </span>
                 <span
                   style={{
@@ -1840,7 +1865,10 @@ export default function FixtureAdminPage() {
                     fontWeight: 600,
                   }}
                 >
-                  🎯 Web: {activeTournament.mostrar_goleadores_top === 0 ? 'Todos los Goleadores' : `Top ${activeTournament.mostrar_goleadores_top ?? 10} Goleadores`}
+                  🎯 Web:{' '}
+                  {activeTournament.mostrar_goleadores_top === 0
+                    ? 'Todos los Goleadores'
+                    : `Top ${activeTournament.mostrar_goleadores_top ?? 10} Goleadores`}
                 </span>
               </div>
 
@@ -1904,8 +1932,15 @@ export default function FixtureAdminPage() {
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '4px' }}>
                 No hay ningún torneo creado para {standingsCategory}
               </h3>
-              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginBottom: 'var(--space-4)' }}>
-                Creá el torneo para cargar los equipos con sus logos y asentar las posiciones en el tiempo.
+              <p
+                style={{
+                  color: 'var(--color-text-muted)',
+                  fontSize: '0.85rem',
+                  marginBottom: 'var(--space-4)',
+                }}
+              >
+                Creá el torneo para cargar los equipos con sus logos y asentar las posiciones en el
+                tiempo.
               </p>
               <button
                 type="button"
@@ -1979,21 +2014,42 @@ export default function FixtureAdminPage() {
 
                       if (isGroups) {
                         const zoneTeams = activeTournament.equipos
-                          .filter((t) => (t.grupo?.trim() || 'Zona A') === (eq.grupo?.trim() || 'Zona A'))
-                          .sort((a, b) => (b.pts !== a.pts ? b.pts - a.pts : b.dg !== a.dg ? b.dg - a.dg : b.gf - a.gf));
+                          .filter(
+                            (t) => (t.grupo?.trim() || 'Zona A') === (eq.grupo?.trim() || 'Zona A'),
+                          )
+                          .sort((a, b) =>
+                            b.pts !== a.pts
+                              ? b.pts - a.pts
+                              : b.dg !== a.dg
+                                ? b.dg - a.dg
+                                : b.gf - a.gf,
+                          );
                         pos = zoneTeams.findIndex((t) => t.id === eq.id) + 1;
                         isPlayoff = pos <= (activeTournament.cantidad_clasificados ?? 2);
                         isFinalist = pos === 1;
                       } else if (activeTournament.formato === 'fase_regular_final') {
                         const allSorted = [...activeTournament.equipos].sort((a, b) =>
-                          b.pts !== a.pts ? b.pts - a.pts : b.dg !== a.dg ? b.dg - a.dg : b.gf - a.gf,
+                          b.pts !== a.pts
+                            ? b.pts - a.pts
+                            : b.dg !== a.dg
+                              ? b.dg - a.dg
+                              : b.gf - a.gf,
                         );
                         pos = allSorted.findIndex((t) => t.id === eq.id) + 1;
                         isFinalist = pos === 1;
-                        isPlayoff = pos > 1 && pos <= (activeTournament.cantidad_clasificados ? activeTournament.cantidad_clasificados + 3 : 4);
+                        isPlayoff =
+                          pos > 1 &&
+                          pos <=
+                            (activeTournament.cantidad_clasificados
+                              ? activeTournament.cantidad_clasificados + 3
+                              : 4);
                       } else {
                         const allSorted = [...activeTournament.equipos].sort((a, b) =>
-                          b.pts !== a.pts ? b.pts - a.pts : b.dg !== a.dg ? b.dg - a.dg : b.gf - a.gf,
+                          b.pts !== a.pts
+                            ? b.pts - a.pts
+                            : b.dg !== a.dg
+                              ? b.dg - a.dg
+                              : b.gf - a.gf,
                         );
                         pos = allSorted.findIndex((t) => t.id === eq.id) + 1;
                         isFinalist = pos === 1;
@@ -2049,7 +2105,12 @@ export default function FixtureAdminPage() {
                                 className="admin-input"
                                 value={eq.grupo?.trim() || 'Zona A'}
                                 onChange={(e) =>
-                                  updateTeamField(activeTournament.id, eq.id, 'grupo', e.target.value)
+                                  updateTeamField(
+                                    activeTournament.id,
+                                    eq.id,
+                                    'grupo',
+                                    e.target.value,
+                                  )
                                 }
                                 style={{
                                   padding: '2px 6px',
@@ -2130,7 +2191,12 @@ export default function FixtureAdminPage() {
                                 className="admin-input"
                                 value={eq.nombre}
                                 onChange={(e) =>
-                                  updateTeamField(activeTournament.id, eq.id, 'nombre', e.target.value)
+                                  updateTeamField(
+                                    activeTournament.id,
+                                    eq.id,
+                                    'nombre',
+                                    e.target.value,
+                                  )
                                 }
                                 style={{
                                   padding: '4px 8px',
@@ -2159,7 +2225,12 @@ export default function FixtureAdminPage() {
                               className="admin-input"
                               value={eq.pj}
                               onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'pj', Number(e.target.value))
+                                updateTeamField(
+                                  activeTournament.id,
+                                  eq.id,
+                                  'pj',
+                                  Number(e.target.value),
+                                )
                               }
                               style={{ width: 48, textAlign: 'center', padding: '4px' }}
                             />
@@ -2170,7 +2241,12 @@ export default function FixtureAdminPage() {
                               className="admin-input"
                               value={eq.pg}
                               onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'pg', Number(e.target.value))
+                                updateTeamField(
+                                  activeTournament.id,
+                                  eq.id,
+                                  'pg',
+                                  Number(e.target.value),
+                                )
                               }
                               style={{ width: 48, textAlign: 'center', padding: '4px' }}
                             />
@@ -2181,7 +2257,12 @@ export default function FixtureAdminPage() {
                               className="admin-input"
                               value={eq.pe}
                               onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'pe', Number(e.target.value))
+                                updateTeamField(
+                                  activeTournament.id,
+                                  eq.id,
+                                  'pe',
+                                  Number(e.target.value),
+                                )
                               }
                               style={{ width: 48, textAlign: 'center', padding: '4px' }}
                             />
@@ -2192,7 +2273,12 @@ export default function FixtureAdminPage() {
                               className="admin-input"
                               value={eq.pp}
                               onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'pp', Number(e.target.value))
+                                updateTeamField(
+                                  activeTournament.id,
+                                  eq.id,
+                                  'pp',
+                                  Number(e.target.value),
+                                )
                               }
                               style={{ width: 48, textAlign: 'center', padding: '4px' }}
                             />
@@ -2203,7 +2289,12 @@ export default function FixtureAdminPage() {
                               className="admin-input"
                               value={eq.gf}
                               onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'gf', Number(e.target.value))
+                                updateTeamField(
+                                  activeTournament.id,
+                                  eq.id,
+                                  'gf',
+                                  Number(e.target.value),
+                                )
                               }
                               style={{ width: 48, textAlign: 'center', padding: '4px' }}
                             />
@@ -2214,7 +2305,12 @@ export default function FixtureAdminPage() {
                               className="admin-input"
                               value={eq.gc}
                               onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'gc', Number(e.target.value))
+                                updateTeamField(
+                                  activeTournament.id,
+                                  eq.id,
+                                  'gc',
+                                  Number(e.target.value),
+                                )
                               }
                               style={{ width: 48, textAlign: 'center', padding: '4px' }}
                             />
@@ -2234,7 +2330,12 @@ export default function FixtureAdminPage() {
                               className="admin-input"
                               value={eq.pts}
                               onChange={(e) =>
-                                updateTeamField(activeTournament.id, eq.id, 'pts', Number(e.target.value))
+                                updateTeamField(
+                                  activeTournament.id,
+                                  eq.id,
+                                  'pts',
+                                  Number(e.target.value),
+                                )
                               }
                               style={{
                                 width: 54,
@@ -2351,13 +2452,20 @@ export default function FixtureAdminPage() {
           >
             {/* Selector de Categoría */}
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+              <span
+                style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text-muted)' }}
+              >
                 Categoría:
               </span>
               {isDelegado && delegatedCategory ? (
                 <span
                   className="btn btn-xs btn-primary"
-                  style={{ cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  style={{
+                    cursor: 'default',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
                 >
                   🛡️ {delegatedCategory} (Categoría Asignada)
                 </span>
@@ -2380,18 +2488,30 @@ export default function FixtureAdminPage() {
             {/* Control de visibilidad de goleadores en web pública */}
             {(() => {
               const catTourn =
-                tournaments.find((t) => isSameCategory(t.categoria, scorersCategory) && t.is_active) ||
-                tournaments.find((t) => isSameCategory(t.categoria, scorersCategory));
+                tournaments.find(
+                  (t) => isSameCategory(t.categoria, scorersCategory) && t.is_active,
+                ) || tournaments.find((t) => isSameCategory(t.categoria, scorersCategory));
               const currentTopVal = catTourn?.mostrar_goleadores_top ?? 10;
 
               return (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                  <span
+                    style={{
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
                     👁️ Mostrar en Web:
                   </span>
                   <select
                     className="admin-input"
-                    style={{ padding: '4px 8px', fontSize: '0.82rem', fontWeight: 700, minWidth: 210 }}
+                    style={{
+                      padding: '4px 8px',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      minWidth: 210,
+                    }}
                     value={currentTopVal}
                     onChange={async (e) => {
                       const val = Number(e.target.value);
@@ -2531,9 +2651,7 @@ export default function FixtureAdminPage() {
                         type="number"
                         className="admin-input"
                         value={sc.goles}
-                        onChange={(e) =>
-                          updateScorerField(sc.id, 'goles', Number(e.target.value))
-                        }
+                        onChange={(e) => updateScorerField(sc.id, 'goles', Number(e.target.value))}
                         style={{
                           width: 60,
                           textAlign: 'center',
@@ -2608,9 +2726,7 @@ export default function FixtureAdminPage() {
       {/* ========================================================
           PESTAÑA 4: CONTROL DE TARJETAS Y SANCIONES
           ======================================================== */}
-      {activeTab === 'tarjetas' && canCards && (
-        <TarjetasAdminTab />
-      )}
+      {activeTab === 'tarjetas' && canCards && <TarjetasAdminTab />}
 
       {/* ========================================================
           MODAL CREAR / EDITAR PARTIDO CON ESCUDO Y GOLEADORES
@@ -2637,7 +2753,9 @@ export default function FixtureAdminPage() {
               ))}
             </select>
             {isDelegado && delegatedCategory && (
-              <span style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              <span
+                style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)', marginTop: '2px' }}
+              >
                 Solo podés gestionar partidos para tu categoría ({delegatedCategory}).
               </span>
             )}
@@ -2733,7 +2851,13 @@ export default function FixtureAdminPage() {
 
             {/* Presets rápidos de rivales sugeridos */}
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', alignSelf: 'center' }}>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  color: 'var(--color-text-muted)',
+                  alignSelf: 'center',
+                }}
+              >
                 Otros clubes:
               </span>
               {PRESET_OPPONENTS.map((opp) => (
@@ -2863,7 +2987,8 @@ export default function FixtureAdminPage() {
               )}
             </div>
             <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
-              Dejá <strong>"Pendiente"</strong> si aún no se jugó. Para partidos finalizados, poné el marcador en formato <strong>Local - Visitante</strong> (ej: 2-1).
+              Dejá <strong>"Pendiente"</strong> si aún no se jugó. Para partidos finalizados, poné
+              el marcador en formato <strong>Local - Visitante</strong> (ej: 2-1).
             </p>
           </div>
 
@@ -3011,11 +3136,7 @@ export default function FixtureAdminPage() {
                   placeholder="Minuto (ej: 58')"
                   style={{ width: 100 }}
                 />
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={handleAddOppGoal}
-                >
+                <button type="button" className="btn btn-outline btn-sm" onClick={handleAddOppGoal}>
                   <Plus size={14} /> Gol Rival
                 </button>
               </div>
@@ -3094,11 +3215,7 @@ export default function FixtureAdminPage() {
             <button className="btn btn-outline" onClick={() => setShowForm(false)}>
               Cancelar
             </button>
-            <button
-              className="btn btn-primary"
-              onClick={handleSave}
-              disabled={saving === 'save'}
-            >
+            <button className="btn btn-primary" onClick={handleSave} disabled={saving === 'save'}>
               {saving === 'save' ? 'Guardando...' : editing ? 'Guardar Cambios' : 'Crear Partido'}
             </button>
           </div>
@@ -3119,9 +3236,7 @@ export default function FixtureAdminPage() {
             <input
               className="admin-input"
               value={newTournamentForm.nombre}
-              onChange={(e) =>
-                setNewTournamentForm((f) => ({ ...f, nombre: e.target.value }))
-              }
+              onChange={(e) => setNewTournamentForm((f) => ({ ...f, nombre: e.target.value }))}
               placeholder="Ej: Liga Federalense de Fútbol, Torneo Apertura, etc."
             />
           </div>
@@ -3132,9 +3247,7 @@ export default function FixtureAdminPage() {
               <input
                 className="admin-input"
                 value={newTournamentForm.temporada}
-                onChange={(e) =>
-                  setNewTournamentForm((f) => ({ ...f, temporada: e.target.value }))
-                }
+                onChange={(e) => setNewTournamentForm((f) => ({ ...f, temporada: e.target.value }))}
                 placeholder="2026"
               />
             </div>
@@ -3214,7 +3327,10 @@ export default function FixtureAdminPage() {
                 className="admin-input"
                 value={newTournamentForm.cantidad_clasificados}
                 onChange={(e) =>
-                  setNewTournamentForm((f) => ({ ...f, cantidad_clasificados: Number(e.target.value) }))
+                  setNewTournamentForm((f) => ({
+                    ...f,
+                    cantidad_clasificados: Number(e.target.value),
+                  }))
                 }
               />
             </div>
@@ -3226,12 +3342,12 @@ export default function FixtureAdminPage() {
               <input
                 className="admin-input"
                 value={newTournamentForm.grupos}
-                onChange={(e) =>
-                  setNewTournamentForm((f) => ({ ...f, grupos: e.target.value }))
-                }
+                onChange={(e) => setNewTournamentForm((f) => ({ ...f, grupos: e.target.value }))}
                 placeholder="Zona A, Zona B"
               />
-              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+              <p
+                style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}
+              >
                 Podés crear las zonas que requiera el campeonato (ej: Zona A, Zona B, Zona C).
               </p>
             </div>
@@ -3243,7 +3359,10 @@ export default function FixtureAdminPage() {
               className="admin-input"
               value={newTournamentForm.mostrar_goleadores_top}
               onChange={(e) =>
-                setNewTournamentForm((f) => ({ ...f, mostrar_goleadores_top: Number(e.target.value) }))
+                setNewTournamentForm((f) => ({
+                  ...f,
+                  mostrar_goleadores_top: Number(e.target.value),
+                }))
               }
             >
               {SCORERS_DISPLAY_OPTIONS.map((opt) => (
@@ -3270,12 +3389,11 @@ export default function FixtureAdminPage() {
                   type="radio"
                   name="initialTeamsMode"
                   checked={newTournamentForm.initialMode === 'official'}
-                  onChange={() =>
-                    setNewTournamentForm((f) => ({ ...f, initialMode: 'official' }))
-                  }
+                  onChange={() => setNewTournamentForm((f) => ({ ...f, initialMode: 'official' }))}
                 />
                 <span>
-                  <strong>Los 8 Clubes Regionales Oficiales</strong> (con sus escudos precargados de base; luego podés agregar o quitar equipos sin límite)
+                  <strong>Los 8 Clubes Regionales Oficiales</strong> (con sus escudos precargados de
+                  base; luego podés agregar o quitar equipos sin límite)
                 </span>
               </label>
 
@@ -3292,9 +3410,7 @@ export default function FixtureAdminPage() {
                   type="radio"
                   name="initialTeamsMode"
                   checked={newTournamentForm.initialMode === 'canv_only'}
-                  onChange={() =>
-                    setNewTournamentForm((f) => ({ ...f, initialMode: 'canv_only' }))
-                  }
+                  onChange={() => setNewTournamentForm((f) => ({ ...f, initialMode: 'canv_only' }))}
                 />
                 <span>
                   <strong>Solo C.A. Nueva Vizcaya</strong> (agregaré los rivales manualmente)
@@ -3314,12 +3430,11 @@ export default function FixtureAdminPage() {
                   type="radio"
                   name="initialTeamsMode"
                   checked={newTournamentForm.initialMode === 'empty'}
-                  onChange={() =>
-                    setNewTournamentForm((f) => ({ ...f, initialMode: 'empty' }))
-                  }
+                  onChange={() => setNewTournamentForm((f) => ({ ...f, initialMode: 'empty' }))}
                 />
                 <span>
-                  <strong>Torneo en Blanco</strong> (sin equipos iniciales; para cargar libremente 10, 12, 14, 16 o los equipos que hagan falta)
+                  <strong>Torneo en Blanco</strong> (sin equipos iniciales; para cargar libremente
+                  10, 12, 14, 16 o los equipos que hagan falta)
                 </span>
               </label>
             </div>
@@ -3343,7 +3458,8 @@ export default function FixtureAdminPage() {
                 }
               />
               <span>
-                <strong>Establecer como Torneo Oficial Activo</strong> para {newTournamentForm.categoria} (se mostrará en la tabla pública de la web)
+                <strong>Establecer como Torneo Oficial Activo</strong> para{' '}
+                {newTournamentForm.categoria} (se mostrará en la tabla pública de la web)
               </span>
             </label>
           </div>
@@ -3389,9 +3505,7 @@ export default function FixtureAdminPage() {
             <input
               className="admin-input"
               value={editTournamentForm.nombre}
-              onChange={(e) =>
-                setEditTournamentForm((f) => ({ ...f, nombre: e.target.value }))
-              }
+              onChange={(e) => setEditTournamentForm((f) => ({ ...f, nombre: e.target.value }))}
             />
           </div>
 
@@ -3467,7 +3581,10 @@ export default function FixtureAdminPage() {
                 className="admin-input"
                 value={editTournamentForm.cantidad_clasificados}
                 onChange={(e) =>
-                  setEditTournamentForm((f) => ({ ...f, cantidad_clasificados: Number(e.target.value) }))
+                  setEditTournamentForm((f) => ({
+                    ...f,
+                    cantidad_clasificados: Number(e.target.value),
+                  }))
                 }
               />
             </div>
@@ -3479,12 +3596,12 @@ export default function FixtureAdminPage() {
               <input
                 className="admin-input"
                 value={editTournamentForm.grupos}
-                onChange={(e) =>
-                  setEditTournamentForm((f) => ({ ...f, grupos: e.target.value }))
-                }
+                onChange={(e) => setEditTournamentForm((f) => ({ ...f, grupos: e.target.value }))}
                 placeholder="Zona A, Zona B"
               />
-              <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>
+              <p
+                style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '4px' }}
+              >
                 Podés crear las zonas que requiera el campeonato (ej: Zona A, Zona B, Zona C).
               </p>
             </div>
@@ -3496,7 +3613,10 @@ export default function FixtureAdminPage() {
               className="admin-input"
               value={editTournamentForm.mostrar_goleadores_top}
               onChange={(e) =>
-                setEditTournamentForm((f) => ({ ...f, mostrar_goleadores_top: Number(e.target.value) }))
+                setEditTournamentForm((f) => ({
+                  ...f,
+                  mostrar_goleadores_top: Number(e.target.value),
+                }))
               }
             >
               {SCORERS_DISPLAY_OPTIONS.map((opt) => (
@@ -3577,7 +3697,13 @@ export default function FixtureAdminPage() {
 
             {/* Sugerencias de nombres rápidos */}
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
-              <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', alignSelf: 'center' }}>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  color: 'var(--color-text-muted)',
+                  alignSelf: 'center',
+                }}
+              >
                 Sugerencias:
               </span>
               {STANDARD_REGIONAL_CLUBS.map((c) => (
@@ -3874,7 +4000,10 @@ export default function FixtureAdminPage() {
         onClose={() => setShowAddScorerModal(false)}
         title="Agregar Goleador a la Tabla"
       >
-        <form onSubmit={handleCreateScorer} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <form
+          onSubmit={handleCreateScorer}
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
+        >
           {/* Categoría */}
           <div className="admin-field">
             <label className="admin-label">Categoría *</label>
@@ -3932,7 +4061,9 @@ export default function FixtureAdminPage() {
                 className="admin-input"
                 placeholder="Ej. San Martín, Deportivo Federal, etc."
                 value={addScorerForm.equipo_personalizado}
-                onChange={(e) => setAddScorerForm((f) => ({ ...f, equipo_personalizado: e.target.value }))}
+                onChange={(e) =>
+                  setAddScorerForm((f) => ({ ...f, equipo_personalizado: e.target.value }))
+                }
                 required
               />
             </div>
@@ -3954,17 +4085,34 @@ export default function FixtureAdminPage() {
             {/* Sugerencias de jugadores del plantel si es CANV */}
             {addScorerForm.es_canv && players.length > 0 && (
               <div style={{ marginTop: '8px' }}>
-                <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'block', marginBottom: '4px' }}>
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    color: 'var(--color-text-muted)',
+                    display: 'block',
+                    marginBottom: '4px',
+                  }}
+                >
                   Sugerir del plantel oficial de CANV:
                 </span>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '90px', overflowY: 'auto' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '6px',
+                    flexWrap: 'wrap',
+                    maxHeight: '90px',
+                    overflowY: 'auto',
+                  }}
+                >
                   {players.slice(0, 12).map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       className="admin-chip"
                       style={{ fontSize: '0.72rem', padding: '2px 8px' }}
-                      onClick={() => setAddScorerForm((f) => ({ ...f, jugador_nombre: p.full_name }))}
+                      onClick={() =>
+                        setAddScorerForm((f) => ({ ...f, jugador_nombre: p.full_name }))
+                      }
                     >
                       {p.full_name}
                     </button>
@@ -3995,7 +4143,9 @@ export default function FixtureAdminPage() {
                 min="0"
                 className="admin-input"
                 value={addScorerForm.partidos}
-                onChange={(e) => setAddScorerForm((f) => ({ ...f, partidos: Number(e.target.value) }))}
+                onChange={(e) =>
+                  setAddScorerForm((f) => ({ ...f, partidos: Number(e.target.value) }))
+                }
               />
             </div>
           </div>

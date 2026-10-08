@@ -66,11 +66,7 @@ export default function CuerpoTecnicoAdminPage() {
         .from('cuerpo_tecnico')
         .select('*, disciplinas(id, name, category)')
         .order('created_at', { ascending: false }),
-      db
-        .from('disciplinas')
-        .select('id, name, category')
-        .eq('is_active', true)
-        .order('sort_order'),
+      db.from('disciplinas').select('id, name, category').eq('is_active', true).order('sort_order'),
     ]);
 
     logAdminError('cargar cuerpo técnico', sErr);
@@ -474,132 +470,134 @@ export default function CuerpoTecnicoAdminPage() {
         <div className="admin-card" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="admin-table-wrap">
             <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Foto</th>
-                <th>Nombre</th>
-                <th>Rol / Cargo</th>
-                <th>División</th>
-                <th>Estado</th>
-                <th style={{ textAlign: 'right' }}>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((item) => (
-                <tr key={item.id} style={{ opacity: item.is_archived ? 0.6 : 1 }}>
-                  <td style={{ width: 60 }}>
-                    {item.photo_url ? (
-                      <img
-                        src={item.photo_url}
-                        alt={item.full_name}
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 'var(--radius-full)',
-                          objectFit: 'cover',
-                          border: '2px solid var(--color-border)',
-                        }}
-                      />
-                    ) : (
-                      <div
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 'var(--radius-full)',
-                          background: 'var(--color-primary-light, #fee2e2)',
-                          color: 'var(--color-primary, #b21a22)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 700,
-                          fontSize: '16px',
-                        }}
-                      >
-                        {item.full_name.charAt(0)}
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    <div style={{ fontWeight: 700 }}>{item.full_name}</div>
-                    {item.bio && (
-                      <div
-                        style={{
-                          fontSize: '12px',
-                          color: 'var(--color-text-muted)',
-                          maxWidth: 280,
-                          textOverflow: 'ellipsis',
-                          overflow: 'hidden',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {item.bio}
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        padding: '4px 10px',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        background:
-                          item.role.includes('Técnico') || item.role.includes('DT')
-                            ? 'rgba(178, 26, 34, 0.1)'
-                            : '#f1f5f9',
-                        color:
-                          item.role.includes('Técnico') || item.role.includes('DT')
-                            ? 'var(--color-primary)'
-                            : '#475569',
-                      }}
-                    >
-                      {item.role}
-                    </span>
-                  </td>
-                  <td>
-                    <span style={{ fontWeight: 600 }}>
-                      {item.disciplinas?.name} — {item.disciplinas?.category}
-                    </span>
-                  </td>
-                  <td>
-                    {item.is_archived ? (
-                      <span className="status-badge status-badge--rechazado">Archivado</span>
-                    ) : (
-                      <span className="status-badge status-badge--aprobado">Activo</span>
-                    )}
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', gap: 'var(--space-2)' }}>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => openEdit(item)}
-                        title="Editar integrante"
-                      >
-                        <Edit size={16} />
-                      </button>
-                      <button
-                        className="btn btn-ghost btn-sm"
-                        onClick={() =>
-                          setConfirmArchive({ id: item.id, current: item.is_archived })
-                        }
-                        title={
-                          item.is_archived ? 'Reactivar en plantel público' : 'Archivar del plantel'
-                        }
-                      >
-                        <Trash2
-                          size={16}
-                          style={{ color: item.is_archived ? 'var(--color-success)' : 'inherit' }}
-                        />
-                      </button>
-                    </div>
-                  </td>
+              <thead>
+                <tr>
+                  <th>Foto</th>
+                  <th>Nombre</th>
+                  <th>Rol / Cargo</th>
+                  <th>División</th>
+                  <th>Estado</th>
+                  <th style={{ textAlign: 'right' }}>Acciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map((item) => (
+                  <tr key={item.id} style={{ opacity: item.is_archived ? 0.6 : 1 }}>
+                    <td style={{ width: 60 }}>
+                      {item.photo_url ? (
+                        <img
+                          src={item.photo_url}
+                          alt={item.full_name}
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 'var(--radius-full)',
+                            objectFit: 'cover',
+                            border: '2px solid var(--color-border)',
+                          }}
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 'var(--radius-full)',
+                            background: 'var(--color-primary-light, #fee2e2)',
+                            color: 'var(--color-primary, #b21a22)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 700,
+                            fontSize: '16px',
+                          }}
+                        >
+                          {item.full_name.charAt(0)}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 700 }}>{item.full_name}</div>
+                      {item.bio && (
+                        <div
+                          style={{
+                            fontSize: '12px',
+                            color: 'var(--color-text-muted)',
+                            maxWidth: 280,
+                            textOverflow: 'ellipsis',
+                            overflow: 'hidden',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {item.bio}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          padding: '4px 10px',
+                          borderRadius: 'var(--radius-full)',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          background:
+                            item.role.includes('Técnico') || item.role.includes('DT')
+                              ? 'rgba(178, 26, 34, 0.1)'
+                              : '#f1f5f9',
+                          color:
+                            item.role.includes('Técnico') || item.role.includes('DT')
+                              ? 'var(--color-primary)'
+                              : '#475569',
+                        }}
+                      >
+                        {item.role}
+                      </span>
+                    </td>
+                    <td>
+                      <span style={{ fontWeight: 600 }}>
+                        {item.disciplinas?.name} — {item.disciplinas?.category}
+                      </span>
+                    </td>
+                    <td>
+                      {item.is_archived ? (
+                        <span className="status-badge status-badge--rechazado">Archivado</span>
+                      ) : (
+                        <span className="status-badge status-badge--aprobado">Activo</span>
+                      )}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: 'var(--space-2)' }}>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => openEdit(item)}
+                          title="Editar integrante"
+                        >
+                          <Edit size={16} />
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={() =>
+                            setConfirmArchive({ id: item.id, current: item.is_archived })
+                          }
+                          title={
+                            item.is_archived
+                              ? 'Reactivar en plantel público'
+                              : 'Archivar del plantel'
+                          }
+                        >
+                          <Trash2
+                            size={16}
+                            style={{ color: item.is_archived ? 'var(--color-success)' : 'inherit' }}
+                          />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

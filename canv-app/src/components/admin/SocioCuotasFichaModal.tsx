@@ -79,6 +79,13 @@ interface SocioData {
   };
 }
 
+interface JugadorDisciplinaRow {
+  disciplinas?:
+    | { name?: string | null; cuota_social?: number | string | null }
+    | { name?: string | null; cuota_social?: number | string | null }[]
+    | null;
+}
+
 interface PagoRow {
   id: string;
   socio_id: string;
@@ -130,7 +137,7 @@ export default function SocioCuotasFichaModal({
 
   // Recibo para descarga
   const [reciboPago, setReciboPago] = useState<PagoRow | null>(null);
-  const [downloadingRecibo, setDownloadingRecibo] = useState(false);
+  const [, setDownloadingRecibo] = useState(false);
   const reciboRef = useRef<HTMLDivElement>(null);
 
   // 1. Cargar datos específicos del socio (socio, pagos del año, disciplinas)
@@ -176,11 +183,14 @@ export default function SocioCuotasFichaModal({
           .eq('profile_id', sObj.profile_id);
 
         if (jugData && jugData.length > 0) {
-          const discs = (jugData as any[])
-            .map((j) => ({
-              name: j.disciplinas?.name || 'Deporte',
-              monto: Number(j.disciplinas?.cuota_social || 0),
-            }))
+          const discs = (jugData as unknown as JugadorDisciplinaRow[])
+            .map((j) => {
+              const disc = Array.isArray(j.disciplinas) ? j.disciplinas[0] : j.disciplinas;
+              return {
+                name: disc?.name || 'Deporte',
+                monto: Number(disc?.cuota_social || 0),
+              };
+            })
             .filter((d) => d.monto > 0);
           setDisciplinas(discs);
         } else {
@@ -338,7 +348,8 @@ export default function SocioCuotasFichaModal({
 
   // Cálculos de cuotas
   const cuotaSocietariaBase = socio?.monto_cuota ? Number(socio.monto_cuota) : 8000;
-  const esVitalicio = socio?.tipo_socio === 'vitalicio' || socio?.profiles?.tipo_socio === 'vitalicio';
+  const esVitalicio =
+    socio?.tipo_socio === 'vitalicio' || socio?.profiles?.tipo_socio === 'vitalicio';
   const totalDeportes = disciplinas.reduce((acc, d) => acc + d.monto, 0);
   const totalMensual = esVitalicio ? totalDeportes : cuotaSocietariaBase + totalDeportes;
 
@@ -364,7 +375,8 @@ export default function SocioCuotasFichaModal({
 
     const pagoAprobado = pagosMes.find((p) => p.estado === 'aprobado');
     const todosAprobados = esVitalicio || Boolean(pagoAprobado);
-    const algunPendiente = !esVitalicio && pagosMes.some((p) => p.estado === 'pendiente' || p.estado === 'rechazado');
+    const algunPendiente =
+      !esVitalicio && pagosMes.some((p) => p.estado === 'pendiente' || p.estado === 'rechazado');
 
     const mesActualIdx = new Date().getMonth(); // 0..11
     const esAnoActual = year === currentYearNow;
@@ -484,9 +496,10 @@ export default function SocioCuotasFichaModal({
       }
       if (onPagoUpdated) onPagoUpdated();
       setPayModalMonth(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error al registrar pago:', err);
-      alert('Error al registrar cobro: ' + (err?.message || 'Error inesperado'));
+      const message = err instanceof Error ? err.message : 'Error inesperado';
+      alert('Error al registrar cobro: ' + message);
     } finally {
       setSavingPayment(false);
     }
@@ -494,9 +507,7 @@ export default function SocioCuotasFichaModal({
 
   // Revertir pago
   const handleRevertirPago = async (pagoId: string, mesNombre: string) => {
-    const ok = window.confirm(
-      `¿Deseás marcar el mes de ${mesNombre} como Pendiente de pago?`,
-    );
+    const ok = window.confirm(`¿Deseás marcar el mes de ${mesNombre} como Pendiente de pago?`);
     if (!ok) return;
 
     try {
@@ -513,9 +524,10 @@ export default function SocioCuotasFichaModal({
         await loadSocioDetails(selectedSocioId, year);
       }
       if (onPagoUpdated) onPagoUpdated();
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error al revertir pago:', err);
-      alert('Error: ' + err?.message);
+      const message = err instanceof Error ? err.message : 'Error inesperado';
+      alert('Error: ' + message);
     }
   };
 
@@ -540,7 +552,10 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
 💳 *Alias para transferencia:* nuevavizcaya
 📲 Por favor envianos tu comprobante al abonar. ¡Muchas gracias por tu apoyo!`;
 
-    window.open(`https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(
+      `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`,
+      '_blank',
+    );
   };
 
   // Descarga de recibo oficial
@@ -615,10 +630,23 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── BARRA SUPERIOR CON SELECTOR DE SOCIO Y CERRAR ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: '280px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div
+            style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: '280px' }}
+          >
             <div style={{ position: 'relative', width: '100%', maxWidth: '380px' }}>
-              <Search size={16} style={{ position: 'absolute', left: 12, top: 12, color: '#94a3b8' }} />
+              <Search
+                size={16}
+                style={{ position: 'absolute', left: 12, top: 12, color: '#94a3b8' }}
+              />
               <input
                 type="text"
                 className="admin-input"
@@ -677,14 +705,22 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
                 <div>
                   <h2 className="socio-ficha-name">{socio.profiles?.full_name}</h2>
                   <div className="socio-ficha-submeta">
-                    <span>Nº de Socio: <strong>{socio.numero_socio}</strong></span>
+                    <span>
+                      Nº de Socio: <strong>{socio.numero_socio}</strong>
+                    </span>
                     {socio.profiles?.dni && (
-                      <span>DNI: <strong>{socio.profiles.dni}</strong></span>
+                      <span>
+                        DNI: <strong>{socio.profiles.dni}</strong>
+                      </span>
                     )}
                     {socio.profiles?.phone && (
-                      <span>Tel: <strong>{socio.profiles.phone}</strong></span>
+                      <span>
+                        Tel: <strong>{socio.profiles.phone}</strong>
+                      </span>
                     )}
-                    <span>Tipo: <strong>{socio.tipo_socio || 'Socio'}</strong></span>
+                    <span>
+                      Tipo: <strong>{socio.tipo_socio || 'Socio'}</strong>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -692,7 +728,8 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
               <div className="socio-ficha-badges">
                 {mesesMorososCount > 0 ? (
                   <span className="badge-estado-socio badge-estado-socio--moroso">
-                    <AlertCircle size={14} /> Debe {mesesMorososCount} mes(es) — ${deudaTotal.toLocaleString('es-AR')}
+                    <AlertCircle size={14} /> Debe {mesesMorososCount} mes(es) — $
+                    {deudaTotal.toLocaleString('es-AR')}
                   </span>
                 ) : (
                   <span className="badge-estado-socio badge-estado-socio--al-dia">
@@ -749,7 +786,9 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
               <div className="socio-cuota-card">
                 <span className="socio-cuota-label">CUOTA SOCIETARIA</span>
                 <span className="socio-cuota-monto">
-                  {esVitalicio ? 'Exento' : `$${cuotaSocietariaBase.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`}
+                  {esVitalicio
+                    ? 'Exento'
+                    : `$${cuotaSocietariaBase.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`}
                 </span>
                 <span className="socio-cuota-subtipo">
                   {esVitalicio ? 'Socio Vitalicio' : 'Cuota Social'}
@@ -758,7 +797,9 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
 
               {disciplinas.map((disc, idx) => (
                 <div key={idx} className="socio-cuota-card">
-                  <span className="socio-cuota-label">CUOTA DEPORTIVA ({disc.name.toUpperCase()})</span>
+                  <span className="socio-cuota-label">
+                    CUOTA DEPORTIVA ({disc.name.toUpperCase()})
+                  </span>
                   <span className="socio-cuota-monto">
                     ${disc.monto.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                   </span>
@@ -772,7 +813,9 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
                   ${totalMensual.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                 </span>
                 <span className="socio-cuota-subtipo" style={{ color: '#dc2626' }}>
-                  {mesesMorososCount > 0 ? `${mesesMorososCount} mes(es) impagos` : 'Importe mensual'}
+                  {mesesMorososCount > 0
+                    ? `${mesesMorososCount} mes(es) impagos`
+                    : 'Importe mensual'}
                 </span>
               </div>
             </div>
@@ -788,7 +831,6 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
                   todosAprobados,
                   esMoroso,
                   esActual,
-                  esFuturo,
                   algunPendiente,
                 } = mesData;
 
@@ -866,8 +908,14 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
                             <button
                               type="button"
                               className="btn-cuota-mini"
-                              style={{ background: '#f8fafc', color: '#94a3b8', border: '1px solid #e2e8f0' }}
-                              onClick={() => handleRevertirPago(pagoAprobado.id, MESES[mesNumero - 1])}
+                              style={{
+                                background: '#f8fafc',
+                                color: '#94a3b8',
+                                border: '1px solid #e2e8f0',
+                              }}
+                              onClick={() =>
+                                handleRevertirPago(pagoAprobado.id, MESES[mesNumero - 1])
+                              }
                               title="Revertir a pendiente si hubo error"
                             >
                               ↩
@@ -934,14 +982,16 @@ Te recordamos desde la administración del club que tu cuota societaria de *${me
                   <select
                     className="admin-select"
                     value={payMetodo}
-                    onChange={(e) => setPayMetodo(e.target.value as any)}
+                    onChange={(e) => setPayMetodo(e.target.value as 'efectivo' | 'transferencia')}
                   >
                     <option value="efectivo">Efectivo (en mano / cobrador)</option>
                     <option value="transferencia">Transferencia Bancaria</option>
                   </select>
                 </div>
 
-                <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 10 }}>
+                <div
+                  style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 10 }}
+                >
                   <button
                     type="button"
                     className="btn btn-outline"

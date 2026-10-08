@@ -498,13 +498,11 @@ export async function persistMatchCards(cards: MatchCardEvent[]): Promise<boolea
         .eq('key', CARDS_SETTINGS_KEY);
       return !error;
     } else {
-      const { error } = await db
-        .from('system_settings')
-        .insert({
-          key: CARDS_SETTINGS_KEY,
-          value: cards,
-          updated_at: new Date().toISOString(),
-        });
+      const { error } = await db.from('system_settings').insert({
+        key: CARDS_SETTINGS_KEY,
+        value: cards,
+        updated_at: new Date().toISOString(),
+      });
       return !error;
     }
   } catch (err) {
@@ -524,10 +522,7 @@ export async function addCardEvent(
     ...card,
     id: `card-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     created_at: new Date().toISOString(),
-    estado_sancion:
-      card.tipo_tarjeta === 'roja'
-        ? (card.estado_sancion || 'activa')
-        : 'sin_sancion',
+    estado_sancion: card.tipo_tarjeta === 'roja' ? card.estado_sancion || 'activa' : 'sin_sancion',
     sancion_fechas: card.tipo_tarjeta === 'roja' ? card.sancion_fechas || 1 : 0,
   };
 
@@ -578,9 +573,10 @@ export function computePlayerCardSummaries(
   cards: MatchCardEvent[],
   category?: string,
 ): PlayerCardSummary[] {
-  const filtered = category && category !== 'Todas'
-    ? cards.filter((c) => isSameCategory(c.categoria, category))
-    : cards;
+  const filtered =
+    category && category !== 'Todas'
+      ? cards.filter((c) => isSameCategory(c.categoria, category))
+      : cards;
 
   // Agrupar por jugador
   const playerMap = new Map<string, MatchCardEvent[]>();
@@ -605,9 +601,18 @@ export function computePlayerCardSummaries(
     );
 
     // Verificar amarillas acumuladas activas
-    const cincoAmarillasActivas = playerEvents.some(
-      (c) => c.tipo_tarjeta === 'amarilla' && c.sancion_fechas && c.sancion_fechas > 0 && c.estado_sancion === 'activa',
-    ) || (amarillas >= 5 && !playerEvents.some((c) => c.tipo_tarjeta === 'amarilla' && c.estado_sancion === 'cumplida'));
+    const cincoAmarillasActivas =
+      playerEvents.some(
+        (c) =>
+          c.tipo_tarjeta === 'amarilla' &&
+          c.sancion_fechas &&
+          c.sancion_fechas > 0 &&
+          c.estado_sancion === 'activa',
+      ) ||
+      (amarillas >= 5 &&
+        !playerEvents.some(
+          (c) => c.tipo_tarjeta === 'amarilla' && c.estado_sancion === 'cumplida',
+        ));
 
     let estado: 'habilitado' | 'en_capilla' | 'suspendido' = 'habilitado';
     let fechas_suspension_restantes = 0;
@@ -615,7 +620,10 @@ export function computePlayerCardSummaries(
 
     if (rojasActivas.length > 0) {
       estado = 'suspendido';
-      fechas_suspension_restantes = rojasActivas.reduce((acc, c) => acc + (c.sancion_fechas || 1), 0);
+      fechas_suspension_restantes = rojasActivas.reduce(
+        (acc, c) => acc + (c.sancion_fechas || 1),
+        0,
+      );
       motivo_estado = `Suspendido (${fechas_suspension_restantes} fecha${fechas_suspension_restantes > 1 ? 's' : ''} por tarjeta roja)`;
     } else if (cincoAmarillasActivas) {
       estado = 'suspendido';

@@ -6,28 +6,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import { Image, Trash2, Star, Calendar } from '../../icons';
+import { CATEGORIAS_GALERIA } from './galeriaConstants';
+import type { GaleriaItem } from './galeriaConstants';
 import './Admin.css';
-
-export interface GaleriaItem {
-  id: string;
-  image_url: string;
-  title?: string;
-  event_name?: string;
-  category?: string;
-  year?: string;
-  is_featured: boolean;
-  created_at: string;
-}
-
-export const CATEGORIAS_GALERIA = [
-  { id: 'Primera División', label: 'Primera División', icon: '⚽' },
-  { id: 'Reserva Sub-25', label: 'Reserva Sub-25', icon: '🏃' },
-  { id: 'Fútbol Femenino', label: 'Fútbol Femenino', icon: '⚽' },
-  { id: 'Pre-Veteranos', label: 'Pre-Veteranos', icon: '🎖️' },
-  { id: 'Fotos Históricas', label: 'Fotos Históricas', icon: '📜' },
-  { id: 'Institucional', label: 'Institucional / Club', icon: '🏛️' },
-  { id: 'Eventos', label: 'Eventos y Festejos', icon: '🎉' },
-];
 
 export default function GaleriaAdminPage() {
   const { toast } = useToast();
@@ -87,9 +68,7 @@ export default function GaleriaAdminPage() {
     setUploading(true);
     const ext = file.name.split('.').pop();
     const path = `galeria/${Date.now()}.${ext}`;
-    const { data, error } = await db.storage
-      .from('galeria')
-      .upload(path, file, { upsert: true });
+    const { data, error } = await db.storage.from('galeria').upload(path, file, { upsert: true });
     logAdminError('subir imagen', error);
     if (!error && data) {
       const publicUrl =
@@ -121,7 +100,7 @@ export default function GaleriaAdminPage() {
       is_featured: false,
     };
 
-    const { data, error } = await db.from('galeria').insert(payload);
+    const { error } = await db.from('galeria').insert(payload);
     logAdminError('agregar foto', error);
 
     if (error) {
@@ -223,7 +202,8 @@ export default function GaleriaAdminPage() {
         <div>
           <h1 className="admin-page-title">Gestión de Galería</h1>
           <p className="admin-page-subtitle">
-            Subí fotos por categoría (Primera, Reserva, Femenino) y gestioná el archivo de Fotos Históricas del club
+            Subí fotos por categoría (Primera, Reserva, Femenino) y gestioná el archivo de Fotos
+            Históricas del club
           </p>
         </div>
       </div>
@@ -311,7 +291,9 @@ export default function GaleriaAdminPage() {
                   value={form.year}
                   onChange={(e) => setForm((f) => ({ ...f, year: e.target.value }))}
                 />
-                <span style={{ fontSize: '11px', color: '#b45309', marginTop: 4, display: 'block' }}>
+                <span
+                  style={{ fontSize: '11px', color: '#b45309', marginTop: 4, display: 'block' }}
+                >
                   Aparecerá destacado en la pestaña "Fotos Históricas" de la galería pública.
                 </span>
               </div>
@@ -373,11 +355,23 @@ export default function GaleriaAdminPage() {
           </div>
 
           {form.image_url && (
-            <div style={{ marginTop: 'var(--space-3)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div
+              style={{
+                marginTop: 'var(--space-3)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
               <img
                 src={form.image_url}
                 alt="Preview"
-                style={{ height: 100, width: 140, objectFit: 'cover', borderRadius: 'var(--radius-md)' }}
+                style={{
+                  height: 100,
+                  width: 140,
+                  objectFit: 'cover',
+                  borderRadius: 'var(--radius-md)',
+                }}
               />
               <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
                 Vista previa de la imagen cargada
@@ -396,7 +390,9 @@ export default function GaleriaAdminPage() {
       </div>
 
       {/* Filtros de la Galería */}
-      <div style={{ marginBottom: 'var(--space-4)', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      <div
+        style={{ marginBottom: 'var(--space-4)', display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+      >
         {isDelegado && delegatedCategory ? (
           <button className="btn btn-sm btn-primary" style={{ cursor: 'default' }}>
             🛡️ {targetGalleryCategory} ({filteredFotos.length})
@@ -427,7 +423,10 @@ export default function GaleriaAdminPage() {
 
       {/* Grid de fotos */}
       <div className="admin-card">
-        <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div
+          className="admin-card-header"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
           <h2 className="admin-card-title">
             Fotos {activeFilter !== 'Todas' ? `— ${activeFilter}` : ''} ({filteredFotos.length})
           </h2>
@@ -492,7 +491,9 @@ export default function GaleriaAdminPage() {
                         position: 'absolute',
                         top: 8,
                         left: 8,
-                        background: isHistorical ? 'rgba(180, 83, 9, 0.9)' : 'rgba(15, 23, 42, 0.8)',
+                        background: isHistorical
+                          ? 'rgba(180, 83, 9, 0.9)'
+                          : 'rgba(15, 23, 42, 0.8)',
                         color: '#fff',
                         fontSize: '10px',
                         fontWeight: 600,
@@ -525,7 +526,14 @@ export default function GaleriaAdminPage() {
                     )}
                   </div>
 
-                  <div style={{ padding: 'var(--space-3)', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                  <div
+                    style={{
+                      padding: 'var(--space-3)',
+                      flex: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                    }}
+                  >
                     <div
                       style={{
                         fontSize: 'var(--text-sm)',
@@ -538,12 +546,25 @@ export default function GaleriaAdminPage() {
                     </div>
 
                     {foto.event_name && foto.event_name !== cat && (
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', marginBottom: '8px' }}>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: 'var(--color-text-muted)',
+                          marginBottom: '8px',
+                        }}
+                      >
                         {foto.event_name}
                       </div>
                     )}
 
-                    <div style={{ marginTop: 'auto', display: 'flex', gap: 'var(--space-2)', paddingTop: '8px' }}>
+                    <div
+                      style={{
+                        marginTop: 'auto',
+                        display: 'flex',
+                        gap: 'var(--space-2)',
+                        paddingTop: '8px',
+                      }}
+                    >
                       <button
                         onClick={() => toggleFeatured(foto)}
                         style={{
@@ -562,7 +583,11 @@ export default function GaleriaAdminPage() {
                           gap: '4px',
                         }}
                       >
-                        <Star size={12} fill={foto.is_featured ? '#f59e0b' : 'none'} color="#f59e0b" />
+                        <Star
+                          size={12}
+                          fill={foto.is_featured ? '#f59e0b' : 'none'}
+                          color="#f59e0b"
+                        />
                         {foto.is_featured ? 'Destacada' : 'Destacar'}
                       </button>
                       <button

@@ -23,12 +23,7 @@ import {
   type SiteAnalyticsData,
 } from '../../lib/analyticsService';
 import { useAuth } from '../../context/AuthContext';
-import {
-  Calendar,
-  Trophy,
-  Target,
-  Dumbbell,
-} from '../../icons';
+import { Calendar, Trophy, Target, Dumbbell } from '../../icons';
 import { isSameCategory } from '../../lib/tournamentService';
 import { formatMatchDate } from '../../utils/dateUtils';
 import './Admin.css';
@@ -40,12 +35,38 @@ interface Stats {
   morosos: number;
 }
 
+interface DelegateRecentMatch {
+  id: string;
+  opponent_name: string;
+  match_date: string;
+  location: string;
+  result: string;
+  home_score?: number | null;
+  away_score?: number | null;
+  competition?: string | null;
+}
+
+interface DisciplinaRow {
+  id: string;
+  name?: string | null;
+  category?: string | null;
+}
+
+interface NoticiaRow {
+  category?: string | null;
+}
+
+interface GaleriaRow {
+  category?: string | null;
+  event_name?: string | null;
+}
+
 interface DelegateStats {
   matchesCount: number;
   playersCount: number;
   newsCount: number;
   photosCount: number;
-  recentMatches: any[];
+  recentMatches: DelegateRecentMatch[];
 }
 
 export default function AdminDashboardHome() {
@@ -79,20 +100,22 @@ export default function AdminDashboardHome() {
             db.from('galeria').select('id, category, event_name'),
           ]);
 
-          const matchingDiscs = (discsRes.data || []).filter((d: any) =>
-            isSameCategory(d.category || d.name, delegatedCategory)
+          const matchingDiscs = ((discsRes.data ?? []) as DisciplinaRow[]).filter((d) =>
+            isSameCategory(d.category || d.name, delegatedCategory),
           );
-          const discIds = matchingDiscs.map((d: any) => d.id);
+          const discIds = matchingDiscs.map((d) => d.id);
 
           let matchesCount = 0;
           let playersCount = 0;
-          let recentMatches: any[] = [];
+          let recentMatches: DelegateRecentMatch[] = [];
 
           if (discIds.length > 0) {
             const [matchesRes, playersRes] = await Promise.all([
               db
                 .from('partidos')
-                .select('id, opponent_name, match_date, location, result, home_score, away_score, competition')
+                .select(
+                  'id, opponent_name, match_date, location, result, home_score, away_score, competition',
+                )
                 .in('disciplina_id', discIds)
                 .order('match_date', { ascending: false })
                 .limit(5),
@@ -103,21 +126,29 @@ export default function AdminDashboardHome() {
                 .eq('is_archived', false),
             ]);
 
-            recentMatches = matchesRes.data || [];
+            recentMatches = (matchesRes.data ?? []) as DelegateRecentMatch[];
             matchesCount = recentMatches.length;
             playersCount = playersRes.count ?? 0;
           }
 
-          const filteredNews = (newsRes.data || []).filter((n: any) => {
+          const filteredNews = ((newsRes.data ?? []) as NoticiaRow[]).filter((n) => {
             const cat = n.category?.toLowerCase() || '';
             const delCat = delegatedCategory.toLowerCase();
-            return cat.includes(delCat) || delCat.includes(cat) || (delCat.includes('femenino') && cat.includes('femenino'));
+            return (
+              cat.includes(delCat) ||
+              delCat.includes(cat) ||
+              (delCat.includes('femenino') && cat.includes('femenino'))
+            );
           });
 
-          const filteredPhotos = (photosRes.data || []).filter((f: any) => {
+          const filteredPhotos = ((photosRes.data ?? []) as GaleriaRow[]).filter((f) => {
             const cat = (f.category || f.event_name || '').toLowerCase();
             const delCat = delegatedCategory.toLowerCase();
-            return cat.includes(delCat) || delCat.includes(cat) || (delCat.includes('femenino') && cat.includes('femenino'));
+            return (
+              cat.includes(delCat) ||
+              delCat.includes(cat) ||
+              (delCat.includes('femenino') && cat.includes('femenino'))
+            );
           });
 
           setDelegateStats({
@@ -251,7 +282,13 @@ export default function AdminDashboardHome() {
         color: '#0284c7',
         desc: 'Subir fotografías oficiales de los encuentros',
       },
-    ].filter(Boolean) as { label: string; href: string; icon: React.ReactNode; color: string; desc: string }[];
+    ].filter(Boolean) as {
+      label: string;
+      href: string;
+      icon: React.ReactNode;
+      color: string;
+      desc: string;
+    }[];
 
     return (
       <div>
@@ -274,7 +311,8 @@ export default function AdminDashboardHome() {
             </div>
             <h1 className="admin-page-title">Panel de Delegado — {delegatedCategory}</h1>
             <p className="admin-page-subtitle">
-              Bienvenido, {profile?.full_name || 'Delegado'}. Tu acceso está configurado exclusivamente para gestionar los módulos de {delegatedCategory}.
+              Bienvenido, {profile?.full_name || 'Delegado'}. Tu acceso está configurado
+              exclusivamente para gestionar los módulos de {delegatedCategory}.
             </p>
           </div>
         </div>
@@ -282,7 +320,15 @@ export default function AdminDashboardHome() {
         {/* Stats de la categoría */}
         <div className="admin-stats">
           <div className="admin-stat" style={{ borderLeft: '4px solid #2563eb' }}>
-            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
+            <div
+              className="admin-stat-icon"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#2563eb',
+              }}
+            >
               <Calendar size={22} />
             </div>
             <div className="admin-stat-value" style={{ color: '#2563eb' }}>
@@ -291,7 +337,15 @@ export default function AdminDashboardHome() {
             <div className="admin-stat-label">Partidos Registrados</div>
           </div>
           <div className="admin-stat" style={{ borderLeft: '4px solid #16a34a' }}>
-            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a' }}>
+            <div
+              className="admin-stat-icon"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#16a34a',
+              }}
+            >
               <Dumbbell size={22} />
             </div>
             <div className="admin-stat-value" style={{ color: '#16a34a' }}>
@@ -300,7 +354,15 @@ export default function AdminDashboardHome() {
             <div className="admin-stat-label">Jugadores en Plantel</div>
           </div>
           <div className="admin-stat" style={{ borderLeft: '4px solid #ea580c' }}>
-            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ea580c' }}>
+            <div
+              className="admin-stat-icon"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ea580c',
+              }}
+            >
               <Newspaper size={22} />
             </div>
             <div className="admin-stat-value" style={{ color: '#ea580c' }}>
@@ -309,7 +371,15 @@ export default function AdminDashboardHome() {
             <div className="admin-stat-label">Noticias de la Categoría</div>
           </div>
           <div className="admin-stat" style={{ borderLeft: '4px solid #0284c7' }}>
-            <div className="admin-stat-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0284c7' }}>
+            <div
+              className="admin-stat-icon"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#0284c7',
+              }}
+            >
               <Image size={22} />
             </div>
             <div className="admin-stat-value" style={{ color: '#0284c7' }}>
@@ -365,7 +435,9 @@ export default function AdminDashboardHome() {
                     {action.icon}
                   </div>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>{action.label}</div>
+                    <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>
+                      {action.label}
+                    </div>
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
                       {action.desc}
                     </div>
@@ -379,7 +451,10 @@ export default function AdminDashboardHome() {
         {/* Últimos partidos registrados de la categoría */}
         {p?.matches && (
           <div className="admin-card">
-            <div className="admin-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              className="admin-card-header"
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
               <h2 className="admin-card-title">Últimos Partidos de {delegatedCategory}</h2>
               <Link to="/admin/partidos" className="btn btn-sm btn-primary">
                 Ver todos / Cargar resultado
@@ -387,7 +462,13 @@ export default function AdminDashboardHome() {
             </div>
             <div className="admin-card-body" style={{ padding: 0 }}>
               {delegateStats.recentMatches.length === 0 ? (
-                <div style={{ padding: 'var(--space-6)', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                <div
+                  style={{
+                    padding: 'var(--space-6)',
+                    textAlign: 'center',
+                    color: 'var(--color-text-muted)',
+                  }}
+                >
                   Aún no hay partidos cargados para {delegatedCategory}.
                 </div>
               ) : (
@@ -406,11 +487,15 @@ export default function AdminDashboardHome() {
                       {delegateStats.recentMatches.map((m) => (
                         <tr key={m.id}>
                           <td>{formatMatchDate(m.match_date)}</td>
-                          <td><strong>{m.opponent_name}</strong></td>
+                          <td>
+                            <strong>{m.opponent_name}</strong>
+                          </td>
                           <td>{m.location === 'local' ? '🏠 Local' : '✈️ Visitante'}</td>
                           <td>{m.competition || 'Liga Federalense'}</td>
                           <td>
-                            <span className={`status-badge status-badge--${m.result === 'Pendiente' ? 'pendiente' : 'aprobado'}`}>
+                            <span
+                              className={`status-badge status-badge--${m.result === 'Pendiente' ? 'pendiente' : 'aprobado'}`}
+                            >
                               {m.result}
                             </span>
                           </td>
@@ -534,7 +619,9 @@ export default function AdminDashboardHome() {
             <button
               type="button"
               onClick={async () => {
-                if (window.confirm('¿Deseas reiniciar las estadísticas de visitas y personas a 0?')) {
+                if (
+                  window.confirm('¿Deseas reiniciar las estadísticas de visitas y personas a 0?')
+                ) {
                   const fresh = await resetSiteAnalytics();
                   setAnalytics(fresh);
                 }
@@ -575,13 +662,29 @@ export default function AdminDashboardHome() {
                 border: '1px solid var(--color-border)',
               }}
             >
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+              <div
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--color-text-muted)',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                }}
+              >
                 Total de Visitas
               </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--color-text-primary)', marginTop: '4px' }}>
+              <div
+                style={{
+                  fontSize: '1.8rem',
+                  fontWeight: 900,
+                  color: 'var(--color-text-primary)',
+                  marginTop: '4px',
+                }}
+              >
                 {(analytics?.totalVisits ?? 0).toLocaleString('es-AR')}
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              <div
+                style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}
+              >
                 Visualizaciones acumuladas
               </div>
             </div>
@@ -594,13 +697,24 @@ export default function AdminDashboardHome() {
                 border: '1px solid var(--color-border)',
               }}
             >
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+              <div
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--color-text-muted)',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                }}
+              >
                 Personas / Visitantes Únicos
               </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#16a34a', marginTop: '4px' }}>
+              <div
+                style={{ fontSize: '1.8rem', fontWeight: 900, color: '#16a34a', marginTop: '4px' }}
+              >
                 {(analytics?.uniqueVisitors ?? 0).toLocaleString('es-AR')}
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              <div
+                style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}
+              >
                 {analytics?.locations && Object.keys(analytics.locations).length > 0
                   ? `Dispositivos únicos • ${Object.keys(analytics.locations).length} ${Object.keys(analytics.locations).length === 1 ? 'localidad' : 'localidades'}`
                   : 'Dispositivos únicos detectados'}
@@ -615,13 +729,24 @@ export default function AdminDashboardHome() {
                 border: '1px solid var(--color-border)',
               }}
             >
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+              <div
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--color-text-muted)',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                }}
+              >
                 Visitas Hoy
               </div>
-              <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#2563eb', marginTop: '4px' }}>
+              <div
+                style={{ fontSize: '1.8rem', fontWeight: 900, color: '#2563eb', marginTop: '4px' }}
+              >
                 {(analytics?.todayVisits ?? 0).toLocaleString('es-AR')}
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              <div
+                style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}
+              >
                 Sesiones en las últimas 24 hs
               </div>
             </div>
@@ -644,9 +769,22 @@ export default function AdminDashboardHome() {
                 border: '1px solid var(--color-border)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 'var(--space-3)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: 'var(--space-3)',
+                }}
+              >
                 <Eye size={16} color="var(--color-primary)" />
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                <span
+                  style={{
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
                   Secciones más vistas por los usuarios:
                 </span>
               </div>
@@ -656,7 +794,10 @@ export default function AdminDashboardHome() {
                     .sort(([, a], [, b]) => b - a)
                     .slice(0, 5)
                     .map(([path, count]) => {
-                      const percent = Math.min(100, Math.round((count / (analytics.totalVisits || 1)) * 100));
+                      const percent = Math.min(
+                        100,
+                        Math.round((count / (analytics.totalVisits || 1)) * 100),
+                      );
                       const label =
                         path === '/'
                           ? 'Inicio (Home)'
@@ -671,7 +812,10 @@ export default function AdminDashboardHome() {
                                   : path;
 
                       return (
-                        <div key={path} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div
+                          key={path}
+                          style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+                        >
                           <span
                             style={{
                               width: '140px',
@@ -704,7 +848,14 @@ export default function AdminDashboardHome() {
                               }}
                             />
                           </div>
-                          <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', minWidth: '65px', textAlign: 'right' }}>
+                          <span
+                            style={{
+                              fontSize: '0.78rem',
+                              color: 'var(--color-text-muted)',
+                              minWidth: '65px',
+                              textAlign: 'right',
+                            }}
+                          >
                             {count} visitas
                           </span>
                         </div>
@@ -712,7 +863,13 @@ export default function AdminDashboardHome() {
                     })}
                 </div>
               ) : (
-                <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', padding: 'var(--space-3) 0' }}>
+                <div
+                  style={{
+                    fontSize: '0.78rem',
+                    color: 'var(--color-text-muted)',
+                    padding: 'var(--space-3) 0',
+                  }}
+                >
                   Aún no hay navegación registrada.
                 </div>
               )}
@@ -727,15 +884,36 @@ export default function AdminDashboardHome() {
                 border: '1px solid var(--color-border)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: 'var(--space-3)',
+                }}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <MapPin size={16} color="#16a34a" />
-                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                  <span
+                    style={{
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      color: 'var(--color-text-secondary)',
+                    }}
+                  >
                     Procedencia de los Visitantes:
                   </span>
                 </div>
                 {analytics?.countries && Object.keys(analytics.countries).length > 0 && (
-                  <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      color: 'var(--color-text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
                     <Globe size={13} />
                     {Object.keys(analytics.countries).slice(0, 2).join(', ')}
                   </span>
@@ -748,11 +926,15 @@ export default function AdminDashboardHome() {
                     .sort(([, a], [, b]) => b - a)
                     .slice(0, 5)
                     .map(([loc, count]) => {
-                      const totalLocCount = Object.values(analytics.locations || {}).reduce((s, c) => s + c, 0) || 1;
+                      const totalLocCount =
+                        Object.values(analytics.locations || {}).reduce((s, c) => s + c, 0) || 1;
                       const percent = Math.min(100, Math.round((count / totalLocCount) * 100));
 
                       return (
-                        <div key={loc} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div
+                          key={loc}
+                          style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
+                        >
                           <span
                             style={{
                               width: '140px',
@@ -785,7 +967,14 @@ export default function AdminDashboardHome() {
                               }}
                             />
                           </div>
-                          <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', minWidth: '65px', textAlign: 'right' }}>
+                          <span
+                            style={{
+                              fontSize: '0.78rem',
+                              color: 'var(--color-text-muted)',
+                              minWidth: '65px',
+                              textAlign: 'right',
+                            }}
+                          >
                             {count} {count === 1 ? 'persona' : 'personas'}
                           </span>
                         </div>
@@ -793,8 +982,16 @@ export default function AdminDashboardHome() {
                     })}
                 </div>
               ) : (
-                <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', padding: 'var(--space-3) 0', lineHeight: 1.4 }}>
-                  Detectando ubicaciones automáticamente vía GeoIP (Campana, Zárate, CABA, etc.) de forma no invasiva para cada visitante único.
+                <div
+                  style={{
+                    fontSize: '0.78rem',
+                    color: 'var(--color-text-muted)',
+                    padding: 'var(--space-3) 0',
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Detectando ubicaciones automáticamente vía GeoIP (Campana, Zárate, CABA, etc.) de
+                  forma no invasiva para cada visitante único.
                 </div>
               )}
             </div>

@@ -137,7 +137,7 @@ export default function UsersPage() {
       const { data: allSocios } = await db.from('socios').select('numero_socio');
       let maxNum = 1000;
       if (allSocios && allSocios.length > 0) {
-        allSocios.forEach((s: any) => {
+        allSocios.forEach((s: { numero_socio?: string | null }) => {
           if (s.numero_socio) {
             const match = String(s.numero_socio).match(/\d+/);
             if (match) {
@@ -154,8 +154,7 @@ export default function UsersPage() {
         .insert({
           profile_id: user.id,
           numero_socio: newNumero,
-          tipo_socio:
-            tipo === 'vitalicio' ? 'vitalicio' : tipo === 'cadete' ? 'cadete' : 'activo',
+          tipo_socio: tipo === 'vitalicio' ? 'vitalicio' : tipo === 'cadete' ? 'cadete' : 'activo',
           estado: 'activo',
           monto_cuota:
             tipo === 'vitalicio'
@@ -165,7 +164,10 @@ export default function UsersPage() {
         .select('id, numero_socio')
         .single();
       logAdminError('crear socio', insertError);
-      if (newSocio) socioId = (newSocio as any).id || (newSocio as any)?.[0]?.id;
+      if (newSocio) {
+        const socioRec = newSocio as unknown as { id?: string } | { id?: string }[];
+        socioId = Array.isArray(socioRec) ? (socioRec[0]?.id ?? null) : (socioRec.id ?? null);
+      }
     } else {
       socioId = existing.id;
     }
@@ -325,7 +327,10 @@ export default function UsersPage() {
     const res = await adminSetUserPassword(resetModalUser.id, manualPassword);
     setResetProcessing(false);
     if (res.success) {
-      toast(`Contraseña actualizada con éxito para ${resetModalUser.full_name || resetModalUser.email}.`, 'success');
+      toast(
+        `Contraseña actualizada con éxito para ${resetModalUser.full_name || resetModalUser.email}.`,
+        'success',
+      );
       logAuditEvent({
         action: 'CAMBIO_PASSWORD_ADMIN',
         entity: 'profiles',
@@ -408,7 +413,14 @@ export default function UsersPage() {
               boxShadow: 'var(--shadow-xl)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-3)',
+                marginBottom: 'var(--space-4)',
+              }}
+            >
               <div
                 style={{
                   width: 40,
@@ -424,10 +436,23 @@ export default function UsersPage() {
                 <Key size={20} />
               </div>
               <div>
-                <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, margin: 0, color: 'var(--color-text-primary)' }}>
+                <h3
+                  style={{
+                    fontSize: 'var(--text-lg)',
+                    fontWeight: 700,
+                    margin: 0,
+                    color: 'var(--color-text-primary)',
+                  }}
+                >
                   Gestión de Contraseña
                 </h3>
-                <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 'var(--text-xs)',
+                    color: 'var(--color-text-muted)',
+                  }}
+                >
                   {resetModalUser.full_name || 'Usuario'} ({resetModalUser.email})
                 </p>
               </div>
@@ -442,11 +467,24 @@ export default function UsersPage() {
                   marginBottom: 'var(--space-4)',
                 }}
               >
-                <h4 style={{ margin: '0 0 var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                <h4
+                  style={{
+                    margin: '0 0 var(--space-2)',
+                    fontSize: 'var(--text-sm)',
+                    fontWeight: 600,
+                  }}
+                >
                   Opción 1: Enviar correo de recuperación
                 </h4>
-                <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-xs)', color: 'var(--color-text-light)' }}>
-                  Envía un enlace seguro al correo registrado del socio para que él mismo restablezca su contraseña.
+                <p
+                  style={{
+                    margin: '0 0 var(--space-3)',
+                    fontSize: 'var(--text-xs)',
+                    color: 'var(--color-text-light)',
+                  }}
+                >
+                  Envía un enlace seguro al correo registrado del socio para que él mismo
+                  restablezca su contraseña.
                 </p>
                 <button
                   type="button"
@@ -466,11 +504,24 @@ export default function UsersPage() {
                   padding: 'var(--space-4)',
                 }}
               >
-                <h4 style={{ margin: '0 0 var(--space-2)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                <h4
+                  style={{
+                    margin: '0 0 var(--space-2)',
+                    fontSize: 'var(--text-sm)',
+                    fontWeight: 600,
+                  }}
+                >
                   Opción 2: Asignar nueva clave manual
                 </h4>
-                <p style={{ margin: '0 0 var(--space-3)', fontSize: 'var(--text-xs)', color: 'var(--color-text-light)' }}>
-                  Asigna una clave temporal directamente (útil para atención presencial en secretaría).
+                <p
+                  style={{
+                    margin: '0 0 var(--space-3)',
+                    fontSize: 'var(--text-xs)',
+                    color: 'var(--color-text-light)',
+                  }}
+                >
+                  Asigna una clave temporal directamente (útil para atención presencial en
+                  secretaría).
                 </p>
                 <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                   <input
@@ -668,7 +719,9 @@ export default function UsersPage() {
                                   marginTop: 2,
                                 }}
                               >
-                                {user.tipo_socio === 'socio' ? 'Socio' : TIPO_LABELS[user.tipo_socio] ?? user.tipo_socio}
+                                {user.tipo_socio === 'socio'
+                                  ? 'Socio'
+                                  : (TIPO_LABELS[user.tipo_socio] ?? user.tipo_socio)}
                               </div>
                             )}
                           </div>

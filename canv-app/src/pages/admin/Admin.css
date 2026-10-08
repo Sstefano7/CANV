@@ -581,7 +581,7 @@
 }
 
 .btn-whatsapp {
-  background: #25D366;
+  background: #25d366;
   color: white;
   border: none;
   border-radius: var(--radius-md);
@@ -592,7 +592,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: background 0.15s, transform 0.1s;
+  transition:
+    background 0.15s,
+    transform 0.1s;
 }
 
 .btn-whatsapp:hover {
@@ -603,7 +605,6 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-
 
 /* ── Filters ── */
 .admin-filters {
@@ -1031,4 +1032,3 @@
 [data-theme='dark'] .admin-empty {
   color: var(--color-text-muted);
 }
-

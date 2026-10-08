@@ -58,8 +58,16 @@ const sidebarItems: SidebarItem[] = [
   { label: 'Galería', href: '/admin/galeria', icon: <Image size={iconSize} /> },
   { label: 'Disciplinas', href: '/admin/disciplinas', icon: <Target size={iconSize} /> },
   { label: 'Fixture / Partidos', href: '/admin/partidos', icon: <Calendar size={iconSize} /> },
-  { label: 'Torneos y Posiciones', href: '/admin/partidos?tab=posiciones', icon: <Trophy size={iconSize} /> },
-  { label: 'Tarjetas y Sanciones', href: '/admin/partidos?tab=tarjetas', icon: <Shield size={iconSize} /> },
+  {
+    label: 'Torneos y Posiciones',
+    href: '/admin/partidos?tab=posiciones',
+    icon: <Trophy size={iconSize} />,
+  },
+  {
+    label: 'Tarjetas y Sanciones',
+    href: '/admin/partidos?tab=tarjetas',
+    icon: <Shield size={iconSize} />,
+  },
   { label: 'Jugadores', href: '/admin/jugadores', icon: <Dumbbell size={iconSize} /> },
   { label: 'Cuerpo Técnico / DT', href: '/admin/cuerpo-tecnico', icon: <Users2 size={iconSize} /> },
   { label: 'Logros y Títulos', href: '/admin/logros', icon: <Trophy size={iconSize} /> },
@@ -68,7 +76,8 @@ const sidebarItems: SidebarItem[] = [
 ];
 
 export default function AdminLayout() {
-  const { profile, signOut, isSuperAdmin, isDelegado, delegatedRole, delegatedCategory } = useAuth();
+  const { profile, signOut, isSuperAdmin, isDelegado, delegatedRole, delegatedCategory } =
+    useAuth();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
@@ -86,8 +95,10 @@ export default function AdminLayout() {
     if (isDelegado && delegatedRole) {
       if (item.href === '/admin') return true;
       if (item.href === '/admin/partidos' && delegatedRole.permissions.matches) return true;
-      if (item.href === '/admin/partidos?tab=posiciones' && delegatedRole.permissions.standings) return true;
-      if (item.href === '/admin/partidos?tab=tarjetas' && delegatedRole.permissions.cards !== false) return true;
+      if (item.href === '/admin/partidos?tab=posiciones' && delegatedRole.permissions.standings)
+        return true;
+      if (item.href === '/admin/partidos?tab=tarjetas' && delegatedRole.permissions.cards !== false)
+        return true;
       if (item.href === '/admin/jugadores' && delegatedRole.permissions.roster) return true;
       if (item.href === '/admin/noticias' && delegatedRole.permissions.news) return true;
       if (item.href === '/admin/galeria' && delegatedRole.permissions.gallery) return true;
@@ -121,7 +132,8 @@ export default function AdminLayout() {
             const isCustomActive = item.href.includes('?tab=')
               ? currentFull === item.href
               : item.href === '/admin/partidos'
-                ? location.pathname === '/admin/partidos' && !location.search.includes('tab=posiciones')
+                ? location.pathname === '/admin/partidos' &&
+                  !location.search.includes('tab=posiciones')
                 : undefined;
 
             return (
@@ -232,8 +244,13 @@ export default function AdminLayout() {
                   const p = location.pathname;
                   const isAllowed =
                     p === '/admin' ||
-                    ((p.startsWith('/admin/partidos') || p.startsWith('/admin/fixture') || p.startsWith('/admin/posiciones') || p.startsWith('/admin/torneos')) &&
-                      (delegatedRole.permissions.matches || delegatedRole.permissions.standings || delegatedRole.permissions.scorers)) ||
+                    ((p.startsWith('/admin/partidos') ||
+                      p.startsWith('/admin/fixture') ||
+                      p.startsWith('/admin/posiciones') ||
+                      p.startsWith('/admin/torneos')) &&
+                      (delegatedRole.permissions.matches ||
+                        delegatedRole.permissions.standings ||
+                        delegatedRole.permissions.scorers)) ||
                     (p.startsWith('/admin/jugadores') && delegatedRole.permissions.roster) ||
                     (p.startsWith('/admin/noticias') && delegatedRole.permissions.news) ||
                     (p.startsWith('/admin/galeria') && delegatedRole.permissions.gallery);
@@ -241,15 +258,23 @@ export default function AdminLayout() {
                   if (!isAllowed) {
                     return (
                       <div className="empty-state" style={{ paddingTop: 'var(--space-12)' }}>
-                        <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+                        <div
+                          className="empty-state-icon"
+                          style={{ display: 'flex', justifyContent: 'center' }}
+                        >
                           <Shield size={44} color="#ef4444" />
                         </div>
                         <h2 className="empty-state-title">Acceso Restringido a Delegados</h2>
                         <p className="empty-state-text">
-                          Tu cuenta tiene un rol delegado exclusivo para la categoría <strong>{delegatedCategory}</strong>.
-                          No tenés autorización para acceder a esta sección general.
+                          Tu cuenta tiene un rol delegado exclusivo para la categoría{' '}
+                          <strong>{delegatedCategory}</strong>. No tenés autorización para acceder a
+                          esta sección general.
                         </p>
-                        <Link to="/admin" className="btn btn-primary" style={{ marginTop: 'var(--space-4)' }}>
+                        <Link
+                          to="/admin"
+                          className="btn btn-primary"
+                          style={{ marginTop: 'var(--space-4)' }}
+                        >
                           Volver al Panel de Delegado
                         </Link>
                       </div>

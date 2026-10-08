@@ -69,7 +69,13 @@ export class AdminErrorBoundary extends Component<Props, State> {
           >
             Ocurrió un error al cargar este módulo
           </h2>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-4)' }}>
+          <p
+            style={{
+              color: 'var(--color-text-muted)',
+              fontSize: 'var(--text-sm)',
+              marginBottom: 'var(--space-4)',
+            }}
+          >
             Se produjo un error inesperado al renderizar los datos.
           </p>
           {this.state.error && (
