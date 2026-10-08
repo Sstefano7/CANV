@@ -17,11 +17,14 @@ import {
   Check,
   User,
   Edit,
+  CreditCard,
 } from '../../icons';
+import SocioCuotasFichaModal from '../../components/admin/SocioCuotasFichaModal';
 import './Admin.css';
 
 interface Pago {
   id: string;
+  socio_id?: string;
   periodo_mes: number;
   periodo_anio: number;
   monto: number;
@@ -32,8 +35,9 @@ interface Pago {
   tipo_pago?: 'societaria' | 'deportiva' | string;
   cuota_tipo?: string;
   socios: {
+    id?: string;
     numero_socio: string;
-    profiles: { full_name: string; email: string; phone?: string };
+    profiles: { id?: string; full_name: string; email: string; phone?: string };
   };
 }
 
@@ -188,6 +192,10 @@ export default function CuotasAdminPage() {
     tipo_pago: 'societaria',
   });
 
+  // Ficha individual por socio
+  const [fichaSocioId, setFichaSocioId] = useState<string | null>(null);
+  const [showFichaModal, setShowFichaModal] = useState(false);
+
   // Generación automática
   const [generando, setGenerando] = useState(false);
   const [sinCuota, setSinCuota] = useState<number | null>(null);
@@ -201,8 +209,8 @@ export default function CuotasAdminPage() {
       .from('pagos')
       .select(
         `
-        id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, created_at, tipo_pago, cuota_tipo,
-        socios (numero_socio, profiles (full_name, email, phone))
+        id, socio_id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, created_at, tipo_pago, cuota_tipo,
+        socios (id, numero_socio, profiles (id, full_name, email, phone))
       `,
       )
       .eq('periodo_anio', filtroAnio)
@@ -777,6 +785,24 @@ export default function CuotasAdminPage() {
           )}
 
           <button
+            className="btn btn-primary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 'var(--space-2)',
+              fontWeight: 700,
+            }}
+            onClick={() => {
+              setFichaSocioId(null);
+              setShowFichaModal(true);
+            }}
+            title="Ver estado de cuotas anual por socio (meses pagos y adeudados)"
+          >
+            <CreditCard size={18} />
+            <span>Estado por Socio</span>
+          </button>
+
+          <button
             className="btn btn-outline"
             style={{
               display: 'inline-flex',
@@ -1129,11 +1155,38 @@ export default function CuotasAdminPage() {
                 {paginatedPagos.map((pago) => (
                   <tr key={pago.id}>
                     <td>
-                      <div style={{ fontWeight: 700 }}>
-                        {pago.socios?.profiles?.full_name ?? '—'}
-                      </div>
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
-                        Nº {pago.socios?.numero_socio ?? '—'}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <div>
+                          <div style={{ fontWeight: 700 }}>
+                            {pago.socios?.profiles?.full_name ?? '—'}
+                          </div>
+                          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                            Nº {pago.socios?.numero_socio ?? '—'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn-edit"
+                          style={{
+                            padding: '3px 8px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            borderRadius: '6px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            background: '#f8fafc',
+                            border: '1px solid #cbd5e1',
+                            flexShrink: 0,
+                          }}
+                          onClick={() => {
+                            setFichaSocioId(pago.socio_id || pago.socios?.id || null);
+                            setShowFichaModal(true);
+                          }}
+                          title="Ver estado anual de cuotas de este socio"
+                        >
+                          <CreditCard size={12} /> Ficha
+                        </button>
                       </div>
                     </td>
                     <td>
@@ -1183,62 +1236,83 @@ export default function CuotasAdminPage() {
                         : '—'}
                     </td>
                     <td>
-                      {pago.estado !== 'aprobado' ? (
-                        <div className="admin-action-btns">
-                          <button
-                            className="btn-approve"
-                            onClick={() => cambiarEstado(pago.id, 'aprobado')}
-                            disabled={processing === pago.id}
-                          >
-                            Aprobar
-                          </button>
-                          {pago.estado === 'pendiente' && (
-                            <button
-                              className="btn-whatsapp"
-                              onClick={() => handleSendWhatsApp(pago)}
-                              title={
-                                pago.socios?.profiles?.phone
-                                  ? `Enviar WhatsApp a ${pago.socios.profiles.phone}`
-                                  : 'Socio sin teléfono registrado'
-                              }
-                              disabled={!pago.socios?.profiles?.phone}
-                            >
-                              <MessageCircle size={13} />
-                              WhatsApp
-                            </button>
-                          )}
-                          {pago.estado !== 'rechazado' && (
-                            <button
-                              className="btn-reject"
-                              onClick={() => cambiarEstado(pago.id, 'rechazado')}
-                              disabled={processing === pago.id}
-                            >
-                              Rechazar
-                            </button>
-                          )}
-                          {pago.estado !== 'pendiente' && (
-                            <button
-                              className="btn-edit"
-                              onClick={() => cambiarEstado(pago.id, 'pendiente')}
-                              disabled={processing === pago.id}
-                            >
-                              Pendiente
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <span
+                      <div className="admin-action-btns" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn-edit"
                           style={{
-                            fontSize: 'var(--text-sm)',
-                            color: 'var(--color-text-muted)',
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '4px',
+                            gap: '3px',
+                            padding: '3px 7px',
+                            fontSize: '11px',
+                            fontWeight: 600,
                           }}
+                          onClick={() => {
+                            setFichaSocioId(pago.socio_id || pago.socios?.id || null);
+                            setShowFichaModal(true);
+                          }}
+                          title="Ver estado de cuotas anual de este socio"
                         >
-                          Ya aprobado
-                        </span>
-                      )}
+                          <CreditCard size={12} /> Ficha
+                        </button>
+                        {pago.estado !== 'aprobado' ? (
+                          <>
+                            <button
+                              className="btn-approve"
+                              onClick={() => cambiarEstado(pago.id, 'aprobado')}
+                              disabled={processing === pago.id}
+                            >
+                              Aprobar
+                            </button>
+                            {pago.estado === 'pendiente' && (
+                              <button
+                                className="btn-whatsapp"
+                                onClick={() => handleSendWhatsApp(pago)}
+                                title={
+                                  pago.socios?.profiles?.phone
+                                    ? `Enviar WhatsApp a ${pago.socios.profiles.phone}`
+                                    : 'Socio sin teléfono registrado'
+                                }
+                                disabled={!pago.socios?.profiles?.phone}
+                              >
+                                <MessageCircle size={13} />
+                                WhatsApp
+                              </button>
+                            )}
+                            {pago.estado !== 'rechazado' && (
+                              <button
+                                className="btn-reject"
+                                onClick={() => cambiarEstado(pago.id, 'rechazado')}
+                                disabled={processing === pago.id}
+                              >
+                                Rechazar
+                              </button>
+                            )}
+                            {pago.estado !== 'pendiente' && (
+                              <button
+                                className="btn-edit"
+                                onClick={() => cambiarEstado(pago.id, 'pendiente')}
+                                disabled={processing === pago.id}
+                              >
+                                Pendiente
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <span
+                            style={{
+                              fontSize: 'var(--text-xs)',
+                              color: 'var(--color-text-muted)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                          >
+                            Pagado
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -1777,6 +1851,17 @@ export default function CuotasAdminPage() {
           </div>
         </div>
       </AdminModal>
+
+      {/* Modal Ficha Anual de Cuotas por Socio (Idéntico a la vista individual) */}
+      <SocioCuotasFichaModal
+        isOpen={showFichaModal}
+        onClose={() => {
+          setShowFichaModal(false);
+          setFichaSocioId(null);
+        }}
+        initialSocioId={fichaSocioId}
+        onPagoUpdated={fetchPagos}
+      />
     </div>
   );
 }

@@ -1,0 +1,437 @@
+/* ============================================================
+   FICHA ANUAL DE ESTADO DE CUOTAS POR SOCIO (ADMIN)
+   Club Atlético Nueva Vizcaya
+   ============================================================ */
+
+.socio-ficha-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  font-family: var(--font-body, inherit);
+  color: var(--color-text-primary, #0f172a);
+}
+
+/* ── Encabezado del Socio ── */
+.socio-ficha-header {
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius-lg, 16px);
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.socio-ficha-user-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.socio-ficha-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--color-primary, #e52521);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(229, 37, 33, 0.25);
+}
+
+.socio-ficha-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--color-text-primary, #0f172a);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.socio-ficha-submeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.socio-ficha-submeta strong {
+  color: var(--color-text-primary, #1e293b);
+}
+
+.socio-ficha-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.badge-estado-socio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.badge-estado-socio--al-dia {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+}
+
+.badge-estado-socio--moroso {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+/* ── Selector de Año y Buscador Rápido ── */
+.socio-ficha-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+
+.socio-ficha-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0;
+  color: #0f172a;
+}
+
+.socio-ficha-year-selector {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-year-arrow {
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #374151;
+  transition: all 0.15s ease;
+}
+
+.btn-year-arrow:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.year-display-badge {
+  font-size: 1rem;
+  font-weight: 800;
+  padding: 5px 14px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  color: #0f172a;
+  min-width: 70px;
+  text-align: center;
+}
+
+/* ── Tarjetas Resumen de Cuota (Igual a la imagen) ── */
+.socio-cuotas-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.socio-cuota-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.socio-cuota-card--total {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.02);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.2);
+}
+
+.socio-cuota-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.socio-cuota-monto {
+  font-size: 1.85rem;
+  font-weight: 900;
+  font-family: var(--font-heading, inherit);
+  color: #b91c1c;
+  line-height: 1.1;
+  margin: 4px 0 2px;
+}
+
+.socio-cuota-monto--total {
+  color: #dc2626;
+}
+
+.socio-cuota-subtipo {
+  font-size: 0.85rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* ── Grilla de 12 Meses (Igual a la imagen) ── */
+.socio-cuotas-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .socio-cuotas-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 580px) {
+  .socio-cuotas-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .socio-cuotas-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.socio-cuota-mes {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 115px;
+  text-align: center;
+  position: relative;
+  transition: all 0.18s ease;
+  box-sizing: border-box;
+}
+
+.socio-cuota-mes:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Mes actual (como OCT en la imagen) */
+.socio-cuota-mes--actual {
+  border: 1.5px solid #ef4444;
+  background: rgba(239, 68, 68, 0.06);
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.3);
+}
+
+/* Previo al alta (No era socio) */
+.socio-cuota-mes--previo {
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  opacity: 0.7;
+}
+
+/* Moroso (Deuda pasada) */
+.socio-cuota-mes--moroso {
+  border-color: rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.02);
+}
+
+/* Pagado */
+.socio-cuota-mes--ok {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.03);
+}
+
+.socio-cuota-mes-nombre {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.socio-cuota-mes-simbolo {
+  font-size: 1.25rem;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.socio-cuota-mes-simbolo--previo {
+  color: #94a3b8;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.socio-cuota-mes-simbolo--ok {
+  color: #16a34a;
+}
+
+.socio-cuota-mes-simbolo--moroso {
+  color: #0f172a;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.socio-cuota-mes-simbolo--clock {
+  color: #0f172a;
+}
+
+.socio-cuota-mes-simbolo--futuro {
+  color: #94a3b8;
+}
+
+.socio-cuota-mes-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+}
+
+.socio-cuota-mes-label--previo {
+  color: #94a3b8;
+}
+
+.socio-cuota-mes-label--moroso {
+  color: #dc2626;
+  font-weight: 900;
+}
+
+.socio-cuota-mes-label--ok {
+  color: #16a34a;
+  font-weight: 800;
+}
+
+.socio-cuota-mes-label--vence {
+  color: #334155;
+  font-weight: 800;
+}
+
+.socio-cuota-mes-label--pendiente {
+  color: #d97706;
+}
+
+.socio-cuota-mes-label--futuro {
+  color: #94a3b8;
+}
+
+/* Acciones en cada mes */
+.socio-cuota-mes-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.btn-cuota-mini {
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: all 0.15s ease;
+  line-height: 1;
+}
+
+.btn-cuota-mini--cobrar {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.btn-cuota-mini--cobrar:hover {
+  background: #15803d;
+}
+
+.btn-cuota-mini--recibo {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-cuota-mini--recibo:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.btn-cuota-mini--wa {
+  background: rgba(37, 211, 102, 0.12);
+  color: #166534;
+  border: 1px solid rgba(37, 211, 102, 0.3);
+}
+
+.btn-cuota-mini--wa:hover {
+  background: #25d366;
+  color: #ffffff;
+}
+
+/* Modal de Cobro Rápido */
+.quick-pay-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.quick-pay-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  max-width: 420px;
+  width: 100%;
+  padding: 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  border: 1px solid #e2e8f0;
+}

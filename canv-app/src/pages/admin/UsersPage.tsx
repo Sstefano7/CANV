@@ -8,8 +8,9 @@ import Pagination from '../../components/admin/Pagination';
 import type { Profile, TipoSocio, UserRole } from '../../context/AuthContext';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
-import { User, Settings, Key, Mail, Lock } from '../../icons';
+import { User, Settings, Key, Mail, Lock, CreditCard } from '../../icons';
 import { adminSetUserPassword, requestPasswordReset } from '../../lib/passwordResetService';
+import SocioCuotasFichaModal from '../../components/admin/SocioCuotasFichaModal';
 import './Admin.css';
 
 type Filter = 'todos' | 'pendiente' | 'aprobado' | 'rechazado';
@@ -41,6 +42,10 @@ export default function UsersPage() {
   const [processing, setProcessing] = useState<string | null>(null);
   // Montos de cuota leídos desde la BD (cuotas_config)
   const [cuotasConfig, setCuotasConfig] = useState<Record<string, number>>({});
+
+  // Ficha de cuotas por socio
+  const [fichaProfileId, setFichaProfileId] = useState<string | null>(null);
+  const [showFichaModal, setShowFichaModal] = useState(false);
 
   // Estado de aprobación + rol para el modal inline
   const [editRoles, setEditRoles] = useState<Record<string, UserRole>>({});
@@ -128,11 +133,29 @@ export default function UsersPage() {
     logAdminError('buscar socio existente', searchError);
 
     if (!existing) {
+      // Calcular siguiente número de socio secuencial para no violar la restricción NOT NULL
+      const { data: allSocios } = await db.from('socios').select('numero_socio');
+      let maxNum = 1000;
+      if (allSocios && allSocios.length > 0) {
+        allSocios.forEach((s: any) => {
+          if (s.numero_socio) {
+            const match = String(s.numero_socio).match(/\d+/);
+            if (match) {
+              const n = parseInt(match[0], 10);
+              if (n > maxNum) maxNum = n;
+            }
+          }
+        });
+      }
+      const newNumero = `CANV-${maxNum + 1}`;
+
       const { data: newSocio, error: insertError } = await db
         .from('socios')
         .insert({
           profile_id: user.id,
-          tipo_socio: tipo,
+          numero_socio: newNumero,
+          tipo_socio:
+            tipo === 'vitalicio' ? 'vitalicio' : tipo === 'cadete' ? 'cadete' : 'activo',
           estado: 'activo',
           monto_cuota:
             tipo === 'vitalicio'
@@ -142,7 +165,7 @@ export default function UsersPage() {
         .select('id, numero_socio')
         .single();
       logAdminError('crear socio', insertError);
-      if (newSocio) socioId = newSocio.id;
+      if (newSocio) socioId = (newSocio as any).id || (newSocio as any)?.[0]?.id;
     } else {
       socioId = existing.id;
     }
@@ -696,6 +719,25 @@ export default function UsersPage() {
                         >
                           <Key size={12} /> Clave
                         </button>
+                        <button
+                          type="button"
+                          className="btn-edit"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '4px 8px',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                          }}
+                          onClick={() => {
+                            setFichaProfileId(user.id);
+                            setShowFichaModal(true);
+                          }}
+                          title="Ver estado de cuotas anual del socio (meses pagos y adeudados)"
+                        >
+                          <CreditCard size={12} /> Cuotas
+                        </button>
                         {user.account_status === 'pendiente' && (
                           <>
                             <button
@@ -742,6 +784,17 @@ export default function UsersPage() {
           </div>
         )}
       </div>
+
+      {/* Modal Ficha Anual de Cuotas por Socio */}
+      <SocioCuotasFichaModal
+        isOpen={showFichaModal}
+        onClose={() => {
+          setShowFichaModal(false);
+          setFichaProfileId(null);
+        }}
+        initialProfileId={fichaProfileId}
+        onPagoUpdated={fetchUsers}
+      />
     </div>
   );
 }
