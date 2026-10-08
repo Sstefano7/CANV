@@ -8,8 +8,8 @@ import {
   requestIp,
   type ApiRequest,
   type ApiResponse,
-} from './_shared.js';
-import { evaluatePolicy } from './policy.js';
+} from '../server/api-shared.js';
+import { evaluatePolicy } from '../src/lib/policy.js';
 
 const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: ['p', 'br', 'h2', 'h3', 'strong', 'em', 'u', 'ul', 'ol', 'li', 'a'],

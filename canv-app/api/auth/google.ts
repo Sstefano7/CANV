@@ -1,5 +1,5 @@
 import { createClerkClient, verifyToken } from '@clerk/backend';
-import { createSession, method, sql, type ApiRequest, type ApiResponse } from '../_shared.js';
+import { createSession, method, sql, type ApiRequest, type ApiResponse } from '../../server/api-shared.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!method(req, res, ['POST'])) return;

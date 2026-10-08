@@ -1,4 +1,4 @@
-import { body, createSession, method, sql, type ApiRequest, type ApiResponse, validPassword } from '../_shared.js';
+import { body, createSession, method, sql, type ApiRequest, type ApiResponse, validPassword } from '../../server/api-shared.js';
 
 const MEMBER_TYPES = new Set(['cadete', 'activo', 'familiar', 'honorario', 'vitalicio']);
 

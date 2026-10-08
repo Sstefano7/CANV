@@ -6,7 +6,7 @@ import {
   sql,
   type ApiRequest,
   type ApiResponse,
-} from '../_shared.js';
+} from '../../server/api-shared.js';
 
 const ACTION_PATTERN = /^[A-Z0-9_]{3,100}$/;
 const ENTITY_PATTERN = /^[a-z_]{2,100}$/;

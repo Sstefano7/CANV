@@ -1,4 +1,4 @@
-import { body, isSuperAdmin, method, requireActor, sql, type ApiRequest, type ApiResponse, validPassword } from '../_shared.js';
+import { body, isSuperAdmin, method, requireActor, sql, type ApiRequest, type ApiResponse, validPassword } from '../../server/api-shared.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!method(req, res, ['POST'])) return;
