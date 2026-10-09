@@ -204,6 +204,25 @@ function notifyAuthChange(event: string, session: SessionData | null) {
   });
 }
 
+async function notifySignedIn(session: SessionData) {
+  // The session cookie can take one task to become available after a login response.
+  // Confirm it before listeners issue their authenticated profile queries.
+  for (const delay of [0, 50, 150]) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      const response = await apiRequest<{ session: SessionData | null }>('/api/auth/session');
+      if (response.session?.user.id === session.user.id) {
+        notifyAuthChange('SIGNED_IN', response.session);
+        return;
+      }
+    } catch {
+      // Retry while the browser commits the HttpOnly session cookie.
+    }
+  }
+
+  notifyAuthChange('SIGNED_IN', session);
+}
+
 export const neonClient = {
   from(tableName: string) {
     return new QueryBuilder(tableName);
@@ -248,7 +267,7 @@ export const neonClient = {
           profile: res.profile,
           socio: res.socio,
         };
-        notifyAuthChange('SIGNED_IN', session);
+        await notifySignedIn(session);
 
         return { data: { user: res.user, session }, error: null };
       } catch (err: any) {
@@ -298,7 +317,7 @@ export const neonClient = {
           profile: res.profile,
           socio: null,
         };
-        notifyAuthChange('SIGNED_IN', session);
+        await notifySignedIn(session);
 
         return { data: { user: res.user, session }, error: null };
       } catch (err: any) {
@@ -343,7 +362,7 @@ export const neonClient = {
           profile: res.profile,
           socio: res.socio,
         };
-        notifyAuthChange('SIGNED_IN', session);
+        await notifySignedIn(session);
 
         return {
           data: { user: res.user, session },
