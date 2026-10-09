@@ -39,6 +39,15 @@ const ALLOWED_TABLES = new Set([
   'system_settings',
 ]);
 
+export const ALLOWED_RPC_NAMES = new Set([
+  'generar_cuotas_mes',
+  'contar_socios_sin_cuota',
+  'resumen_cuotas_socio',
+  'propagar_pago_familiar',
+  'generar_cuotas_desde_alta',
+  'actualizar_cuota_societaria',
+]);
+
 export interface QueryFilter {
   column: string;
   op: 'eq' | 'neq' | 'gte' | 'gt' | 'lte' | 'lt' | 'is' | 'like' | 'ilike' | 'in';
@@ -281,14 +290,7 @@ export async function handleQuery(req: QueryRequest) {
 
   // RPCs server-side (cuotas familiares, etc.). Solo funciones permitidas.
   if (action === 'rpc') {
-    const allowedRpc = new Set([
-      'generar_cuotas_mes',
-      'contar_socios_sin_cuota',
-      'resumen_cuotas_socio',
-      'propagar_pago_familiar',
-      'generar_cuotas_desde_alta',
-    ]);
-    if (!req.rpcName || !allowedRpc.has(req.rpcName)) {
+    if (!req.rpcName || !ALLOWED_RPC_NAMES.has(req.rpcName)) {
       throw new Error(`RPC no permitido: ${req.rpcName}`);
     }
     const args = req.rpcArgs ?? {};

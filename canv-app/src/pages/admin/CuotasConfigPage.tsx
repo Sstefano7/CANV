@@ -3,6 +3,7 @@ import { db } from '../../lib/db';
 import { useAuth } from '../../context/AuthContext';
 import { logAdminError } from '../../lib/adminUtils';
 import { logAuditEvent } from '../../lib/auditService';
+import { useToast } from '../../components/admin/AdminToast';
 import { Check, Shield, ChevronDown, ChevronUp } from '../../icons';
 import './Admin.css';
 
@@ -23,6 +24,7 @@ const TIPO_INFO: Record<string, { label: string; color: string; badge?: string }
 
 export default function CuotasConfigPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [configs, setConfigs] = useState<CuotaConfig[]>([]);
   const [disciplinas, setDisciplinas] = useState<
     { id: string; name: string; category: string; monto_mensual: number }[]
@@ -108,6 +110,8 @@ export default function CuotasConfigPage() {
         },
         user,
       });
+    } else {
+      toast('No se pudo guardar la cuota. Intentá nuevamente.', 'error');
     }
     if (savedSuccessfully) {
       setSaved(tipo);
