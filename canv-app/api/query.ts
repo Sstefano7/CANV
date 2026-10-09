@@ -10,6 +10,7 @@ import {
   type ApiResponse,
 } from '../server/api-shared.js';
 import { evaluatePolicy } from '../src/lib/policy.js';
+import { authorizeDelegatedRequest } from '../server/delegate-authorization.js';
 
 const ARTICLE_SANITIZE_OPTIONS: IFilterXSSOptions = {
   whiteList: {
@@ -74,6 +75,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const code = actor ? 403 : 401;
     return res.status(code).json({ error });
   }
+  const delegateError = await authorizeDelegatedRequest(request, actor);
+  if (delegateError) return res.status(403).json({ error: delegateError });
   try {
     let payload = request.data;
     if (request.table === 'noticias' && (request.action === 'insert' || request.action === 'update')) {

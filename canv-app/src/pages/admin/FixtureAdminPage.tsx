@@ -32,6 +32,7 @@ import {
   type TournamentTeam,
 } from '../../lib/tournamentService';
 import TarjetasAdminTab from '../../components/admin/TarjetasAdminTab';
+import FixtureBulkImportModal from '../../components/admin/FixtureBulkImportModal';
 import './Admin.css';
 
 interface MatchRow {
@@ -91,7 +92,7 @@ function toDatetimeLocal(val: string | number | Date | null | undefined): string
 }
 
 export default function FixtureAdminPage() {
-  const { user, isDelegado, delegatedCategory, delegatedRole } = useAuth();
+  const { user, isSuperAdmin, isDelegado, delegatedCategory, delegatedRole } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const canMatches = !isDelegado || delegatedRole?.permissions.matches !== false;
@@ -147,6 +148,7 @@ export default function FixtureAdminPage() {
   const [players, setPlayers] = useState<PlayerItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showBulkImport, setShowBulkImport] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
@@ -1264,9 +1266,14 @@ export default function FixtureAdminPage() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-          {activeTab === 'partidos' && (
-            <>
-              {matches.length === 0 && (
+           {activeTab === 'partidos' && (
+             <>
+               {isSuperAdmin && (
+                 <button className="btn btn-outline" onClick={() => setShowBulkImport(true)}>
+                   Carga inicial por lote
+                 </button>
+               )}
+               {matches.length === 0 && (
                 <button
                   className="btn btn-outline"
                   onClick={handleSeedSampleMatches}
@@ -1393,6 +1400,16 @@ export default function FixtureAdminPage() {
           if (confirmDelete) handleDelete(confirmDelete);
         }}
         onCancel={() => setConfirmDelete(null)}
+      />
+
+      <FixtureBulkImportModal
+        isOpen={showBulkImport}
+        disciplines={disciplines}
+        matches={matches}
+        onClose={() => setShowBulkImport(false)}
+        onImported={fetchData}
+        onError={(message) => toast(message, 'error')}
+        onSuccess={(message) => toast(message, 'success')}
       />
 
       {/* ========================================================
