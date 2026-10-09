@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
                 'auth/admin-password',
                 'password-reset',
                 'member-card',
+                'geo',
                 'audit/log',
               ]);
               if (requestUrl.pathname.startsWith('/api/') && allowedEndpoints.has(apiPath)) {
