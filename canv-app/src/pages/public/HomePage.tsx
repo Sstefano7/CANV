@@ -179,12 +179,14 @@ export default function HomePage() {
           db
             .from('partidos')
             .select('*, disciplina:disciplinas(name, category)')
+            .eq('is_published', true)
             .gte('match_date', nowIso)
             .order('match_date', { ascending: true })
             .limit(3),
           db
             .from('partidos')
             .select('*, disciplina:disciplinas(name, category)')
+            .eq('is_published', true)
             .lt('match_date', nowIso)
             .neq('result', 'Pendiente')
             .order('match_date', { ascending: false })

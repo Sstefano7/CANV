@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS profiles (
     role VARCHAR(50) NOT NULL DEFAULT 'socio' CHECK (role IN ('socio', 'admin', 'superadmin', 'jugador', 'profesor')),
     account_status VARCHAR(50) NOT NULL DEFAULT 'pendiente' CHECK (account_status IN ('pendiente', 'aprobado', 'rechazado')),
     member_status VARCHAR(50) DEFAULT 'pendiente' CHECK (member_status IN ('al_dia', 'moroso', 'no_socio', 'pendiente')),
-    tipo_socio VARCHAR(50) DEFAULT 'activo' CHECK (tipo_socio IN ('cadete', 'activo', 'familiar', 'honorario', 'vitalicio')),
+    tipo_socio VARCHAR(50) DEFAULT 'socio' CHECK (tipo_socio IN ('socio', 'cadete', 'activo', 'familiar', 'honorario', 'vitalicio')),
     clerk_id VARCHAR(255) UNIQUE,
     discipline_id UUID,
     es_grupo_familiar BOOLEAN DEFAULT false,
@@ -42,7 +42,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_clerk_id ON profiles(clerk_id) WH
 -- Unificar el catálogo usado por la UI y por la base en instalaciones existentes.
 ALTER TABLE profiles DROP CONSTRAINT IF EXISTS profiles_tipo_socio_check;
 ALTER TABLE profiles ADD CONSTRAINT profiles_tipo_socio_check
-  CHECK (tipo_socio IN ('cadete', 'activo', 'familiar', 'honorario', 'vitalicio'));
+  CHECK (tipo_socio IN ('socio', 'cadete', 'activo', 'familiar', 'honorario', 'vitalicio'));
 
 -- ============================================================
 -- 2. SOCIOS (socios)
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS socios (
     profile_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     numero_socio VARCHAR(50) UNIQUE NOT NULL,
     card_token VARCHAR(64) UNIQUE DEFAULT encode(gen_random_bytes(24), 'hex'),
-    tipo_socio VARCHAR(50) NOT NULL DEFAULT 'activo' CHECK (tipo_socio IN ('activo', 'cadete', 'familiar', 'honorario', 'vitalicio')),
+    tipo_socio VARCHAR(50) NOT NULL DEFAULT 'socio' CHECK (tipo_socio IN ('socio', 'activo', 'cadete', 'familiar', 'honorario', 'vitalicio')),
     estado VARCHAR(50) NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'al_dia', 'moroso', 'suspendido', 'inactivo')),
     fecha_alta DATE NOT NULL DEFAULT CURRENT_DATE,
     fecha_vencimiento DATE,
@@ -293,8 +293,29 @@ CREATE TABLE IF NOT EXISTS pagos (
     updated_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Una cuota de un tipo y período solo puede existir una vez por perfil. Antes de
--- crear el índice se conservan las filas más antiguas de instalaciones previas.
+-- Un único registro de socio por perfil. Los pagos históricos se conservan y se reasignan al registro más antiguo.
+WITH socios_duplicados AS (
+  SELECT id, profile_id,
+         first_value(id) OVER (PARTITION BY profile_id ORDER BY created_at, id) AS socio_principal
+  FROM socios
+), pagos_reasignados AS (
+  UPDATE pagos p
+  SET socio_id = d.socio_principal
+  FROM socios_duplicados d
+  WHERE p.socio_id = d.id AND d.id <> d.socio_principal
+  RETURNING p.id
+)
+DELETE FROM socios s
+USING socios_duplicados d
+WHERE s.id = d.id AND d.id <> d.socio_principal;
+
+UPDATE pagos p
+SET profile_id = s.profile_id
+FROM socios s
+WHERE p.profile_id IS NULL AND p.socio_id = s.id;
+
+-- Una cuota de un tipo y período solo puede existir una vez por perfil. Se conserva primero
+-- cualquier pago aprobado y, entre filas del mismo estado, el registro más antiguo.
 DELETE FROM pagos newer
 USING pagos older
 WHERE newer.profile_id IS NOT NULL
@@ -302,7 +323,10 @@ WHERE newer.profile_id IS NOT NULL
   AND older.tipo_pago = newer.tipo_pago
   AND older.periodo_mes = newer.periodo_mes
   AND older.periodo_anio = newer.periodo_anio
-  AND (older.created_at, older.id) < (newer.created_at, newer.id);
+  AND (CASE WHEN older.estado = 'aprobado' THEN 0 ELSE 1 END, older.created_at, older.id) <
+      (CASE WHEN newer.estado = 'aprobado' THEN 0 ELSE 1 END, newer.created_at, newer.id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_socios_profile_id ON socios(profile_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_pagos_profile_periodo_tipo
   ON pagos (profile_id, tipo_pago, periodo_mes, periodo_anio)
   WHERE profile_id IS NOT NULL;
@@ -371,6 +395,7 @@ CREATE INDEX IF NOT EXISTS idx_jugadores_disciplina ON jugadores(disciplina_id);
 
 -- 1. Cuotas base
 INSERT INTO cuotas_config (tipo, monto, descripcion) VALUES
+('socio', 8000.00, 'Cuota social general del club'),
 ('cadete', 5000.00, 'Cuota societaria para menores de 18 años'),
 ('activo', 8000.00, 'Cuota societaria estándar para mayores de 18 años'),
 ('grupo_familiar', 15000.00, 'Cuota grupo familiar con cobertura de cuota societaria'),

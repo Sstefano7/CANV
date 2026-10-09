@@ -74,6 +74,7 @@ function useNextMatch() {
         const { data } = await db
           .from('partidos')
           .select('*')
+          .eq('is_published', true)
           .gte('match_date', now)
           .order('match_date', { ascending: true })
           .limit(1)

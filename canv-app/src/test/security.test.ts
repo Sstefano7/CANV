@@ -19,6 +19,15 @@ describe('evaluatePolicy', () => {
         null,
       ),
     ).toBeNull();
+    expect(evaluatePolicy({ table: 'noticias', action: 'select' }, null)).toMatch(/visibilidad/);
+    expect(
+      evaluatePolicy(
+        { table: 'partidos', action: 'select', filters: [{ column: 'is_published', op: 'eq', value: true }] },
+        null,
+      ),
+    ).toBeNull();
+    expect(evaluatePolicy({ table: 'productos', action: 'select' }, socio)).toMatch(/visibilidad/);
+    expect(evaluatePolicy({ table: 'productos', action: 'select' }, admin)).toBeNull();
     expect(
       evaluatePolicy(
         {
@@ -99,6 +108,37 @@ describe('evaluatePolicy', () => {
         socio,
       ),
     ).toMatch(/modificar/);
+  });
+
+  it('impide que un admin cree o asigne el rol superadmin', () => {
+    expect(
+      evaluatePolicy(
+        {
+          table: 'profiles',
+          action: 'update',
+          filters: [{ column: 'id', op: 'eq', value: 'admin-1' }],
+          data: { role: 'superadmin' },
+        },
+        admin,
+      ),
+    ).toMatch(/superadministrador/);
+    expect(
+      evaluatePolicy(
+        { table: 'profiles', action: 'insert', data: { role: 'superadmin' } },
+        admin,
+      ),
+    ).toMatch(/superadministrador/);
+    expect(
+      evaluatePolicy(
+        {
+          table: 'profiles',
+          action: 'update',
+          filters: [{ column: 'id', op: 'eq', value: 'admin-1' }],
+          data: { role: 'superadmin' },
+        },
+        superadmin,
+      ),
+    ).toBeNull();
   });
 
   it('reserva auditoría, backups y ajustes sensibles al superadmin', () => {
@@ -184,6 +224,12 @@ describe('evaluatePolicy', () => {
     expect(
       evaluatePolicy(
         { table: 'profiles', action: 'rpc', rpcName: 'generar_cuotas_mes', rpcArgs: {} },
+        admin,
+      ),
+    ).toBeNull();
+    expect(
+      evaluatePolicy(
+        { table: 'profiles', action: 'rpc', rpcName: 'actualizar_cuota_societaria', rpcArgs: {} },
         admin,
       ),
     ).toBeNull();

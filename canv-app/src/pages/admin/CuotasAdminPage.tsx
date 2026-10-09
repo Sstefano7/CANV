@@ -25,6 +25,7 @@ import './Admin.css';
 interface Pago {
   id: string;
   socio_id?: string;
+  profile_id?: string;
   periodo_mes: number;
   periodo_anio: number;
   monto: number;
@@ -216,7 +217,7 @@ export default function CuotasAdminPage() {
       .from('pagos')
       .select(
         `
-        id, socio_id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, created_at, tipo_pago, cuota_tipo,
+        id, socio_id, profile_id, periodo_mes, periodo_anio, monto, estado, metodo, fecha_pago, created_at, tipo_pago, cuota_tipo,
         socios (id, numero_socio, profiles (id, full_name, email, phone))
       `,
       )
@@ -381,6 +382,7 @@ export default function CuotasAdminPage() {
     setSaving(true);
     const { error } = await db.from('pagos').insert({
       socio_id: form.socio_id,
+      profile_id: socios.find((s) => s.id === form.socio_id)?.profile_id,
       periodo_mes: form.periodo_mes,
       periodo_anio: form.periodo_anio,
       monto: parseFloat(form.monto),
@@ -712,6 +714,7 @@ export default function CuotasAdminPage() {
 
         await db.from('pagos').insert({
           socio_id: socioId,
+          profile_id: offlineId,
           periodo_mes: mes,
           periodo_anio: anio,
           monto: cuotaMonto,
@@ -1196,29 +1199,6 @@ export default function CuotasAdminPage() {
                             Nº {pago.socios?.numero_socio ?? '—'}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          className="btn-edit"
-                          style={{
-                            padding: '3px 8px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            borderRadius: '6px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            background: '#f8fafc',
-                            border: '1px solid #cbd5e1',
-                            flexShrink: 0,
-                          }}
-                          onClick={() => {
-                            setFichaSocioId(pago.socio_id || pago.socios?.id || null);
-                            setShowFichaModal(true);
-                          }}
-                          title="Ver estado anual de cuotas de este socio"
-                        >
-                          <CreditCard size={12} /> Ficha
-                        </button>
                       </div>
                     </td>
                     <td>

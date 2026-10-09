@@ -33,6 +33,7 @@ import {
 } from '../../lib/tournamentService';
 import TarjetasAdminTab from '../../components/admin/TarjetasAdminTab';
 import FixtureBulkImportModal from '../../components/admin/FixtureBulkImportModal';
+import { primeraDivision2026Standings } from '../../data/primeraDivision2026Standings';
 import './Admin.css';
 
 interface MatchRow {
@@ -996,6 +997,51 @@ export default function FixtureAdminPage() {
     }
   };
 
+  const handleApplyPrimeraDivisionStandings = async () => {
+    if (!activeTournament || !isSameCategory(activeTournament.categoria, 'Primera División')) {
+      toast('Seleccioná el torneo de Primera División para cargar esta tabla.', 'info');
+      return;
+    }
+
+    const existingTeams = new Map(
+      activeTournament.equipos.map((team) => [team.nombre.trim().toLocaleLowerCase(), team]),
+    );
+    const updatedTournament: Tournament = {
+      ...activeTournament,
+      equipos: primeraDivision2026Standings.map((standing, index) => {
+        const existing = existingTeams.get(standing.nombre.toLocaleLowerCase());
+        const preset = STANDARD_REGIONAL_CLUBS.find((club) => club.nombre === standing.nombre);
+        return {
+          ...standing,
+          id: existing?.id || `primera-2026-${index + 1}`,
+          logo_url: existing?.logo_url || preset?.logo_url,
+          grupo: existing?.grupo,
+        };
+      }),
+      updated_at: new Date().toISOString(),
+    };
+    const updatedTournaments = tournaments.map((t) =>
+      t.id === activeTournament.id ? updatedTournament : t,
+    );
+
+    setTournaments(updatedTournaments);
+    setSavingTournament(true);
+    const ok = await persistTournaments(updatedTournaments);
+    setSavingTournament(false);
+    if (ok) {
+      toast('Tabla general de Primera División cargada hasta Fecha 11.', 'success');
+      await logAuditEvent({
+        action: 'CARGAR_TABLA_GENERAL',
+        entity: 'torneos',
+        entity_id: activeTournament.id,
+        details: { categoria: 'Primera División', fecha: 11, equipos: primeraDivision2026Standings.length },
+        user: user ? { id: user.id, email: user.email } : null,
+      });
+    } else {
+      toast('No se pudo guardar la tabla general de Primera División.', 'error');
+    }
+  };
+
   // Eliminar equipo de un torneo
   const handleDeleteTeam = async (tournamentId: string, teamId: string, teamName: string) => {
     const updatedTournaments = tournaments.map((t) => {
@@ -1673,9 +1719,9 @@ export default function FixtureAdminPage() {
             </div>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+               <button
+                 type="button"
+                 className="btn btn-secondary btn-sm"
                 onClick={() => {
                   setNewTournamentForm({
                     nombre: 'Liga Federalense de Fútbol',
@@ -1734,9 +1780,20 @@ export default function FixtureAdminPage() {
                 onClick={handleSyncTournamentFromMatches}
                 title="Calcula automáticamente puntos y goles de CANV y los rivales según los partidos finalizados en el fixture"
               >
-                ⚡ Sincronizar desde Partidos
-              </button>
-              <button
+                 ⚡ Sincronizar desde Partidos
+               </button>
+               {isSuperAdmin && isSameCategory(standingsCategory, 'Primera División') && (
+                 <button
+                   type="button"
+                   className="btn btn-outline btn-sm"
+                   onClick={handleApplyPrimeraDivisionStandings}
+                   disabled={!activeTournament || savingTournament}
+                   title="Carga la tabla general de la Liga con los resultados oficiales hasta Fecha 11"
+                 >
+                   Cargar tabla F1-F11
+                 </button>
+               )}
+               <button
                 type="button"
                 className="btn btn-primary btn-sm"
                 onClick={handleSaveTournaments}

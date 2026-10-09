@@ -96,6 +96,7 @@ export default function FixturePage() {
           db
             .from('partidos')
             .select('*, disciplina:disciplinas(name, category)')
+            .eq('is_published', true)
             .order('match_date', { ascending: true }),
           db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
           fetchStandings(),

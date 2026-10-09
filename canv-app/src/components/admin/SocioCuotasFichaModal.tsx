@@ -81,8 +81,8 @@ interface SocioData {
 
 interface JugadorDisciplinaRow {
   disciplinas?:
-    | { name?: string | null; cuota_social?: number | string | null }
-    | { name?: string | null; cuota_social?: number | string | null }[]
+    | { name?: string | null; monto_mensual?: number | string | null }
+    | { name?: string | null; monto_mensual?: number | string | null }[]
     | null;
 }
 
@@ -96,6 +96,7 @@ interface PagoRow {
   metodo?: string | null;
   fecha_pago?: string | null;
   tipo_pago?: string | null;
+  profile_id?: string | null;
 }
 
 function cleanPhone(raw?: string | null): string {
@@ -126,6 +127,7 @@ export default function SocioCuotasFichaModal({
   const [socio, setSocio] = useState<SocioData | null>(null);
   const [pagos, setPagos] = useState<PagoRow[]>([]);
   const [disciplinas, setDisciplinas] = useState<{ name: string; monto: number }[]>([]);
+  const [cuotaSocietaria, setCuotaSocietaria] = useState(8000);
   const [loading, setLoading] = useState(true);
   const [searchSocio, setSearchSocio] = useState('');
 
@@ -149,37 +151,59 @@ export default function SocioCuotasFichaModal({
 
     setLoading(true);
     try {
-      const { data: directSocio, error: sErr } = await db
-        .from('socios')
-        .select(
-          `
-          id, numero_socio, tipo_socio, estado, monto_cuota, fecha_alta, profile_id,
-          profiles (id, full_name, email, phone, dni, role, tipo_socio, account_status, created_at)
-        `,
-        )
-        .eq('id', targetId)
-        .maybeSingle();
+      const [{ data: directSocio, error: sErr }, { data: cuotaData, error: cuotaErr }] =
+        await Promise.all([
+          db
+            .from('socios')
+            .select(
+              `
+              id, numero_socio, tipo_socio, estado, monto_cuota, fecha_alta, profile_id,
+              profiles (id, full_name, email, phone, dni, role, tipo_socio, account_status, created_at)
+            `,
+            )
+            .eq('id', targetId)
+            .maybeSingle(),
+          db.from('cuotas_config').select('monto').eq('tipo', 'socio').maybeSingle(),
+        ]);
 
       if (sErr) logAdminError('cargar socio ficha', sErr);
+      if (cuotaErr) logAdminError('cargar cuota social', cuotaErr);
+      if (cuotaData?.monto !== undefined) setCuotaSocietaria(Number(cuotaData.monto));
       const sObj = (directSocio as unknown as SocioData) || null;
       setSocio(sObj);
 
       // Pagos del socio para este año
-      const { data: pagosData, error: pagosErr } = await db
-        .from('pagos')
-        .select('*')
-        .eq('socio_id', targetId)
-        .eq('periodo_anio', targetYear)
-        .order('periodo_mes', { ascending: true });
+      const [{ data: pagosPorPerfil, error: pagosPerfilErr }, { data: pagosLegacy, error: pagosLegacyErr }] =
+        await Promise.all([
+          sObj?.profile_id
+            ? db
+                .from('pagos')
+                .select('*')
+                .eq('profile_id', sObj.profile_id)
+                .eq('periodo_anio', targetYear)
+                .order('periodo_mes', { ascending: true })
+            : Promise.resolve({ data: [], error: null }),
+          db
+            .from('pagos')
+            .select('*')
+            .eq('socio_id', targetId)
+            .eq('periodo_anio', targetYear)
+            .order('periodo_mes', { ascending: true }),
+        ]);
 
-      if (pagosErr) logAdminError('cargar pagos socio', pagosErr);
-      setPagos((pagosData as PagoRow[]) || []);
+      logAdminError('cargar pagos por perfil', pagosPerfilErr);
+      logAdminError('cargar pagos históricos', pagosLegacyErr);
+      const pagosUnicos = new Map<string, PagoRow>();
+      [...((pagosPorPerfil as PagoRow[]) || []), ...((pagosLegacy as PagoRow[]) || [])].forEach((pago) => {
+        pagosUnicos.set(pago.id, pago);
+      });
+      setPagos([...pagosUnicos.values()]);
 
       // Si es jugador, disciplinas para cuotas deportivas
       if (sObj?.profile_id) {
         const { data: jugData } = await db
           .from('jugadores')
-          .select('discipline_id, disciplinas(name, cuota_social)')
+          .select('discipline_id, disciplinas(name, monto_mensual)')
           .eq('profile_id', sObj.profile_id);
 
         if (jugData && jugData.length > 0) {
@@ -188,7 +212,7 @@ export default function SocioCuotasFichaModal({
               const disc = Array.isArray(j.disciplinas) ? j.disciplinas[0] : j.disciplinas;
               return {
                 name: disc?.name || 'Deporte',
-                monto: Number(disc?.cuota_social || 0),
+                monto: Number(disc?.monto_mensual || 0),
               };
             })
             .filter((d) => d.monto > 0);
@@ -234,6 +258,9 @@ export default function SocioCuotasFichaModal({
 
         if (sociosErr) logAdminError('cargar socios para ficha', sociosErr);
         let list = (sociosRows as unknown as SocioData[]) || [];
+        const sociosUnicos = new Map<string, SocioData>();
+        list.forEach((socioRow) => sociosUnicos.set(socioRow.profile_id, socioRow));
+        list = [...sociosUnicos.values()];
         if (isMounted) setSociosList(list);
 
         let targetSocio: SocioData | null = null;
@@ -259,62 +286,6 @@ export default function SocioCuotasFichaModal({
         else if (initialProfileId) {
           targetSocio = list.find((s) => s.profile_id === initialProfileId) || null;
 
-          // Si el perfil aún no tiene registro en la tabla socios, crearlo automáticamente
-          if (!targetSocio) {
-            const { data: prof } = await db
-              .from('profiles')
-              .select('*')
-              .eq('id', initialProfileId)
-              .maybeSingle();
-
-            if (prof) {
-              // Calcular número de socio auto-incremental CANV-XXXX
-              let maxNum = 1000;
-              list.forEach((s) => {
-                if (s.numero_socio) {
-                  const m = String(s.numero_socio).match(/\d+/);
-                  if (m) {
-                    const n = parseInt(m[0], 10);
-                    if (n > maxNum) maxNum = n;
-                  }
-                }
-              });
-              const autoNumero = `CANV-${maxNum + 1}`;
-              const dbTipo =
-                prof.tipo_socio === 'vitalicio'
-                  ? 'vitalicio'
-                  : prof.tipo_socio === 'cadete'
-                    ? 'cadete'
-                    : 'activo';
-
-              const { data: newSocio, error: createErr } = await db
-                .from('socios')
-                .insert({
-                  profile_id: prof.id,
-                  numero_socio: autoNumero,
-                  tipo_socio: dbTipo,
-                  estado: 'activo',
-                  monto_cuota: prof.tipo_socio === 'vitalicio' ? 0 : 8000,
-                  fecha_alta: prof.created_at
-                    ? new Date(prof.created_at).toISOString().split('T')[0]
-                    : new Date().toISOString().split('T')[0],
-                })
-                .select(
-                  `
-                  id, numero_socio, tipo_socio, estado, monto_cuota, fecha_alta, profile_id,
-                  profiles (id, full_name, email, phone, dni, role, tipo_socio, account_status, created_at)
-                `,
-                )
-                .single();
-
-              if (!createErr && newSocio) {
-                targetSocio = newSocio as unknown as SocioData;
-                list = [...list, targetSocio];
-                if (isMounted) setSociosList(list);
-                if (onPagoUpdated) onPagoUpdated();
-              }
-            }
-          }
         }
 
         // C. Si no se especificó o no se encontró, usar el primero disponible de la lista
@@ -347,9 +318,9 @@ export default function SocioCuotasFichaModal({
   if (!isOpen) return null;
 
   // Cálculos de cuotas
-  const cuotaSocietariaBase = socio?.monto_cuota ? Number(socio.monto_cuota) : 8000;
   const esVitalicio =
     socio?.tipo_socio === 'vitalicio' || socio?.profiles?.tipo_socio === 'vitalicio';
+  const cuotaSocietariaBase = esVitalicio ? 0 : cuotaSocietaria;
   const totalDeportes = disciplinas.reduce((acc, d) => acc + d.monto, 0);
   const totalMensual = esVitalicio ? totalDeportes : cuotaSocietariaBase + totalDeportes;
 
@@ -371,7 +342,9 @@ export default function SocioCuotasFichaModal({
     const regMonth = regDate ? regDate.getMonth() + 1 : 1;
 
     const esPrevioAlAlta = year < regYear || (year === regYear && mesNumero < regMonth);
-    const pagosMes = pagos.filter((p) => p.periodo_mes === mesNumero);
+    const pagosMes = pagos.filter(
+      (p) => p.periodo_mes === mesNumero && (p.tipo_pago || 'societaria') === 'societaria',
+    );
 
     const pagoAprobado = pagosMes.find((p) => p.estado === 'aprobado');
     const todosAprobados = esVitalicio || Boolean(pagoAprobado);
@@ -406,7 +379,14 @@ export default function SocioCuotasFichaModal({
     const d = getMesData(m);
     if (d.esMoroso) mesesMorososCount++;
   }
-  const deudaTotal = mesesMorososCount * totalMensual;
+  const deudaTotal = Array.from({ length: 12 }, (_, index) => getMesData(index + 1)).reduce(
+    (total, mes) => {
+      if (!mes.esMoroso) return total;
+      const pendiente = mes.pagosMes.find((pago) => pago.estado !== 'aprobado');
+      return total + Number(pendiente?.monto ?? totalMensual);
+    },
+    0,
+  );
 
   const handleSelectSocio = (newId: string) => {
     setSelectedSocioId(newId);
@@ -447,7 +427,9 @@ export default function SocioCuotasFichaModal({
       const now = new Date();
 
       // Buscar si ya existe un registro de pago para ese mes
-      const existing = pagos.find((p) => p.periodo_mes === payModalMonth);
+      const existing = pagos.find(
+        (p) => p.periodo_mes === payModalMonth && (p.tipo_pago || 'societaria') === 'societaria',
+      );
 
       if (existing) {
         const { error } = await db

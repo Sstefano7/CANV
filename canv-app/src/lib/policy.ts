@@ -84,6 +84,7 @@ const ALLOWED_RPC = new Set([
   'resumen_cuotas_socio',
   'propagar_pago_familiar',
   'generar_cuotas_desde_alta',
+  'actualizar_cuota_societaria',
 ]);
 
 function isAdminRole(role: PolicyActor['role']): boolean {
@@ -114,6 +115,30 @@ function hasOwnFilter(request: PolicyRequest, actor: PolicyActor): boolean {
   );
 }
 
+function assignsSuperadminRole(request: PolicyRequest): boolean {
+  if (request.table !== 'profiles' || !['insert', 'update'].includes(request.action)) return false;
+  const rows = request.data ? (Array.isArray(request.data) ? request.data : [request.data]) : [];
+  return rows.some((row) => row?.role === 'superadmin');
+}
+
+const PUBLIC_VISIBILITY_FILTERS: Record<string, { column: string; value: boolean }> = {
+  noticias: { column: 'is_published', value: true },
+  partidos: { column: 'is_published', value: true },
+  matches: { column: 'is_published', value: true },
+  productos: { column: 'is_available', value: true },
+};
+
+function hasPublicVisibilityFilter(request: PolicyRequest): boolean {
+  const required = PUBLIC_VISIBILITY_FILTERS[request.table];
+  if (!required) return true;
+  return Boolean(
+    request.filters?.some(
+      (filter) =>
+        filter.column === required.column && filter.op === 'eq' && filter.value === required.value,
+    ),
+  );
+}
+
 /**
  * Devuelve null si la operación está permitida, o el mensaje de error en caso contrario.
  * El llamador traduce a 401 (sin actor) o 403 (con actor).
@@ -131,6 +156,9 @@ export function evaluatePolicy(request: PolicyRequest, actor: PolicyActor | null
   }
 
   if (request.action === 'select' && PUBLIC_READ_TABLES.has(request.table)) {
+    if (!(actor && isAdminRole(actor.role)) && !hasPublicVisibilityFilter(request)) {
+      return 'La lectura pública requiere un filtro de visibilidad.';
+    }
     return null;
   }
 
@@ -195,6 +223,9 @@ export function evaluatePolicy(request: PolicyRequest, actor: PolicyActor | null
   }
 
   if (!actor) return 'Se requiere una sesión válida.';
+  if (actor.role !== 'superadmin' && assignsSuperadminRole(request)) {
+    return 'Solo un superadministrador puede asignar ese rol.';
+  }
   if (isAdminRole(actor.role)) return null;
 
   if (

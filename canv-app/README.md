@@ -18,6 +18,8 @@ npm run dev
 
 Aplicar el esquema en Neon SQL Editor: `scripts/neon-schema.sql` (tablas + seeds + secuencia `CANV-xxxx` + vistas `partidos`/`palmares` + RPCs de cuotas).
 
+Para una base existente, ejecutar antes la migración puntual `scripts/migrations/20261009_cuota_social_unica.sql`. Normaliza socios duplicados, conserva pagos aprobados y habilita la cuota social única.
+
 Crear el superadmin (todo por env, nada hardcodeado):
 
 ```bash

@@ -154,12 +154,12 @@ export default function UsersPage() {
         .insert({
           profile_id: user.id,
           numero_socio: newNumero,
-          tipo_socio: tipo === 'vitalicio' ? 'vitalicio' : tipo === 'cadete' ? 'cadete' : 'activo',
+          tipo_socio: tipo === 'vitalicio' ? 'vitalicio' : 'socio',
           estado: 'activo',
           monto_cuota:
             tipo === 'vitalicio'
               ? 0
-              : (cuotasConfig[tipo] ?? cuotasConfig['socio'] ?? cuotasConfig['activo'] ?? 8000),
+              : (cuotasConfig['socio'] ?? cuotasConfig['activo'] ?? 8000),
         })
         .select('id, numero_socio')
         .single();
@@ -252,7 +252,7 @@ export default function UsersPage() {
       .from('profiles')
       .update({
         role,
-        tipo_socio: tipo,
+        tipo_socio: tipo === 'vitalicio' ? 'vitalicio' : 'socio',
       })
       .eq('id', user.id);
     logAdminError('actualizar perfil', profileError);
@@ -265,7 +265,7 @@ export default function UsersPage() {
         monto_cuota:
           tipo === 'vitalicio'
             ? 0
-            : (cuotasConfig[tipo] ?? cuotasConfig['socio'] ?? cuotasConfig['activo'] ?? 8000),
+            : (cuotasConfig['socio'] ?? cuotasConfig['activo'] ?? 8000),
       })
       .eq('profile_id', user.id);
     logAdminError('actualizar socio', socioError);

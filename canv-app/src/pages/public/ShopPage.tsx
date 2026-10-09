@@ -21,6 +21,7 @@ export default function ShopPage() {
       const { data } = await db
         .from('productos')
         .select('*')
+        .eq('is_available', true)
         .order('sort_order', { ascending: true })
         .order('name', { ascending: true });
 

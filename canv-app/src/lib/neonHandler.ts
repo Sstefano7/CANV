@@ -330,6 +330,66 @@ export async function handleQuery(req: QueryRequest) {
       return count;
     }
 
+    // La cuota social es la fuente de verdad para altas futuras y pagos aún no abonados.
+    if (req.rpcName === 'actualizar_cuota_societaria') {
+      const monto = Number(args.p_monto);
+      const descripcion = typeof args.p_descripcion === 'string' ? args.p_descripcion.trim() : '';
+      if (!Number.isFinite(monto) || monto < 0) {
+        throw new Error('El monto de la cuota debe ser un número válido.');
+      }
+
+      const rows = await sql.query(
+        `WITH cuota AS (
+           INSERT INTO cuotas_config (tipo, monto, descripcion, updated_at)
+           VALUES ('socio', $1, $2, now())
+           ON CONFLICT (tipo) DO UPDATE
+             SET monto = EXCLUDED.monto,
+                 descripcion = EXCLUDED.descripcion,
+                 updated_at = EXCLUDED.updated_at
+           RETURNING monto
+         ), socios_actualizados AS (
+           UPDATE socios
+           SET monto_cuota = (SELECT monto FROM cuota), updated_at = now()
+           WHERE tipo_socio <> 'vitalicio'
+             AND estado NOT IN ('inactivo', 'suspendido')
+           RETURNING id
+         ), pagos_actualizados_por_perfil AS (
+           UPDATE pagos pg
+           SET monto = (SELECT monto FROM cuota) + CASE WHEN p.role = 'jugador' THEN COALESCE(d.monto, 0) ELSE 0 END,
+               updated_at = now()
+           FROM profiles p
+           LEFT JOIN LATERAL (
+             SELECT monto FROM cuotas_config WHERE tipo = 'deportiva' LIMIT 1
+           ) d ON true
+           WHERE pg.profile_id = p.id
+             AND pg.tipo_pago = 'societaria'
+             AND pg.estado <> 'aprobado'
+           RETURNING pg.id
+         ), pagos_actualizados_legacy AS (
+           UPDATE pagos pg
+           SET monto = (SELECT monto FROM cuota) + CASE WHEN p.role = 'jugador' THEN COALESCE(d.monto, 0) ELSE 0 END,
+               updated_at = now()
+           FROM socios s
+           JOIN profiles p ON p.id = s.profile_id
+           LEFT JOIN LATERAL (
+             SELECT monto FROM cuotas_config WHERE tipo = 'deportiva' LIMIT 1
+           ) d ON true
+           WHERE pg.profile_id IS NULL
+             AND pg.socio_id = s.id
+             AND pg.tipo_pago = 'societaria'
+             AND pg.estado <> 'aprobado'
+           RETURNING pg.id
+         )
+         SELECT
+           (SELECT monto FROM cuota) AS monto,
+           (SELECT count(*)::int FROM socios_actualizados) AS socios_actualizados,
+           ((SELECT count(*)::int FROM pagos_actualizados_por_perfil) +
+            (SELECT count(*)::int FROM pagos_actualizados_legacy)) AS pagos_actualizados`,
+        [monto, descripcion],
+      );
+      return rows[0] || { monto, socios_actualizados: 0, pagos_actualizados: 0 };
+    }
+
     // 2. Generar cuotas de un mes SOLO para socios cuya alta sea igual o previa a ese mes
     if (req.rpcName === 'generar_cuotas_mes') {
       const p_mes = Number(args.p_mes);
@@ -341,7 +401,7 @@ export async function handleQuery(req: QueryRequest) {
       configs.forEach((c: any) => {
         cfgMap[c.tipo] = Number(c.monto);
       });
-      const societaria = cfgMap['activo'] || cfgMap['socio'] || 8000;
+      const societaria = cfgMap['socio'] || cfgMap['activo'] || 8000;
       const deportiva = cfgMap['deportiva'] || 0;
 
       const profiles = await sql.query(`
@@ -376,7 +436,7 @@ export async function handleQuery(req: QueryRequest) {
         const regMonthStart = new Date(regDate.getFullYear(), regDate.getMonth(), 1);
         if (targetDate < regMonthStart) continue;
 
-        let monto = cfgMap[p.tipo_socio] || societaria;
+        let monto = p.tipo_socio === 'vitalicio' ? 0 : societaria;
         if (p.role === 'jugador') {
           monto += deportiva;
         }
@@ -448,10 +508,10 @@ export async function handleQuery(req: QueryRequest) {
       configs.forEach((c: any) => {
         cfgMap[c.tipo] = Number(c.monto);
       });
-      const societaria = cfgMap['activo'] || cfgMap['socio'] || 8000;
+      const societaria = cfgMap['socio'] || cfgMap['activo'] || 8000;
       const deportiva = cfgMap['deportiva'] || 0;
 
-      let monto = cfgMap[p.tipo_socio] || societaria;
+      let monto = p.tipo_socio === 'vitalicio' ? 0 : societaria;
       if (p.role === 'jugador') {
         monto += deportiva;
       }
@@ -606,7 +666,7 @@ export async function handleQuery(req: QueryRequest) {
           val = JSON.stringify(val);
         }
         if (actualTable === 'socios' && k === 'tipo_socio') {
-          const validTipos = new Set(['activo', 'cadete', 'familiar', 'honorario', 'vitalicio']);
+          const validTipos = new Set(['socio', 'activo', 'cadete', 'familiar', 'honorario', 'vitalicio']);
           if (!val || !validTipos.has(String(val).toLowerCase())) {
             val = 'activo';
           }
@@ -646,7 +706,7 @@ export async function handleQuery(req: QueryRequest) {
         val = JSON.stringify(val);
       }
       if (actualTable === 'socios' && k === 'tipo_socio') {
-        const validTipos = new Set(['activo', 'cadete', 'familiar', 'honorario', 'vitalicio']);
+          const validTipos = new Set(['socio', 'activo', 'cadete', 'familiar', 'honorario', 'vitalicio']);
         if (!val || !validTipos.has(String(val).toLowerCase())) {
           val = 'activo';
         }

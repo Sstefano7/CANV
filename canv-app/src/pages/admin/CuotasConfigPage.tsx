@@ -76,6 +76,7 @@ export default function CuotasConfigPage() {
   const handleSave = async (tipo: string) => {
     setSaving(tipo);
     let error;
+    let savedSuccessfully = false;
     if (tipo.startsWith('disc_')) {
       const id = tipo.replace('disc_', '');
       ({ error } = await db
@@ -83,17 +84,20 @@ export default function CuotasConfigPage() {
         .update({ monto_mensual: valores[tipo] })
         .eq('id', id));
     } else {
-      ({ error } = await db
-        .from('cuotas_config')
-        .update({
-          monto: valores[tipo],
-          descripcion: descripciones[tipo] ?? '',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('tipo', tipo));
+      if (tipo !== 'socio') {
+        setSaving(null);
+        return;
+      }
+      const response = await db.rpc('actualizar_cuota_societaria', {
+        p_monto: valores.socio ?? socioConfig.monto,
+        p_descripcion: descripciones.socio ?? socioConfig.descripcion,
+      });
+      error = response.error;
     }
     logAdminError('guardar config cuota', error);
     if (!error) {
+      savedSuccessfully = true;
+      await fetchConfig();
       logAuditEvent({
         action: 'ACTUALIZAR_VALOR_CUOTA',
         entity: 'cuotas_config',
@@ -105,8 +109,10 @@ export default function CuotasConfigPage() {
         user,
       });
     }
-    setSaved(tipo);
-    setTimeout(() => setSaved(null), 2000);
+    if (savedSuccessfully) {
+      setSaved(tipo);
+      setTimeout(() => setSaved(null), 2000);
+    }
     setSaving(null);
   };
 
