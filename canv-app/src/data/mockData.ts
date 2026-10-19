@@ -9,6 +9,7 @@ import type {
   GalleryImage,
   PalmaresEntry,
 } from '../types';
+import { TBD_MATCH_DATE } from '../utils/dateUtils';
 
 // ============================================================
 // Mock Disciplines
@@ -186,14 +187,14 @@ export const mockMatches: Match[] = [
     id: 'm3',
     discipline_id: 'd3',
     discipline: mockDisciplines[2],
-    opponent_name: 'Defensores',
+    opponent_name: 'Defensores del Sur',
     opponent_logo_url: '/images/escudos/Defensores.png',
-    match_date: '2026-04-21T15:00:00Z',
+    match_date: TBD_MATCH_DATE,
     location: 'local',
-    venue_name: 'Estadio C.A.N.V.',
+    venue_name: 'Cancha a definir',
     result: 'Pendiente',
-    is_featured: false,
-    competition: 'Torneo Apertura Femenino 2026',
+    is_featured: true,
+    competition: 'Copa de Oro · Zona Oro · Semifinal 2',
     created_at: '2026-04-01T00:00:00Z',
   },
   {

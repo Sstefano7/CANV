@@ -2,7 +2,16 @@
 // CANV — Date Utilities
 // ============================================================
 
+/** Fecha técnica para partidos confirmados sin día ni horario publicados. */
+export const TBD_MATCH_DATE = '9999-12-31T00:00:00.000Z';
+
+export function isTbdMatchDate(dateStr: string): boolean {
+  return dateStr === TBD_MATCH_DATE;
+}
+
 export function formatMatchDate(dateStr: string): string {
+  if (isTbdMatchDate(dateStr)) return 'Fecha y horario a definir';
+
   const date = new Date(dateStr);
   return date.toLocaleDateString('es-AR', {
     weekday: 'short',
@@ -52,10 +61,12 @@ export function formatRibbonMatch(dateStr: string): {
 }
 
 export function isPast(dateStr: string): boolean {
+  if (isTbdMatchDate(dateStr)) return false;
   return new Date(dateStr) < new Date();
 }
 
 export function isFuture(dateStr: string): boolean {
+  if (isTbdMatchDate(dateStr)) return true;
   return new Date(dateStr) > new Date();
 }
 
