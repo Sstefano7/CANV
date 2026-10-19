@@ -199,6 +199,28 @@ describe('evaluatePolicy', () => {
         admin,
       ),
     ).toBeNull();
+    expect(
+      evaluatePolicy(
+        {
+          table: 'system_settings',
+          action: 'update',
+          filters: [{ column: 'key', op: 'eq', value: 'fixture_tarjetas' }],
+          data: { value: [] },
+        },
+        admin,
+      ),
+    ).toMatch(/operación autorizada/);
+    expect(
+      evaluatePolicy(
+        {
+          table: 'system_settings',
+          action: 'update',
+          filters: [{ column: 'key', op: 'eq', value: 'fixture_tarjetas' }],
+          data: { value: [] },
+        },
+        superadmin,
+      ),
+    ).toBeNull();
   });
 
   it('bloquea claves de reset aunque el llamador sea superadmin', () => {

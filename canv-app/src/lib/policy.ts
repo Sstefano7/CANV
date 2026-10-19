@@ -195,6 +195,12 @@ export function evaluatePolicy(request: PolicyRequest, actor: PolicyActor | null
     const writtenKeys = rows
       .map((row) => row?.key)
       .filter((key): key is string => typeof key === 'string');
+    const targetKeys = new Set([...(keys || []), ...writtenKeys]);
+    // Las tarjetas se mutan por /api/cards, donde cada operación se valida por separado.
+    // Así un admin no puede borrar un registro reemplazando el arreglo completo.
+    if (targetKeys.has('fixture_tarjetas') && actor.role !== 'superadmin') {
+      return 'Las tarjetas deben gestionarse mediante la operación autorizada.';
+    }
     if (
       writtenKeys.length > 0 &&
       writtenKeys.every((key) => ADMIN_WRITABLE_SETTINGS_KEYS.has(key)) &&

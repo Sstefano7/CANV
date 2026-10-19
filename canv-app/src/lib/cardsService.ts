@@ -517,18 +517,8 @@ export async function persistMatchCards(cards: MatchCardEvent[]): Promise<boolea
 export async function addCardEvent(
   card: Omit<MatchCardEvent, 'id' | 'created_at'>,
 ): Promise<{ success: boolean; cards: MatchCardEvent[] }> {
-  const current = await fetchMatchCards();
-  const newCard: MatchCardEvent = {
-    ...card,
-    id: `card-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-    created_at: new Date().toISOString(),
-    estado_sancion: card.tipo_tarjeta === 'roja' ? card.estado_sancion || 'activa' : 'sin_sancion',
-    sancion_fechas: card.tipo_tarjeta === 'roja' ? card.sancion_fechas || 1 : 0,
-  };
-
-  const updated = [newCard, ...current];
-  const ok = await persistMatchCards(updated);
-  return { success: ok, cards: updated };
+  const cards = await mutateMatchCards({ action: 'create', card });
+  return { success: true, cards };
 }
 
 /**
@@ -538,10 +528,8 @@ export async function updateCardEvent(
   id: string,
   updates: Partial<MatchCardEvent>,
 ): Promise<{ success: boolean; cards: MatchCardEvent[] }> {
-  const current = await fetchMatchCards();
-  const updated = current.map((c) => (c.id === id ? { ...c, ...updates } : c));
-  const ok = await persistMatchCards(updated);
-  return { success: ok, cards: updated };
+  const cards = await mutateMatchCards({ action: 'update', cardId: id, updates });
+  return { success: true, cards };
 }
 
 /**
@@ -550,10 +538,30 @@ export async function updateCardEvent(
 export async function deleteCardEvent(
   id: string,
 ): Promise<{ success: boolean; cards: MatchCardEvent[] }> {
-  const current = await fetchMatchCards();
-  const updated = current.filter((c) => c.id !== id);
-  const ok = await persistMatchCards(updated);
-  return { success: ok, cards: updated };
+  const cards = await mutateMatchCards({ action: 'delete', cardId: id });
+  return { success: true, cards };
+}
+
+async function mutateMatchCards(payload: Record<string, unknown>): Promise<MatchCardEvent[]> {
+  const response = await fetch('/api/cards', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = (await response.json().catch(() => ({}))) as {
+    cards?: MatchCardEvent[];
+    error?: string;
+  };
+  if (!response.ok || !Array.isArray(data.cards)) {
+    throw new Error(data.error || 'No se pudo guardar la tarjeta.');
+  }
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data.cards));
+  } catch {
+    // ignore
+  }
+  return data.cards;
 }
 
 /**

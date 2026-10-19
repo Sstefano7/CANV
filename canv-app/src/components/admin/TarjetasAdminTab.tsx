@@ -44,7 +44,7 @@ interface RosterJugadorRow {
 }
 
 export default function TarjetasAdminTab() {
-  const { isDelegado, delegatedCategory } = useAuth();
+  const { isDelegado, delegatedCategory, isSuperAdmin } = useAuth();
   const { toast } = useToast();
 
   const [cards, setCards] = useState<MatchCardEvent[]>([]);
@@ -312,11 +312,17 @@ export default function TarjetasAdminTab() {
 
   // Eliminar tarjeta
   const handleDeleteCard = async (id: string) => {
+    if (!isSuperAdmin) {
+      toast('Solo un superadministrador puede anular una tarjeta.', 'error');
+      setConfirmDeleteId(null);
+      return;
+    }
     try {
       const { success, cards: updated } = await deleteCardEvent(id);
       if (success) {
         setCards(updated);
-        toast('Tarjeta eliminada.', 'success');
+        setHistoryModalPlayer(null);
+        toast('Tarjeta anulada por resolución del Tribunal.', 'success');
       } else {
         toast('Error al eliminar.', 'error');
       }
@@ -1022,15 +1028,17 @@ export default function TarjetasAdminTab() {
                                 >
                                   <Edit size={13} />
                                 </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-danger btn-sm"
-                                  onClick={() => setConfirmDeleteId(card.id)}
-                                  style={{ padding: '3px 6px' }}
-                                  title="Eliminar tarjeta"
-                                >
-                                  <Trash2 size={13} />
-                                </button>
+                                {isSuperAdmin && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-danger btn-sm"
+                                    onClick={() => setConfirmDeleteId(card.id)}
+                                    style={{ padding: '3px 6px' }}
+                                    title="Anular tarjeta por resolución del Tribunal de Disciplina"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -1540,6 +1548,17 @@ export default function TarjetasAdminTab() {
                       >
                         Editar
                       </button>
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          style={{ padding: '2px 5px', fontSize: '10px' }}
+                          onClick={() => setConfirmDeleteId(t.id)}
+                          title="Anular tarjeta por resolución del Tribunal de Disciplina"
+                        >
+                          Anular
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1564,9 +1583,9 @@ export default function TarjetasAdminTab() {
       {/* ── DIÁLOGO CONFIRMAR ELIMINACIÓN ── */}
       <ConfirmDialog
         isOpen={confirmDeleteId !== null}
-        title="Eliminar Registro de Tarjeta"
-        message="¿Estás seguro de que querés eliminar esta tarjeta? Esta acción recalculará automáticamente la acumulación del jugador."
-        confirmLabel="Eliminar Tarjeta"
+        title="Anular tarjeta por resolución del Tribunal"
+        message="Confirmá únicamente si el Tribunal de Disciplina anuló la tarjeta. Se eliminará del historial, se recalculará la acumulación del jugador y quedará registrada en la auditoría."
+        confirmLabel="Anular Tarjeta"
         onConfirm={() => {
           if (confirmDeleteId) handleDeleteCard(confirmDeleteId);
         }}
