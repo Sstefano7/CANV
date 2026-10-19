@@ -4,7 +4,7 @@ import {
   computePlayerCardSummaries,
   type MatchCardEvent,
 } from '../../lib/cardsService';
-import { isSameCategory } from '../../lib/tournamentService';
+import { isPublicTournamentCategory, isSameCategory } from '../../lib/tournamentService';
 import { AlertCircle, CheckCircle, Filter, Search } from '../../icons';
 
 interface TarjetasPublicViewProps {
@@ -42,14 +42,16 @@ export default function TarjetasPublicView({ activeCategory }: TarjetasPublicVie
 
   // Filtrado por categoría
   const categoryCards = useMemo(() => {
+    const publicCards = cards.filter((c) => isPublicTournamentCategory(c.categoria));
     return activeCategory === 'Todas'
-      ? cards
-      : cards.filter((c) => isSameCategory(c.categoria, activeCategory));
+      ? publicCards
+      : publicCards.filter((c) => isSameCategory(c.categoria, activeCategory));
   }, [cards, activeCategory]);
 
   // Resumen acumulado por jugador
   const playerSummaries = useMemo(() => {
-    return computePlayerCardSummaries(cards, activeCategory);
+    const publicCards = cards.filter((c) => isPublicTournamentCategory(c.categoria));
+    return computePlayerCardSummaries(publicCards, activeCategory);
   }, [cards, activeCategory]);
 
   // Filtrar resúmenes por búsqueda

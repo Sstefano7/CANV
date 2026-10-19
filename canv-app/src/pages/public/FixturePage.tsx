@@ -11,6 +11,7 @@ import {
   fetchTournaments,
   FORMAT_PRESETS,
   isSameCategory,
+  isPublicTournamentCategory,
   type StandingRow,
   type ScorerRow,
   type Tournament,
@@ -64,9 +65,7 @@ export default function FixturePage() {
       ? 'Primera División Femenino'
       : catParam.toLowerCase().includes('reserva') || catParam.toLowerCase().includes('sub25')
         ? 'Reserva Sub-25'
-        : catParam.toLowerCase().includes('veteran')
-          ? 'Pre-Veteranos'
-          : 'Primera División'
+        : 'Primera División'
     : 'Todas';
 
   const [activeCategory, setActiveCategory] = useState(initialCat);
@@ -122,10 +121,10 @@ export default function FixturePage() {
     'Primera División',
     'Reserva Sub-25',
     'Primera División Femenino',
-    'Pre-Veteranos',
   ];
 
   const filteredMatches = matches.filter((m) => {
+    if (!isPublicTournamentCategory(m.disciplina?.category)) return false;
     if (activeCategory === 'Todas') return true;
     return isSameCategory(m.disciplina?.category, activeCategory);
   });
