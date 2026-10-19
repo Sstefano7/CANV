@@ -1,6 +1,8 @@
 node_modules
 dist
 /public
+# Funciones de Vercel generadas desde canv-app/api durante el build raíz
+/api
 .env
 .env.*
 .env*.local
