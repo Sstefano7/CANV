@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { db } from '../../lib/db';
 import { sanitizeArticleHtml } from '../../lib/sanitizeArticleHtml';
 import { Calendar, ArrowLeft, Newspaper } from '../../icons';
+import ShareArticleButton from '../../components/news/ShareArticleButton';
 import { formatDate } from '../../utils/dateUtils';
 import type { NewsArticle } from '../../types';
 
@@ -81,6 +82,8 @@ export default function NewsDetailPage() {
     );
   }
 
+  const articleUrl = `${window.location.origin}/noticias/${article.slug || article.id}`;
+
   return (
     <div>
       {/* Encabezado */}
@@ -135,6 +138,7 @@ export default function NewsDetailPage() {
             >
               <Calendar size={14} /> {formatDate(article.published_at || '')}
             </span>
+            <ShareArticleButton title={article.title} url={articleUrl} />
           </div>
         </div>
       </div>
