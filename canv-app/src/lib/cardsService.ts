@@ -23,6 +23,8 @@ export interface MatchCardEvent {
   created_by?: string;
 }
 
+export type CardDeletionReason = 'tribunal_disciplina' | 'carga_incorrecta';
+
 export interface PlayerCardSummary {
   jugador_id?: string;
   jugador_nombre: string;
@@ -537,8 +539,9 @@ export async function updateCardEvent(
  */
 export async function deleteCardEvent(
   id: string,
+  deletionReason: CardDeletionReason,
 ): Promise<{ success: boolean; cards: MatchCardEvent[] }> {
-  const cards = await mutateMatchCards({ action: 'delete', cardId: id });
+  const cards = await mutateMatchCards({ action: 'delete', cardId: id, deletionReason });
   return { success: true, cards };
 }
 

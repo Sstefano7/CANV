@@ -19,7 +19,13 @@ interface CardsRequest {
   card?: unknown;
   cardId?: unknown;
   updates?: unknown;
+  deletionReason?: unknown;
 }
+
+const DELETION_REASONS = {
+  tribunal_disciplina: 'Anulación por resolución del Tribunal de Disciplina',
+  carga_incorrecta: 'Corrección de una carga incorrecta',
+} as const;
 
 function cardsFromValue(value: unknown): CardRecord[] | null {
   if (Array.isArray(value)) return value.filter((card): card is CardRecord => {
@@ -46,12 +52,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(403).json({ error: 'Esta operación requiere un rol administrativo.' });
   }
 
-  const { action, card, cardId, updates } = body<CardsRequest>(req);
+  const { action, card, cardId, updates, deletionReason } = body<CardsRequest>(req);
   if (action !== 'create' && action !== 'update' && action !== 'delete') {
     return res.status(400).json({ error: 'Acción de tarjetas inválida.' });
   }
   if (action === 'delete' && !isSuperAdmin(actor)) {
     return res.status(403).json({ error: 'Solo un superadministrador puede anular una tarjeta.' });
+  }
+  if (action === 'delete' && !(typeof deletionReason === 'string' && deletionReason in DELETION_REASONS)) {
+    return res.status(400).json({ error: 'Seleccioná un motivo válido para eliminar la tarjeta.' });
   }
 
   const database = sql();
@@ -122,15 +131,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   if (removedCard) {
+    const auditAction =
+      deletionReason === 'carga_incorrecta'
+        ? 'ELIMINAR_TARJETA_CARGA_INCORRECTA'
+        : 'ANULAR_TARJETA_TRIBUNAL';
+
     await database`
       INSERT INTO audit_logs (user_id, user_email, action, entity, entity_id, details)
       VALUES (
         ${actor.id},
         ${actor.email},
-        'ANULAR_TARJETA_TRIBUNAL',
+        ${auditAction},
         'fixture_tarjetas',
         ${removedCard.id},
-        ${JSON.stringify({ card: removedCard, reason: 'Anulación por resolución del Tribunal de Disciplina' })}::jsonb
+        ${JSON.stringify({
+          card: removedCard,
+          reason_code: deletionReason,
+          reason: DELETION_REASONS[deletionReason as keyof typeof DELETION_REASONS],
+        })}::jsonb
       )
     `;
   }

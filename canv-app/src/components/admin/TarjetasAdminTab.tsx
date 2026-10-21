@@ -3,7 +3,6 @@ import { db } from '../../lib/db';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/admin/AdminToast';
 import AdminModal from '../../components/admin/AdminModal';
-import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import { Shield, Plus, Trash2, Edit, AlertCircle, CheckCircle, Filter, Search } from '../../icons';
 import {
   fetchMatchCards,
@@ -14,6 +13,7 @@ import {
   computePlayerCardSummaries,
   MOTIVOS_AMARILLA,
   MOTIVOS_ROJA,
+  type CardDeletionReason,
   type MatchCardEvent,
   type PlayerCardSummary,
 } from '../../lib/cardsService';
@@ -95,6 +95,7 @@ export default function TarjetasAdminTab() {
 
   // Diálogo Eliminar
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletionReason, setDeletionReason] = useState<CardDeletionReason>('tribunal_disciplina');
 
   // Cargar tarjetas
   const loadCards = useCallback(async () => {
@@ -311,6 +312,11 @@ export default function TarjetasAdminTab() {
   };
 
   // Eliminar tarjeta
+  const openDeleteDialog = (id: string) => {
+    setDeletionReason('tribunal_disciplina');
+    setConfirmDeleteId(id);
+  };
+
   const handleDeleteCard = async (id: string) => {
     if (!isSuperAdmin) {
       toast('Solo un superadministrador puede anular una tarjeta.', 'error');
@@ -318,11 +324,16 @@ export default function TarjetasAdminTab() {
       return;
     }
     try {
-      const { success, cards: updated } = await deleteCardEvent(id);
+      const { success, cards: updated } = await deleteCardEvent(id, deletionReason);
       if (success) {
         setCards(updated);
         setHistoryModalPlayer(null);
-        toast('Tarjeta anulada por resolución del Tribunal.', 'success');
+        toast(
+          deletionReason === 'tribunal_disciplina'
+            ? 'Tarjeta anulada por resolución del Tribunal.'
+            : 'Tarjeta eliminada por carga incorrecta.',
+          'success',
+        );
       } else {
         toast('Error al eliminar.', 'error');
       }
@@ -1032,9 +1043,9 @@ export default function TarjetasAdminTab() {
                                   <button
                                     type="button"
                                     className="btn btn-danger btn-sm"
-                                    onClick={() => setConfirmDeleteId(card.id)}
+                                    onClick={() => openDeleteDialog(card.id)}
                                     style={{ padding: '3px 6px' }}
-                                    title="Anular tarjeta por resolución del Tribunal de Disciplina"
+                                    title="Eliminar tarjeta"
                                   >
                                     <Trash2 size={13} />
                                   </button>
@@ -1553,8 +1564,8 @@ export default function TarjetasAdminTab() {
                           type="button"
                           className="btn btn-danger btn-sm"
                           style={{ padding: '2px 5px', fontSize: '10px' }}
-                          onClick={() => setConfirmDeleteId(t.id)}
-                          title="Anular tarjeta por resolución del Tribunal de Disciplina"
+                          onClick={() => openDeleteDialog(t.id)}
+                          title="Eliminar tarjeta"
                         >
                           Anular
                         </button>
@@ -1580,17 +1591,53 @@ export default function TarjetasAdminTab() {
         </AdminModal>
       )}
 
-      {/* ── DIÁLOGO CONFIRMAR ELIMINACIÓN ── */}
-      <ConfirmDialog
+      {/* ── DIÁLOGO ELIMINAR TARJETA ── */}
+      <AdminModal
         isOpen={confirmDeleteId !== null}
-        title="Anular tarjeta por resolución del Tribunal"
-        message="Confirmá únicamente si el Tribunal de Disciplina anuló la tarjeta. Se eliminará del historial, se recalculará la acumulación del jugador y quedará registrada en la auditoría."
-        confirmLabel="Anular Tarjeta"
-        onConfirm={() => {
-          if (confirmDeleteId) handleDeleteCard(confirmDeleteId);
-        }}
-        onCancel={() => setConfirmDeleteId(null)}
-      />
+        onClose={() => setConfirmDeleteId(null)}
+        title="Eliminar Registro de Tarjeta"
+        size="md"
+      >
+        <p style={{ margin: '0 0 var(--space-4)', color: 'var(--color-text-muted)', lineHeight: 1.6 }}>
+          La tarjeta se eliminará del historial y se recalculará la acumulación del jugador. Indicá el motivo para dejarlo registrado en la auditoría.
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
+            <input
+              type="radio"
+              name="deletion-reason"
+              value="tribunal_disciplina"
+              checked={deletionReason === 'tribunal_disciplina'}
+              onChange={() => setDeletionReason('tribunal_disciplina')}
+            />
+            <span>Anulada por el Tribunal de Disciplina</span>
+          </label>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
+            <input
+              type="radio"
+              name="deletion-reason"
+              value="carga_incorrecta"
+              checked={deletionReason === 'carga_incorrecta'}
+              onChange={() => setDeletionReason('carga_incorrecta')}
+            />
+            <span>Se cargó incorrectamente</span>
+          </label>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              if (confirmDeleteId) handleDeleteCard(confirmDeleteId);
+            }}
+          >
+            Eliminar Tarjeta
+          </button>
+          <button type="button" className="btn btn-outline" onClick={() => setConfirmDeleteId(null)}>
+            Cancelar
+          </button>
+        </div>
+      </AdminModal>
     </div>
   );
 }
