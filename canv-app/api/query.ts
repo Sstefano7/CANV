@@ -6,6 +6,7 @@ import {
   isAdmin,
   method,
   requestIp,
+  sql,
   type ApiRequest,
   type ApiResponse,
 } from '../server/api-shared.js';
@@ -30,6 +31,8 @@ const ARTICLE_SANITIZE_OPTIONS: IFilterXSSOptions = {
   stripIgnoreTagBody: ['script', 'style'],
 };
 const articleSanitizer = new FilterXSS(ARTICLE_SANITIZE_OPTIONS);
+const AUDIT_ACTION_PATTERN = /^[A-Z0-9_]{3,100}$/;
+const AUDIT_ENTITY_PATTERN = /^[a-z_]{2,100}$/;
 
 function sanitizeNewsPayload(data: QueryRequest['data']) {
   if (!data) return data;
@@ -57,12 +60,43 @@ function enforceAuditIdentity(
     ...row,
     user_id: actor.id,
     user_email: actor.email,
+    user_name: actor.email,
     ip_address: ip,
   });
   if (Array.isArray(data)) {
     return data.map((row) => clean(row as Record<string, unknown>));
   }
   return clean(data as Record<string, unknown>);
+}
+
+function prepareAuditPayload(data: QueryRequest['data']): {
+  payload?: Record<string, unknown>;
+  error?: string;
+} {
+  if (!data || Array.isArray(data)) return { error: 'Evento de auditoría inválido.' };
+
+  const { action, entity, entity_id: entityId, details } = data;
+  if (typeof action !== 'string' || !AUDIT_ACTION_PATTERN.test(action)) {
+    return { error: 'Acción de auditoría inválida.' };
+  }
+  if (typeof entity !== 'string' || !AUDIT_ENTITY_PATTERN.test(entity)) {
+    return { error: 'Entidad de auditoría inválida.' };
+  }
+  if (entityId !== undefined && entityId !== null && typeof entityId !== 'string') {
+    return { error: 'Identificador de entidad inválido.' };
+  }
+  if (typeof entityId === 'string' && entityId.length > 255) {
+    return { error: 'Identificador de entidad inválido.' };
+  }
+
+  return {
+    payload: {
+      action,
+      entity,
+      entity_id: entityId ?? null,
+      details: details && typeof details === 'object' && !Array.isArray(details) ? details : {},
+    },
+  };
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
@@ -83,7 +117,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       payload = sanitizeNewsPayload(payload);
     }
     if (request.table === 'audit_logs' && request.action === 'insert' && actor) {
-      payload = enforceAuditIdentity(payload, actor, requestIp(req));
+      const audit = prepareAuditPayload(payload);
+      if (audit.error) return res.status(400).json({ error: audit.error });
+
+      const database = sql();
+      const recent = await database`
+        SELECT count(*)::int AS count FROM audit_logs
+        WHERE user_id = ${actor.id} AND created_at > now() - interval '1 minute'
+      `;
+      if ((recent[0]?.count || 0) >= 120) {
+        return res.status(429).json({ error: 'Demasiados eventos de auditoría.' });
+      }
+
+      payload = enforceAuditIdentity(audit.payload, actor, requestIp(req));
     }
     const data = await handleQuery({
       ...request,

@@ -168,14 +168,18 @@ export async function logAuditEvent(params: {
   // 2. Registrar en el servidor: la identidad (usuario, email, IP) la deriva el
   // backend desde la sesión. El respaldo local anterior se conserva como caché.
   try {
-    const res = await fetch('/api/audit/log', {
+    const res = await fetch('/api/query', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: entry.action,
-        entity: entry.entity,
-        entity_id: entry.entity_id,
-        details: entry.details,
+        table: 'audit_logs',
+        action: 'insert',
+        data: {
+          action: entry.action,
+          entity: entry.entity,
+          entity_id: entry.entity_id,
+          details: entry.details,
+        },
       }),
     });
     if (!res.ok) {
