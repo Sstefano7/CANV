@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Trophy } from '../../icons';
 import { db } from '../../lib/db';
-import { mockPalmares } from '../../data/mockData';
 
 interface Logro {
   id: string;
@@ -13,8 +12,8 @@ interface Logro {
 
 export default function PalmaresPage() {
   const [active, setActive] = useState('Todos');
-  const [logros, setLogros] = useState<Logro[]>(mockPalmares as unknown as Logro[]);
-  const [loading, setLoading] = useState(false);
+  const [logros, setLogros] = useState<Logro[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchLogros = async () => {
@@ -23,9 +22,9 @@ export default function PalmaresPage() {
           .from('logros')
           .select('*, disciplina:disciplinas(name)')
           .order('year', { ascending: false });
-        if (data && data.length > 0) setLogros(data as unknown as Logro[]);
+        setLogros((data ?? []) as unknown as Logro[]);
       } catch {
-        setLogros(mockPalmares as unknown as Logro[]);
+        // No se muestran datos de ejemplo si la carga falla.
       } finally {
         setLoading(false);
       }
@@ -46,7 +45,7 @@ export default function PalmaresPage() {
       <div className="page-header">
         <div className="container">
           <div className="badge badge-primary">Orgullo Rojinegro</div>
-          <h1>Palmarés y Títulos</h1>
+          <h1>Logros y Títulos</h1>
           <p>La gloria del Club Atlético Nueva Vizcaya a lo largo de su historia.</p>
         </div>
       </div>
