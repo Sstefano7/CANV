@@ -369,6 +369,42 @@ export default function HomePage() {
         </section>
       */}
 
+      {/* ======= SPONSORS ======= */}
+      {activeSponsors.length > 0 && (
+        <section className="sponsors-section">
+          <div className="container">
+            <div className="sponsors-header">
+              <div
+                className="section-label"
+                style={{ color: 'var(--color-text-muted)', justifyContent: 'center' }}
+              >
+                <span style={{ background: 'var(--color-text-muted)' }} />
+                Nuestros Sponsors
+              </div>
+            </div>
+            <div className="sponsors-track-wrapper">
+              <div className="sponsors-track">
+                {(activeSponsors.length < 5
+                  ? [...activeSponsors, ...activeSponsors, ...activeSponsors, ...activeSponsors]
+                  : [...activeSponsors, ...activeSponsors]
+                ).map((sponsor, i) => (
+                  <a
+                    key={`${sponsor.id}-${i}`}
+                    href={sponsor.website_url || '#'}
+                    target={sponsor.website_url ? '_blank' : undefined}
+                    rel={sponsor.website_url ? 'noopener noreferrer' : undefined}
+                    className="sponsor-item"
+                    title={sponsor.name}
+                  >
+                    <img src={sponsor.logo_url} alt={sponsor.name} loading="lazy" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ======= SECCIÓN DEDICADA: INDUMENTARIA OFICIAL 2026 ======= */}
       <section className="kits-section" id="indumentaria">
         <div className="container">
@@ -1068,41 +1104,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ======= SPONSORS ======= */}
-      {activeSponsors.length > 0 && (
-        <section className="sponsors-section">
-          <div className="container">
-            <div className="sponsors-header">
-              <div
-                className="section-label"
-                style={{ color: 'var(--color-text-muted)', justifyContent: 'center' }}
-              >
-                <span style={{ background: 'var(--color-text-muted)' }} />
-                Nuestros Sponsors
-              </div>
-            </div>
-            <div className="sponsors-track-wrapper">
-              <div className="sponsors-track">
-                {(activeSponsors.length < 5
-                  ? [...activeSponsors, ...activeSponsors, ...activeSponsors, ...activeSponsors]
-                  : [...activeSponsors, ...activeSponsors]
-                ).map((sponsor, i) => (
-                  <a
-                    key={`${sponsor.id}-${i}`}
-                    href={sponsor.website_url || '#'}
-                    target={sponsor.website_url ? '_blank' : undefined}
-                    rel={sponsor.website_url ? 'noopener noreferrer' : undefined}
-                    className="sponsor-item"
-                    title={sponsor.name}
-                  >
-                    <img src={sponsor.logo_url} alt={sponsor.name} loading="lazy" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }
