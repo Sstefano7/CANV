@@ -17,13 +17,12 @@ import {
   Target,
 } from '../../icons';
 import { formatMatchDate, formatRelativeDate } from '../../utils/dateUtils';
-import type { NewsArticle, Sponsor, PalmaresEntry, Discipline } from '../../types';
+import type { NewsArticle, Sponsor, Discipline } from '../../types';
 import {
   mockDisciplines,
   mockMatches,
   mockNews,
   mockSponsors,
-  mockPalmares,
 } from '../../data/mockData';
 import './HomePage.css';
 
@@ -149,7 +148,6 @@ export default function HomePage() {
   );
   const [latestNews, setLatestNews] = useState<NewsArticle[]>(mockNews);
   const [activeSponsors, setActiveSponsors] = useState<Sponsor[]>(mockSponsors);
-  const [palmares, setPalmares] = useState<PalmaresEntry[]>(mockPalmares);
   const [disciplines, setDisciplines] = useState<Discipline[]>(mockDisciplines);
   const [plantelPhotos, setPlantelPhotos] = useState<Record<string, string>>({});
   const [, setLoading] = useState(true);
@@ -172,7 +170,6 @@ export default function HomePage() {
           { data: recentData },
           { data: newsData },
           { data: sponsorsData },
-          { data: palmaresData },
           { data: disciplinesData },
           { data: photosData },
         ] = await Promise.all([
@@ -202,11 +199,6 @@ export default function HomePage() {
             .select('*')
             .eq('is_active', true)
             .order('sort_order', { ascending: true }),
-          db
-            .from('logros')
-            .select('*, disciplina:disciplinas(name)')
-            .order('year', { ascending: false })
-            .limit(4),
           db.from('disciplinas').select('*').eq('is_active', true).order('sort_order'),
           db
             .from('system_settings')
@@ -220,7 +212,6 @@ export default function HomePage() {
         if (recentData && recentData.length > 0) setRecentResults(recentData as MatchData[]);
         if (newsData && newsData.length > 0) setLatestNews(newsData);
         if (sponsorsData && sponsorsData.length > 0) setActiveSponsors(sponsorsData);
-        if (palmaresData && palmaresData.length > 0) setPalmares(palmaresData);
         if (disciplinesData && disciplinesData.length > 0)
           setDisciplines(disciplinesData as Discipline[]);
         if (photosData?.value && typeof photosData.value === 'object') {
@@ -355,25 +346,28 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* ======= STATS BAR ======= */}
-      <section className="stats-bar">
-        <div className="container">
-          <div className="stats-grid">
-            {[
-              { value: '65+', label: 'Años de Historia', icon: <Trophy size={22} /> },
-              { value: '320+', label: 'Socios Activos', icon: <Users size={22} /> },
-              { value: '4', label: 'Planteles de Fútbol', icon: <Star size={22} /> },
-              { value: '12', label: 'Títulos Regionales', icon: <Trophy size={22} /> },
-            ].map((stat) => (
-              <div key={stat.label} className="stat-item">
-                <div className="stat-icon">{stat.icon}</div>
-                <div className="stat-value">{stat.value}</div>
-                <div className="stat-label">{stat.label}</div>
-              </div>
-            ))}
+      {/*
+        Barra de estadísticas oculta temporalmente. Conservar este bloque para
+        volver a publicarlo cuando las cifras oficiales estén actualizadas.
+        <section className="stats-bar">
+          <div className="container">
+            <div className="stats-grid">
+              {[
+                { value: '65+', label: 'Años de Historia', icon: <Trophy size={22} /> },
+                { value: '320+', label: 'Socios Activos', icon: <Users size={22} /> },
+                { value: '4', label: 'Planteles de Fútbol', icon: <Star size={22} /> },
+                { value: '12', label: 'Títulos Regionales', icon: <Trophy size={22} /> },
+              ].map((stat) => (
+                <div key={stat.label} className="stat-item">
+                  <div className="stat-icon">{stat.icon}</div>
+                  <div className="stat-value">{stat.value}</div>
+                  <div className="stat-label">{stat.label}</div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      */}
 
       {/* ======= SECCIÓN DEDICADA: INDUMENTARIA OFICIAL 2026 ======= */}
       <section className="kits-section" id="indumentaria">
@@ -1031,37 +1025,46 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ======= PALMARES TROPHY SHOWCASE ======= */}
       <section className="section bg-white">
         <div className="container">
           <div className="section-header">
             <div>
               <div className="section-label">Historia</div>
-              <h2 className="section-title">Nuestros Títulos</h2>
+              <h2 className="section-title">Próximamente</h2>
             </div>
-            <Link to="/palmares" className="btn btn-secondary btn-sm">
-              Ver todo <ArrowRight size={14} />
-            </Link>
+          </div>
+          <div className="empty-state" style={{ padding: 'var(--space-10) var(--space-4)' }}>
+            <div className="empty-state-icon" style={{ display: 'flex', justifyContent: 'center' }}>
+              <Trophy size={36} />
+            </div>
+            <p className="empty-state-title">La historia del C.A.N.V. está en preparación</p>
+            <p className="empty-state-text">
+              Muy pronto vas a poder conocer nuestros títulos, campañas y momentos inolvidables.
+            </p>
           </div>
 
-          <div className="palmares-showcase">
-            {palmares.map((trophy) => (
-              <div key={trophy.id} className="trophy-card animate-fade-in-up">
-                <div
-                  className="trophy-icon"
-                  style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-                >
-                  <Trophy size={28} />
+          {/*
+            Showcase de palmarés oculto temporalmente. Conservar este bloque para
+            restaurarlo cuando esté listo el contenido histórico oficial.
+            <div className="palmares-showcase">
+              {palmares.map((trophy) => (
+                <div key={trophy.id} className="trophy-card animate-fade-in-up">
+                  <div
+                    className="trophy-icon"
+                    style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                  >
+                    <Trophy size={28} />
+                  </div>
+                  <div className="trophy-year">{trophy.year}</div>
+                  <h4 className="trophy-title">{trophy.title}</h4>
+                  <p className="trophy-competition">{trophy.competition}</p>
+                  {trophy.discipline && (
+                    <span className="badge badge-outline">{trophy.discipline.name}</span>
+                  )}
                 </div>
-                <div className="trophy-year">{trophy.year}</div>
-                <h4 className="trophy-title">{trophy.title}</h4>
-                <p className="trophy-competition">{trophy.competition}</p>
-                {trophy.discipline && (
-                  <span className="badge badge-outline">{trophy.discipline.name}</span>
-                )}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          */}
         </div>
       </section>
 

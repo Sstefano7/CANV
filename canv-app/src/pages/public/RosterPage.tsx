@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { db } from '../../lib/db';
 import { Calendar, Users } from '../../icons';
 import type { Discipline } from '../../types';
-import { mockDisciplines, mockPlayers, mockStaff } from '../../data/mockData';
 import './RosterPage.css';
 
 interface PlayerRow {
@@ -57,12 +56,11 @@ export default function RosterPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const cParam = searchParams.get('c');
 
-  const [disciplines, setDisciplines] = useState<Discipline[]>(mockDisciplines);
-  const [players, setPlayers] = useState<PlayerRow[]>(mockPlayers as unknown as PlayerRow[]);
-  const [staff, setStaff] = useState<StaffRow[]>(mockStaff as unknown as StaffRow[]);
+  const [disciplines, setDisciplines] = useState<Discipline[]>([]);
+  const [players, setPlayers] = useState<PlayerRow[]>([]);
+  const [staff, setStaff] = useState<StaffRow[]>([]);
   const [categoryPhotos, setCategoryPhotos] = useState<Record<string, string>>(CATEGORY_PHOTO);
-  const [loading, setLoading] = useState(false);
-  const [activeCategory, setActiveCategory] = useState('Primera División');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,9 +84,9 @@ export default function RosterPage() {
               .maybeSingle(),
           ]);
         if (cancelled) return;
-        if (discs && discs.length > 0) setDisciplines(discs as Discipline[]);
-        if (jugs && jugs.length > 0) setPlayers(jugs as PlayerRow[]);
-        if (staffData && staffData.length > 0) setStaff(staffData as StaffRow[]);
+        setDisciplines((discs ?? []) as Discipline[]);
+        setPlayers((jugs ?? []) as PlayerRow[]);
+        setStaff((staffData ?? []) as StaffRow[]);
         if (photosData?.value && typeof photosData.value === 'object') {
           setCategoryPhotos((prev) => ({
             ...prev,
@@ -96,7 +94,7 @@ export default function RosterPage() {
           }));
         }
       } catch {
-        // Mock data already initialized
+        // Se muestran los estados vacíos de la página, nunca datos de ejemplo.
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -111,12 +109,7 @@ export default function RosterPage() {
     () => Array.from(new Set(disciplines.map((d) => d.category))),
     [disciplines],
   );
-
-  useEffect(() => {
-    if (categories.length > 0) {
-      setActiveCategory(resolveCategoryFromParam(categories, cParam));
-    }
-  }, [categories, cParam]);
+  const activeCategory = resolveCategoryFromParam(categories, cParam);
 
   const selectedDisc = useMemo(
     () => disciplines.find((d) => d.category === activeCategory) || disciplines[0],
@@ -176,7 +169,6 @@ export default function RosterPage() {
   const ungrouped = filtered.filter((p) => !positions.includes(p.position));
 
   const handleSelectCategory = (cat: string) => {
-    setActiveCategory(cat);
     setSearchParams({ c: normalizeSlug(cat) });
   };
 
@@ -192,7 +184,11 @@ export default function RosterPage() {
     <div>
       <div className="page-header-banner">
         <img
-          src="/images/club/primera.jpg"
+          src={
+            categoryPhotos[activeCategory] ||
+            CATEGORY_PHOTO[activeCategory] ||
+            '/images/club/primera.jpg'
+          }
           alt="Plantel C.A.N.V."
           className="page-header-bg"
           style={{ objectPosition: 'center 35%' }}
