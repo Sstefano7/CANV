@@ -3,6 +3,7 @@ import { X, Calendar } from '../../icons';
 import { db } from '../../lib/db';
 import type { GalleryImage } from '../../types';
 import { mockGallery } from '../../data/mockData';
+import './GalleryPage.css';
 
 const PREDEFINED_TABS = [
   { id: 'Todos', label: 'Todas las fotos' },
@@ -194,6 +195,7 @@ export default function GalleryPage() {
             </div>
           ) : (
             <div
+              className="gallery-grid"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
@@ -221,17 +223,15 @@ export default function GalleryPage() {
                       boxShadow: 'var(--shadow-sm)',
                       transition: 'transform 0.25s ease, box-shadow 0.25s ease',
                     }}
-                    className="card"
-                  >
-                    <div style={{ position: 'relative', width: '100%', aspectRatio: '4/3' }}>
+                      className="card gallery-card"
+                    >
+                    <div className="gallery-card-media">
                       <img
                         src={img.image_url}
                         alt={img.title || ''}
                         loading="lazy"
+                        className="gallery-card-image"
                         style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
                           filter: isHist ? 'sepia(0.15)' : 'none',
                         }}
                       />
