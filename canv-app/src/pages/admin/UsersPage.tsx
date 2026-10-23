@@ -617,13 +617,15 @@ export default function UsersPage() {
                 {paginatedUsers.map((user) => (
                   <tr key={user.id}>
                     <td>
-                      <div className="admin-user-cell">
-                        <div className="admin-user-avatar">
+                      <div className="admin-table-user-cell">
+                        <div className="admin-table-user-avatar">
                           {user.full_name?.charAt(0).toUpperCase() || 'U'}
                         </div>
                         <div>
-                          <div className="admin-user-name">{user.full_name || 'Sin nombre'}</div>
-                          <div className="admin-user-email">{user.email}</div>
+                          <div className="admin-table-user-name">
+                            {user.full_name || 'Sin nombre'}
+                          </div>
+                          <div className="admin-table-user-email">{user.email}</div>
                         </div>
                       </div>
                     </td>
