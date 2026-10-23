@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
                 'member-card',
                 'geo',
                 'cards',
+                'news-share',
               ]);
               if (requestUrl.pathname.startsWith('/api/') && allowedEndpoints.has(apiPath)) {
                 let bodyStr = '';
@@ -54,7 +55,7 @@ export default defineConfig(({ mode }) => {
                       res.setHeader('Content-Type', 'application/json');
                       res.end(JSON.stringify(data));
                     },
-                    end: () => res.end(),
+                    end: (data?: string) => res.end(data),
                   };
 
                   if (!process.env.DATABASE_URL && env.DATABASE_URL) {

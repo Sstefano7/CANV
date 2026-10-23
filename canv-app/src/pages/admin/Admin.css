@@ -670,62 +670,6 @@
   }
 }
 
-/* Dark mode */
-[data-theme='dark'] .admin-layout {
-  background: #0a0f0c;
-}
-
-[data-theme='dark'] .admin-sidebar {
-  background: #0a120e;
-}
-
-[data-theme='dark'] .admin-topbar {
-  background: #111a15;
-  border-bottom-color: #1f2a23;
-}
-
-[data-theme='dark'] .admin-topbar-title {
-  color: #e8f5ee;
-}
-
-[data-theme='dark'] .admin-card {
-  background: #111a15;
-  border-color: #1f2a23;
-}
-
-[data-theme='dark'] .admin-card-header {
-  border-bottom-color: #1f2a23;
-}
-
-[data-theme='dark'] .admin-stat {
-  background: #111a15;
-  border-color: #1f2a23;
-}
-
-[data-theme='dark'] .admin-table th {
-  background: #0a120e;
-  border-bottom-color: #1f2a23;
-}
-
-[data-theme='dark'] .admin-table td {
-  border-bottom-color: #1f2a23;
-}
-
-[data-theme='dark'] .admin-table tr:hover td {
-  background: #1a241f;
-}
-
-[data-theme='dark'] .admin-input,
-[data-theme='dark'] .admin-select {
-  background: #0a120e;
-  border-color: #1f2a23;
-  color: #e8f5ee;
-}
-
-[data-theme='dark'] .admin-filters {
-  border-bottom-color: #1f2a23;
-}
-
 /* Responsive */
 /* ── Chip selector (posiciones) ── */
 .admin-chip {
@@ -762,15 +706,15 @@
 }
 
 [data-theme='dark'] .admin-chip {
-  background: #0a120e;
-  border-color: #1f2a23;
-  color: #94a39d;
+  background: var(--color-surface-2);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
 }
 
 [data-theme='dark'] .admin-chip:hover {
   border-color: var(--color-primary-light);
   color: var(--color-primary-light);
-  background: #1a2a20;
+  background: var(--color-primary-muted);
 }
 
 [data-theme='dark'] .admin-chip.selected {

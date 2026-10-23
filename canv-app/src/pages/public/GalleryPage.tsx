@@ -211,8 +211,8 @@ export default function GalleryPage() {
                     onClick={() => setSelected(img)}
                     style={{
                       padding: 0,
-                      border: isHist ? '2px solid #b45309' : '1px solid #e2e8f0',
-                      background: '#fff',
+                      border: isHist ? '2px solid #b45309' : '1px solid var(--color-border)',
+                      background: 'var(--color-surface)',
                       cursor: 'pointer',
                       borderRadius: 'var(--radius-xl)',
                       overflow: 'hidden',
