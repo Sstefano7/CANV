@@ -27,7 +27,6 @@ export default defineConfig(({ mode }) => {
                 'member-card',
                 'geo',
                 'cards',
-                'news-share',
               ]);
               if (requestUrl.pathname.startsWith('/api/') && allowedEndpoints.has(apiPath)) {
                 let bodyStr = '';

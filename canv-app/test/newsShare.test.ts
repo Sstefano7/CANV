@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { injectNewsMeta, type SharedArticle } from '../api/news-share';
+import { injectNewsMeta, type SharedArticle } from '../server/news-share';
 
 const shell = `<!doctype html><html><head>
   <meta name="description" content="Sitio oficial" />

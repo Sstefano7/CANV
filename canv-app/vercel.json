@@ -1,12 +1,12 @@
 {
   "functions": {
-    "api/news-share.ts": {
+    "api/query.ts": {
       "includeFiles": "dist/index.html"
     }
   },
   "routes": [
     { "handle": "filesystem" },
-    { "src": "/noticias/([^/]+)", "dest": "/api/news-share?slug=$1" },
+    { "src": "/noticias/([^/]+)", "dest": "/api/query?share=news&slug=$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

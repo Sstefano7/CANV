@@ -12,6 +12,7 @@ import {
 } from '../server/api-shared.js';
 import { evaluatePolicy } from '../src/lib/policy.js';
 import { authorizeDelegatedRequest } from '../server/delegate-authorization.js';
+import { renderNewsSharePage } from '../server/news-share.js';
 
 const ARTICLE_SANITIZE_OPTIONS: IFilterXSSOptions = {
   whiteList: {
@@ -100,6 +101,8 @@ function prepareAuditPayload(data: QueryRequest['data']): {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.query?.share === 'news') return renderNewsSharePage(req, res);
+
   if (!method(req, res, ['POST'])) return;
   const request = body<QueryRequest>(req);
   const actor = await currentActor(req);

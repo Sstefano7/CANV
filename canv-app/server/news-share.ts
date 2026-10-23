@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { sql, type ApiRequest, type ApiResponse } from '../server/api-shared.js';
+import { sql, type ApiRequest, type ApiResponse } from './api-shared.js';
 
 const SITE_ORIGIN = 'https://clubnuevavizcaya.com.ar';
 const DEFAULT_TITLE = 'Club Atlético Nueva Vizcaya — Sitio Oficial';
@@ -46,13 +46,16 @@ function articleDescription(article: SharedArticle): string {
 }
 
 async function readAppShell(): Promise<string> {
-  const candidates = [path.join(process.cwd(), 'dist', 'index.html'), path.join(process.cwd(), 'index.html')];
+  const candidates = [
+    path.join(process.cwd(), 'dist', 'index.html'),
+    path.join(process.cwd(), 'index.html'),
+  ];
 
   for (const filePath of candidates) {
     try {
       return await readFile(filePath, 'utf8');
     } catch {
-      // Intentar el siguiente candidato: desarrollo usa index.html y Vercel usa dist/index.html.
+      // Desarrollo usa index.html y Vercel usa dist/index.html.
     }
   }
 
@@ -108,7 +111,7 @@ export function injectNewsMeta(html: string, article: SharedArticle | null, slug
   );
 }
 
-export default async function handler(req: ApiRequest, res: ApiResponse) {
+export async function renderNewsSharePage(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
     return res.status(405).json({ error: 'Método no permitido.' });
