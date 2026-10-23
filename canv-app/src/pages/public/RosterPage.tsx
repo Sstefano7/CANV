@@ -2,6 +2,12 @@ import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { db } from '../../lib/db';
 import { Calendar, Users } from '../../icons';
+import {
+  fifaAttributesForPosition,
+  fifaOverall,
+  hasCompleteFifaStats,
+  type PlayerFifaStats,
+} from '../../lib/playerFifaCard';
 import type { Discipline } from '../../types';
 import './RosterPage.css';
 
@@ -11,6 +17,9 @@ interface PlayerRow {
   position: string;
   shirt_number?: number;
   photo_url?: string;
+  celebration_photo_url?: string;
+  fifa_stats?: PlayerFifaStats | null;
+  is_captain?: boolean;
   disciplina_id: string;
   is_archived: boolean;
   disciplinas?: { name: string; category: string; positions?: string[] };
@@ -393,9 +402,68 @@ export default function RosterPage() {
   );
 }
 
-function PlayerCard({ player }: { player: PlayerRow }) {
+export function PlayerCard({ player }: { player: PlayerRow }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const celebrationPhotoUrl = player.celebration_photo_url?.trim();
+  const fifaStats =
+    celebrationPhotoUrl && hasCompleteFifaStats(player.fifa_stats, player.position)
+      ? player.fifa_stats
+      : null;
+
+  if (fifaStats) {
+    const attributes = fifaAttributesForPosition(player.position);
+    const overall = fifaOverall(fifaStats, player.position);
+
+    return (
+      <button
+        type="button"
+        className={`player-card player-card--fifa ${isExpanded ? 'is-expanded' : ''}`}
+        onClick={() => setIsExpanded((expanded) => !expanded)}
+        aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? 'Ocultar' : 'Ver'} atributos FIFA de ${player.full_name}`}
+      >
+        <div className="player-card-inner">
+          <div className="player-card-img-wrap player-card-fifa-image">
+            {player.photo_url ? (
+              <img src={player.photo_url} alt="" className="player-card-img" />
+            ) : (
+              <div className="player-card-img-placeholder">{player.full_name.charAt(0)}</div>
+            )}
+            <div className="player-card-fifa-shade" />
+            <img src={celebrationPhotoUrl} alt="" className="player-card-celebration-img" />
+            <div className="player-card-fifa-topline">
+              <span>{player.position}</span>
+              <strong>{player.shirt_number ?? '—'}</strong>
+            </div>
+            <div className="player-card-fifa-panel" aria-hidden={!isExpanded}>
+              <div className="player-card-fifa-heading">
+                <span>GRL</span>
+                <strong>{overall}</strong>
+                <span>{player.is_captain ? 'CAP' : 'CANV'}</span>
+              </div>
+              <h4>{player.full_name}</h4>
+              <div className="player-card-fifa-stats">
+                {attributes.map((attribute) => (
+                  <div key={attribute.key}>
+                    <strong>{fifaStats[attribute.key]}</strong>
+                    <span>{attribute.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <span className="player-card-fifa-hint">Tocá para ver atributos</span>
+          </div>
+          <div className="player-card-info">
+            <h4 className="player-card-name">{player.full_name}</h4>
+            <p className="player-card-position">{player.position}</p>
+          </div>
+        </div>
+      </button>
+    );
+  }
+
   return (
-    <div className="player-card">
+    <article className="player-card">
       <div className="player-card-inner">
         <div className="player-card-img-wrap">
           {player.photo_url ? (
@@ -421,7 +489,7 @@ function PlayerCard({ player }: { player: PlayerRow }) {
           <p className="player-card-position">{player.position}</p>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 

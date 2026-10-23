@@ -77,6 +77,8 @@ export interface Player {
   position: string;
   shirt_number?: number;
   photo_url?: string;
+  celebration_photo_url?: string;
+  fifa_stats?: Record<string, number>;
   full_name: string;
   stats_summary?: Record<string, unknown>;
   is_archived: boolean;

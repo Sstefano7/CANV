@@ -8,6 +8,11 @@ import AdminModal from '../../components/admin/AdminModal';
 import { useToast } from '../../components/admin/AdminToast';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import { User, Edit } from '../../icons';
+import {
+  fifaAttributesForPosition,
+  hasCompleteFifaStats,
+  type PlayerFifaStats,
+} from '../../lib/playerFifaCard';
 import './Admin.css';
 
 interface Jugador {
@@ -18,6 +23,8 @@ interface Jugador {
   birth_date?: string;
   nationality: string;
   photo_url?: string;
+  celebration_photo_url?: string;
+  fifa_stats?: PlayerFifaStats | null;
   bio?: string;
   is_captain: boolean;
   is_archived: boolean;
@@ -65,13 +72,30 @@ const POSITIONS_FEMENINO = [
   'Delantera Centro',
 ];
 
-const EMPTY_FORM = {
+type PlayerForm = {
+  full_name: string;
+  position: string;
+  shirt_number: string;
+  birth_date: string;
+  nationality: string;
+  photo_url: string;
+  celebration_photo_url: string;
+  fifa_stats: PlayerFifaStats;
+  bio: string;
+  disciplina_id: string;
+  is_captain: boolean;
+  profile_id: string;
+};
+
+const EMPTY_FORM: PlayerForm = {
   full_name: '',
   position: '',
   shirt_number: '',
   birth_date: '',
   nationality: 'Argentina',
   photo_url: '',
+  celebration_photo_url: '',
+  fifa_stats: {},
   bio: '',
   disciplina_id: '',
   is_captain: false,
@@ -83,7 +107,7 @@ export default function JugadoresAdminPage() {
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [disciplinas, setDisciplinas] = useState<Disciplina[]>([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState<typeof EMPTY_FORM>(EMPTY_FORM);
+  const [form, setForm] = useState<PlayerForm>(EMPTY_FORM);
   const [editing, setEditing] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -240,6 +264,8 @@ export default function JugadoresAdminPage() {
       birth_date: j.birth_date ?? '',
       nationality: j.nationality ?? 'Argentina',
       photo_url: j.photo_url ?? '',
+      celebration_photo_url: j.celebration_photo_url ?? '',
+      fifa_stats: j.fifa_stats ?? {},
       bio: j.bio ?? '',
       disciplina_id: j.disciplina_id,
       is_captain: j.is_captain,
@@ -274,8 +300,14 @@ export default function JugadoresAdminPage() {
   };
 
   const handleSave = async () => {
-    if (!form.full_name.trim() || !form.disciplina_id) {
-      toast('Nombre y disciplina son obligatorios.', 'error');
+    if (!form.full_name.trim() || !form.disciplina_id || !form.photo_url.trim()) {
+      toast('Nombre, disciplina y foto oficial son obligatorios.', 'error');
+      return;
+    }
+
+    const celebrationPhotoUrl = form.celebration_photo_url.trim();
+    if (celebrationPhotoUrl && !hasCompleteFifaStats(form.fifa_stats, form.position)) {
+      toast('Completá los seis atributos FIFA con valores enteros entre 1 y 99.', 'error');
       return;
     }
 
@@ -295,7 +327,9 @@ export default function JugadoresAdminPage() {
         shirt_number: form.shirt_number ? parseInt(form.shirt_number, 10) : null,
         birth_date: form.birth_date || null,
         nationality: form.nationality || 'Argentina',
-        photo_url: form.photo_url || null,
+        photo_url: form.photo_url.trim(),
+        celebration_photo_url: celebrationPhotoUrl || null,
+        fifa_stats: celebrationPhotoUrl ? form.fifa_stats : null,
         bio: form.bio || null,
         disciplina_id: form.disciplina_id,
         is_captain: Boolean(form.is_captain),
@@ -372,6 +406,8 @@ export default function JugadoresAdminPage() {
     if (filtroEstado === 'archivados' && !j.is_archived) return false;
     return true;
   });
+  const fifaAttributes = fifaAttributesForPosition(form.position);
+  const hasCelebrationPhoto = Boolean(form.celebration_photo_url.trim());
 
   return (
     <div>
@@ -608,15 +644,85 @@ export default function JugadoresAdminPage() {
                   onChange={(e) => setForm((f) => ({ ...f, birth_date: e.target.value }))}
                 />
               </div>
-              <div>
-                <ImageUpload
-                  bucket="jugadores"
-                  value={form.photo_url}
-                  onChange={(url) => setForm((f) => ({ ...f, photo_url: url }))}
-                  label="URL de foto"
-                />
-              </div>
             </div>
+            <div className="admin-form-row">
+              <ImageUpload
+                bucket="jugadores"
+                value={form.photo_url}
+                onChange={(url) => setForm((f) => ({ ...f, photo_url: url }))}
+                label="Foto oficial del jugador *"
+              />
+              <ImageUpload
+                bucket="jugadores"
+                value={form.celebration_photo_url}
+                onChange={(url) => setForm((f) => ({ ...f, celebration_photo_url: url }))}
+                label="Foto de festejo / Carta FIFA (opcional)"
+              />
+            </div>
+            {hasCelebrationPhoto && (
+              <fieldset
+                style={{
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: 'var(--space-4)',
+                  marginBottom: 'var(--space-4)',
+                  background: 'var(--color-bg-section)',
+                }}
+              >
+                <legend
+                  style={{
+                    padding: '0 var(--space-2)',
+                    color: 'var(--color-primary)',
+                    fontWeight: 800,
+                    fontSize: 'var(--text-sm)',
+                  }}
+                >
+                  Atributos de la Carta FIFA *
+                </legend>
+                <p
+                  style={{
+                    margin: '0 0 var(--space-3)',
+                    color: 'var(--color-text-muted)',
+                    fontSize: 'var(--text-xs)',
+                  }}
+                >
+                  Completá los seis atributos con valores enteros entre 1 y 99. Se mostrarán al
+                  apoyar el cursor o tocar la carta.
+                </p>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: 'var(--space-3)',
+                  }}
+                >
+                  {fifaAttributes.map((attribute) => (
+                    <label key={attribute.key} className="form-label" style={{ margin: 0 }}>
+                      {attribute.label}
+                      <input
+                        className="admin-input"
+                        type="number"
+                        min={1}
+                        max={99}
+                        step={1}
+                        required
+                        value={form.fifa_stats[attribute.key] ?? ''}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setForm((current) => ({
+                            ...current,
+                            fifa_stats: {
+                              ...current.fifa_stats,
+                              [attribute.key]: value === '' ? undefined : Number(value),
+                            },
+                          }));
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <label
               style={{
                 display: 'flex',

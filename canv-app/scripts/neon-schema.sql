@@ -113,12 +113,36 @@ CREATE TABLE IF NOT EXISTS jugadores (
     birth_date DATE,
     nationality VARCHAR(100) DEFAULT 'Argentina',
     photo_url TEXT,
+    celebration_photo_url TEXT,
+    fifa_stats JSONB,
     is_captain BOOLEAN NOT NULL DEFAULT false,
     is_active BOOLEAN NOT NULL DEFAULT true,
     is_archived BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Migración idempotente para bases existentes
+ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS celebration_photo_url TEXT;
+ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS fifa_stats JSONB;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'jugadores_festejo_requiere_estadisticas'
+  ) THEN
+    ALTER TABLE jugadores
+      ADD CONSTRAINT jugadores_festejo_requiere_estadisticas
+      CHECK (
+        celebration_photo_url IS NULL OR (
+          jsonb_typeof(fifa_stats) = 'object' AND (
+            fifa_stats ?& ARRAY['pace', 'shooting', 'passing', 'dribbling', 'defending', 'physical']
+            OR fifa_stats ?& ARRAY['diving', 'handling', 'kicking', 'reflexes', 'speed', 'positioning']
+          )
+        )
+      );
+  END IF;
+END $$;
 
 -- ============================================================
 -- 6. CUERPO TÉCNICO (cuerpo_tecnico)
